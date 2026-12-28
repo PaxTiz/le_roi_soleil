@@ -175,6 +175,46 @@ tour en cours. À chaque prise, on choisit entre encaisser et continuer.
   chaque déblocage rallongerait les parties.
 - Des automatismes à débloquer, par exemple les bébés qui se rangent seuls.
 
+### La carte
+
+![Les jardins](carte/jardins.webp)
+
+**Décidé** ([voir l'animation](carte/deplacement.webp))
+
+- Un décor en 2,5D, en **vue très plongeante**, où le joueur avance en profondeur.
+- Un lieu **resserré : une scène de théâtre** d'époque, avec des décors en volume.
+  Tout partage la même perspective. Seuls les personnages restent des dessins à plat.
+- **La carte se lit comme une carte** : des étapes séparées, reliées par des passerelles.
+- **Tout a une raison d'être sur cette scène.** On joue une pièce : chaque élément est un décor,
+  construit ou peint par les gens du théâtre, et il représente le lieu de l'acte.
+- Le joueur est un **villageois**. Il parcourt **quatre étapes par lieu**, adversaire compris, soit douze pour une aventure.
+- **Premier acte, les jardins du château au coucher du soleil.** Des estrades de gazon à la charpente apparente,
+  un jardin peint sur une toile clouée au sol, le château peint au fond, le Valet décalé à droite.
+- **Le passé reste visible** : le tapis rouge se déroule derrière le joueur, un drapeau marque les étapes gagnées.
+- **Le lointain est caché** sous un drap, qui s'envole quand on s'en approche.
+- **La lumière dit où l'on en est.** Une ambiance bleutée, et des sources chaudes qui ont chacune un sens :
+  - un projecteur suit le joueur ;
+  - les lanternes éclairent le chemin parcouru et les passerelles ouvertes ;
+  - un faisceau plus doux montre les étapes que l'on peut choisir ;
+  - les trois chandelles de la rampe sont les vies : une défaite en éteint une ;
+  - la toile du fond garde sa propre lumière, derrière l'adversaire.
+
+**Proposé**
+
+- **Un acte par adversaire** : ensuite les salons de la Dame, puis la chambre du Roi.
+  Le rideau tombe entre deux actes et les décors changent.
+
+| Socle | Étape |
+|---|---|
+| Table de jeu, rouge | Une table à gagner |
+| Castelet, violet | Une rencontre, avec un choix |
+| Cloche, vert | Un souper : on rallume une chandelle |
+| Chevalet, bleu | Le peintre : il améliore une compétence en faisant le portrait d'une carte |
+| Étal, jaune | Le marchand : on dépense ses pièces |
+| Puits, turquoise | Le puits aux vœux : un pari |
+
+Maquette dessinée par `art/carte/carte.py`.
+
 ### Pourquoi des tables courtes
 
 On ne peut pas exiger de gagner un Klondike complet pour avancer. Un robot qui suit simplement les indices du
@@ -302,7 +342,7 @@ colonnes, pas des tas en vrac.
 - La colonne des 7 familles dans le tableau des compétences.
 - Comment les compétences s'améliorent.
 - À quoi servent les pièces.
-- Le contenu de la carte du monde et la façon dont on y choisit son chemin.
+- Ce que chaque lieu change aux règles de la table.
 - Le nom du jeu : « La Roi Soleil » dans le README, à confirmer. L'application s'appelle encore « Solitaire ».
 - Le solitaire classique, encore en pixel art, est-il redessiné ou retiré ?
 
@@ -321,5 +361,9 @@ colonnes, pas des tas en vrac.
 | Pixel art | Style du premier solitaire, abandonné pour la suite |
 | Dessin tout en rondeurs, joues roses | Trop enfantin |
 | Personnages usés et blasés | Trop déprimant |
+| Carte en jeu de l'oie | Trop restreint pour les décors et les animations |
+| Carte en grand paysage | Trop vaste et trop plat |
+| Carte en grand escalier symétrique | Un beau décor, mais pas une carte |
+| Carte en îles sur l'eau | Rien ne justifie un bassin de pirates sur une scène |
 | Valet façon Robin des bois, ou bouffon à perruque géante | Il doit rester un vrai valet, entre les deux |
 | Bataille à une seule carte | Une chance sur deux, aucun choix |
