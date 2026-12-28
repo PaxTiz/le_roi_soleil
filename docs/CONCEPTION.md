@@ -1,9 +1,11 @@
 # Conception du jeu
 
 État des décisions au 28 décembre 2026. Le premier prototype est jouable : menu « Contre le Valet ».
+Le style est choisi ; les règles se précisent en jouant.
 
-Chaque partie sépare ce qui est **décidé** de ce qui est seulement **proposé** (évoqué, mais pas encore
-validé). Les trous connus sont listés dans [Questions ouvertes](#questions-ouvertes).
+Chaque partie sépare ce qui est **décidé**, ce qui est **dans le prototype** (jouable, à confirmer en jouant) et ce
+qui est seulement **proposé** (évoqué, mais ni validé ni développé).
+Les trous connus sont listés dans [Questions ouvertes](#questions-ouvertes).
 
 ## L'idée en une phrase
 
@@ -39,7 +41,7 @@ Elles remplacent cœur, pique, trèfle et carreau. L'alternance rouge/noir devie
 
 | Famille | Camp | Le bébé | L'ancêtre |
 |---|---|---|---|
-| Pirates | Vivants | Tétine et cache-œil | Plus de bois que de jambes |
+| Pirates | Vivants | Un crochet, et une bombe pour hochet | Plus de bois que de jambes |
 | Dinosaures | Vivants | Encore dans l'œuf | Un fossile |
 | Fantômes | Pas très vivants | Sous un mouchoir | Un drap rapiécé, avec boulet |
 | Robots | Pas très vivants | Un grille-pain | Une machine à vapeur |
@@ -71,16 +73,16 @@ C'est aussi ce qui donne de la valeur aux petites cartes, inutiles dans un solit
 
 | Âge | Solitaire | Bataille | Mikado |
 |---|---|---|---|
-| **1. Bébé : appelle** | Le 2 de sa famille remonte sur sa pile | S'il perd, un proche prend sa place | Premier faux pas pardonné |
-| **2. Enfant : se faufile** | Sort même avec une carte sur lui | Peut fuir après avoir vu l'adversaire | Risque divisé par deux |
-| **3. Ado : désobéit** | Ignore l'alternance | La plus petite carte gagne | Prend deux cartes, risque doublé |
-| **4. Parent : porte** | S'installe dans une colonne vide avec sa pile | Ajoute l'âge d'un petit de sa famille | Tient le tas : prochaine prise sans risque |
-| **5. Grand-parent : devine** | Révèle deux cartes cachées | Voit la carte adverse avant de choisir | Voit ce qui va bouger |
+| **1. Bébé : appelle** | Le 2 de sa famille remonte sur sa pile | S'il perd, son proche visible le plus âgé prend sa place | Premier faux pas pardonné |
+| **2. Enfant : se faufile** | Sort même avec une carte sur lui | S'il devait perdre, il s'enfuit : manche nulle | Risque divisé par deux |
+| **3. Ado : désobéit** | Se pose sur un parent du même camp | La plus petite carte gagne | Prend deux cartes, risque doublé |
+| **4. Parent : porte** | S'installe dans une colonne vide avec sa pile | Ajoute l'âge d'un petit visible de sa famille (1 ou 2) | Tient le tas : prochaine prise sans risque |
+| **5. Grand-parent : devine** | Révèle deux cartes cachées | Regarde une carte du Valet avant de choisir | Voit ce qui va bouger |
 | **6. Ancêtre : impose** | L'adversaire passe son tour | Gagne d'office | Le Roi passe son tour |
 
-La colonne des 7 familles reste à écrire, sur le même principe.
+Les colonnes Solitaire et Bataille sont dans le prototype. Celle des 7 familles reste à écrire, sur le même principe.
 
-L'ado et l'ancêtre paraissent les plus difficiles à équilibrer : à vérifier en simulation.
+L'ado et l'ancêtre paraissent les plus difficiles à équilibrer : le poids de chaque compétence n'est pas encore mesuré.
 
 ### Ce qui en fait une mécanique (décidé)
 
@@ -89,7 +91,7 @@ L'ado et l'ancêtre paraissent les plus difficiles à équilibrer : à vérifier
 - **Le dilemme.** Une carte rangée est rentrée chez elle et n'aide plus. Ranger vite ou garder ses atouts :
   c'est le cœur du jeu.
 - **Le déblocage.** On commence avec deux verbes, l'enfant et le parent. Les autres se débloquent pour
-  toujours, puis s'améliorent.
+  toujours, puis s'améliorent. Dans le prototype, rien ne se débloque encore : on choisit entre deux tables.
 
 ## Les adversaires
 
@@ -113,11 +115,12 @@ chaque retournement de la pioche, ne marchait pas : la simulation montrait qu'on
 
 - La plus forte carte l'emporte, et le Valet triche.
 - On se bat avec les cartes du **dessus des colonnes** : bien jouer au solitaire prépare les combats.
-- Si on gagne, on range ou on déplace la carte de son choix, même si c'est normalement interdit.
+- Si on gagne, on range ou on déplace la carte de son choix, même si c'est normalement interdit : c'est le
+  **passe-droit**.
 - Si on perd, le Valet garde une carte en otage. On la récupère en gagnant une bataille suivante.
 - Il faut un vrai gameplay : choisir une carte avec une chance sur deux de gagner n'a pas d'intérêt.
 
-**Proposé** : une bataille en trois manches, il faut en gagner plus que lui.
+**Dans le prototype** : une bataille en trois manches, il faut en gagner plus que lui.
 
 1. Le Valet prend trois cartes parmi celles qu'on ne voit pas, les pose face cachée et les annonce. **Il ment
    sur une seule.**
@@ -127,7 +130,8 @@ chaque retournement de la pioche, ne marchait pas : la simulation montrait qu'on
 5. On retourne tout. À âge égal, la manche ne compte pour personne.
 
 Chaque carte est unique : s'il annonce une carte visible sur la table, il ment forcément. Observer son solitaire
-sert donc à gagner. Pour rendre le Valet plus fort, il suffit qu'il évite ce genre d'erreur.
+sert donc à gagner, et un aide-mémoire rappelle les cartes visibles pendant la bataille.
+Pour rendre le Valet plus fort, il suffit qu'il évite ce genre d'erreur.
 
 Simulé sans les compétences, avec trois cartes disponibles : 42 % de victoires au hasard, 56 % en croyant le Valet,
 77 % en cherchant le mensonge.
@@ -219,7 +223,10 @@ histoires de famille. Quelques pistes :
 
 **À faire**
 
-- 20 portraits restants, plus la Dame et le Roi.
+- 20 portraits restants, plus la Dame et le Roi. Déjà dessinés : le bébé pirate (« Le naufrage »), l'ado dinosaure
+  (« Le selfie »), le grand-parent fantôme (« Le repos ») et l'ancêtre robot (« La sécurité »).
+- Les chiffres des cartes assombries (endormies ou devinées) se lisent mal quand la vue est floue.
+- Le menu principal et le solitaire classique sont encore en pixel art.
 
 ## Premier prototype
 
@@ -229,7 +236,7 @@ cinq minutes ne donnent pas envie de relancer, une carte du monde n'y changera r
 **Ce qu'il contient** : la table à 24 cartes, les six compétences, le Valet et sa bataille. Quatre portraits sont
 dessinés ; les vingt autres cartes portent le blason de leur famille. Le solitaire classique est intact.
 
-**Hors du prototype** : la carte du monde, la Dame, le Roi, la collection, les événements hors de la table.
+**Hors du prototype** : la carte du monde, la Dame, le Roi, les déblocages, la collection et les événements.
 
 ### Règles ajoutées en le construisant (à confirmer en jouant)
 
@@ -278,12 +285,17 @@ colonnes, pas des tas en vrac.
 
 ## Questions ouvertes
 
+**Réponses déjà obtenues en jouant**
+
+- La règle ne se lisait pas sur la table : corrigé, voir [Lire la règle sur la table](#lire-la-règle-sur-la-table).
+
 **À trancher en jouant**
 
 1. La table est-elle trop facile ? Trop longue ?
 2. Range-t-on assez, ou garde-t-on toutes ses cartes dehors maintenant qu'on gagne en démasquant le Valet ?
 3. L'aide-mémoire des cartes visibles rend-il le mensonge trop facile à trouver ?
 4. Quelles compétences ne servent jamais ?
+5. Les étiquettes sous les colonnes restent-elles utiles une fois la règle acquise, ou faut-il pouvoir les couper ?
 
 **Pour plus tard**
 
@@ -291,7 +303,7 @@ colonnes, pas des tas en vrac.
 - Comment les compétences s'améliorent.
 - À quoi servent les pièces.
 - Le contenu de la carte du monde et la façon dont on y choisit son chemin.
-- Le nom du jeu.
+- Le nom du jeu : « La Roi Soleil » dans le README, à confirmer. L'application s'appelle encore « Solitaire ».
 - Le solitaire classique, encore en pixel art, est-il redessiné ou retiré ?
 
 ## Idées écartées

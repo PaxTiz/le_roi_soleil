@@ -1,7 +1,16 @@
 # La Roi Soleil
 
-Klondike pour ordinateur, en pixel art façon borne d'arcade. Kotlin, Compose (sans Material) et
-[Kotlin Toolchain](https://kotlin-toolchain.org/).
+Un solitaire pour ordinateur où quatre familles, du bébé à l'ancêtre, affrontent des adversaires tricheurs dans un
+décor Louis XIV. Kotlin, Compose (sans Material) et [Kotlin Toolchain](https://kotlin-toolchain.org/).
+
+![Quelques cartes et le Valet](docs/style.webp)
+
+L'application contient deux jeux :
+
+- **Contre le Valet** : le premier prototype du jeu, 24 cartes et des batailles à mener contre un Valet menteur.
+- **Le solitaire classique**, un Klondike en pixel art : la base technique de départ.
+
+Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md).
 
 ```sh
 ./kotlin run -m desktopApp   # jouer
@@ -12,12 +21,6 @@ Klondike pour ordinateur, en pixel art façon borne d'arcade. Kotlin, Compose (s
 Ne pas utiliser `kotlin package -f executable-jar` ni `kotlin run -v release` : avec le Toolchain 0.13,
 le jar produit perd une bibliothèque de Compose et plante (détails dans `packaging/macos.sh`).
 
-Le solitaire actuel est la base d'un jeu plus original, décrit dans
-[docs/CONCEPTION.md](docs/CONCEPTION.md).
-
-Le menu **Contre le Valet** ouvre le premier prototype : un solitaire de 24 cartes où quatre familles remplacent les
-couleurs, interrompu par les batailles d'un Valet tricheur. Les règles s'affichent à la première table (touche `R`).
-
 ## Commandes
 
 | Geste | Effet |
@@ -27,24 +30,45 @@ couleurs, interrompu par les batailles d'un Valet tricheur. Les règles s'affich
 | Clic sur la pioche, `Espace` | Piocher |
 | `Z` ou `Cmd+Z` | Annuler |
 | `H` ou `I` | Indice |
-| `F` | Finir, quand le bouton apparaît |
-| `N` | Nouvelle partie |
-| `Échap` | Menu principal (la partie se reprend ensuite) |
+| `Échap` | Menu (la partie se reprend ensuite) |
 | `S` | Couper ou remettre le son |
 | `Haut`, `Bas`, `Entrée` | Naviguer dans les menus |
 
+Contre le Valet :
+
+| Geste | Effet |
+|---|---|
+| Survoler une carte | Voir où elle peut aller, et ce que fait sa compétence |
+| Clic sur l'éclair d'une carte | Utiliser sa compétence |
+| `P` ou clic sur le passe-droit | L'activer, puis glisser une carte où l'on veut |
+| `Entrée` ou `Espace` | Piocher, se battre ou continuer |
+| `R` | Règles |
+
+Solitaire classique : `F` pour finir quand le bouton apparaît, `N` pour une nouvelle partie.
+
 ## Organisation
 
-- `engine/` : les règles, en Kotlin pur, sans affichage. États immuables ; chaque coup renvoie le nouvel
-  état et la liste de ce qui s'est passé, avec les points de chaque événement.
+`engine/` contient les règles, en Kotlin pur, sans affichage : états immuables, et chaque coup renvoie le nouvel état
+avec la liste de ce qui s'est passé. `desktopApp/` contient l'interface. Les deux jeux y sont indépendants.
+
+Contre le Valet :
+
+- `engine/src/families/` : règles, bataille, indices et sauvegarde rejouable.
+- `desktopApp/src/families/` : la table et la bataille. Tous les textes sont dans `Words.kt`.
+- `art/` : scripts qui dessinent les cartes et le Valet. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).
+
+Solitaire classique :
+
+- `engine/src/` : règles du Klondike et mécaniques.
 - `desktopApp/src/art/` : palette et sprites, dessinés en texte dans le code.
 - `desktopApp/src/board/` : placement et animation des cartes, souris, lumière de la table (`Backdrop.kt`).
-- `desktopApp/src/ui/` : boutons, panneau, fenêtres.
-- `desktopApp/src/GameController.kt` : relie le tout.
-- `engine/src/families/`, `desktopApp/src/families/` : la table contre le Valet, indépendante du solitaire classique.
-- `art/exporter.sh` : redessine les images de cette table (macOS, ImageMagick).
 
-## Ajouter une mécanique
+En commun : `desktopApp/src/ui/` (menus, boutons, fenêtres) et `desktopApp/src/GameController.kt`, qui relie le tout.
+
+`SOLITAIRE_SIMULATION=300 ./kotlin test -m engine` simule 300 tables contre le Valet par réglage, pour juger la
+difficulté.
+
+## Ajouter une mécanique au solitaire classique
 
 Une mécanique enveloppe des règles existantes et ne redéfinit que ce qu'elle change (voir `Rules.kt`) :
 
@@ -60,13 +84,15 @@ class RedCardsPayDouble(private val base: Rules) : Rules by base {
 Elle s'active dans `gameFor` (`GameController.kt`) : `Game(Klondike(drawCount).with(::RedCardsPayDouble))`.
 Elles s'empilent, et l'interface, les indices et le score suivent. `MechanicsTest` en montre deux.
 
-La sauvegarde rejoue les coups depuis la donne : si les règles changent au point de rendre un ancien coup
-illégal, la partie en cours est remplacée par une nouvelle.
+## Sauvegardes
+
+Chaque jeu a son fichier (`save.properties` et `valet.properties`) et rejoue les coups depuis la donne. Si les règles
+changent au point de rendre un ancien coup illégal, la partie en cours est abandonnée.
 
 ## Lisibilité
 
-Le jeu doit rester jouable avec une vue floue ou fatiguée : textes en Lexend (jamais en pixels), index de
-cartes épais, et une couleur par figure (roi doré, dame violette, valet vert). Pour vérifier un changement,
-flouter une capture : `SOLITAIRE_SHOTS=/chemin/captures ./kotlin test -m desktopApp` les enregistre.
+Le jeu doit rester jouable avec une vue floue ou fatiguée : textes en Lexend (jamais en pixels), chiffres épais, une
+couleur et un symbole par famille (ou par figure au solitaire classique). Pour vérifier un changement, flouter une
+capture : `SOLITAIRE_SHOTS=/chemin/captures ./kotlin test -m desktopApp` les enregistre.
 
 Police : Lexend, licence OFL (`desktopApp/resources/fonts/OFL.txt`).
