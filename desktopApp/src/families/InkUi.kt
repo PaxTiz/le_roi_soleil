@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -41,6 +42,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import solitaire.app.ui.TextFont
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Dans cette interface, un `dp` est une unité de la table : l'écran règle lui-même la densité.
 
@@ -53,6 +57,25 @@ fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = I
 }
 
 fun Modifier.at(x: Float, y: Float) = offset(x.dp, y.dp)
+
+/** Un panneau de boiserie : quatre coins rentrants et un filet doré. */
+fun Modifier.panel(notch: Int = 20) = drawBehind {
+    fun outline(inset: Float, r: Float) = Path().apply {
+        val right = size.width - inset
+        val bottom = size.height - inset
+        fun corner(x: Float, y: Float, from: Float) = arcTo(Rect(Offset(x, y), r), from, -90f, false)
+        moveTo(inset + r, inset)
+        lineTo(right - r, inset); corner(right, inset, 180f)
+        lineTo(right, bottom - r); corner(right, bottom, 270f)
+        lineTo(inset + r, bottom); corner(inset, bottom, 0f)
+        lineTo(inset, inset + r); corner(inset, inset, 90f)
+        close()
+    }
+    val body = outline(0f, notch.dp.toPx())
+    drawPath(body, Ink.Paper)
+    drawPath(body, Ink.Line, style = Stroke(3.dp.toPx()))
+    drawPath(outline(8.dp.toPx(), notch.dp.toPx()), Ink.Gilt, style = Stroke(2.dp.toPx()))
+}
 
 /** Papier cerné d'encre. */
 fun Modifier.paper(fill: Color = Ink.Paper, radius: Int = 14) =
@@ -116,6 +139,25 @@ fun DrawScope.bolt(center: Offset, radius: Float, lit: Boolean = false) {
         close()
     }
     drawPath(path, Ink.Line)
+}
+
+/** Un cachet de cire : la marque des passe-droits. */
+fun DrawScope.seal(center: Offset, radius: Float) {
+    val wax = listOf(0f to 0.86f, 60f to 0.8f, 130f to 0.88f, 190f to 0.8f, 250f to 0.87f, 310f to 0.82f)
+        .map { (angle, reach) -> center + Offset(cos(angle * PI.toFloat() / 180), sin(angle * PI.toFloat() / 180)) * (radius * reach * 0.42f) }
+    for (drop in wax) drawCircle(Ink.Line, radius * 0.72f + 2.5f.dp.toPx(), drop)
+    for (drop in wax) drawCircle(Ink.Wax, radius * 0.72f, drop)
+    drawCircle(Ink.Line.copy(alpha = 0.45f), radius * 0.62f, center, style = Stroke(1.8f.dp.toPx()))
+    val star = Path().apply {
+        for (i in 0 until 8) {
+            val reach = radius * if (i % 2 == 0) 0.46f else 0.17f
+            val x = center.x + sin(i * PI.toFloat() / 4) * reach
+            val y = center.y - cos(i * PI.toFloat() / 4) * reach
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+    drawPath(star, Ink.Paper)
 }
 
 /** Contour lumineux autour d'une carte. */

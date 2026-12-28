@@ -209,6 +209,11 @@ histoires de famille. Quelques pistes :
 - Du tarot, seulement le cadre, un titre solennel, une auréole et des rayons en retrait.
 - Un léger effet de carte ancienne : hachures dans les ombres, grain du papier, bords patinés.
 - Cadre clair pour les vivants, cadre sombre pour les pas très vivants.
+- **Une touche Louis XIV, discrète** : coins rentrants des boiseries, parquet de Versailles et soleil au dos des cartes,
+  salon lambrissé pour la bataille, quelques répliques. Pas de fleurs de lys, pas de dorures partout. Le décor est
+  d'époque, les gags peuvent être anachroniques.
+- **Le Valet est un domestique de grande maison**, soigné et sobre : livrée, cravate de dentelle, gants, plateau.
+  Le comique vient de son sourire et de la carte dans sa manche, pas du costume.
 
 `art/exporter.sh` redessine toutes les images du jeu.
 
@@ -231,11 +236,23 @@ dessinés ; les vingt autres cartes portent le blason de leur famille. Le solita
 - **On gagne en démasquant le Valet** : quand il reste moins de trois cartes cachées, il n'a plus de quoi mentir et
   tout se range seul. Sans cette règle, une partie des tables simulées restaient bloquées, sur une fin déjà jouée.
 - **On perd au deuxième otage.** Il prend la plus âgée des cartes battues. Une bataille gagnée en libère un.
-- Le **passe-droit** gagné en bataille se garde. Il permet un coup interdit, avec n'importe quelle carte visible.
+- Le **passe-droit** gagné en bataille se garde. Il permet un coup interdit, avec n'importe quelle carte visible. Il ne
+  part jamais tout seul : on clique dessus d'abord.
 - Seul un ancêtre, ou un parent grâce à sa compétence, occupe une colonne vide.
 - Le Valet n'utilise pas les compétences de ses cartes.
 - L'annulation s'arrête à la dernière information obtenue : carte révélée, bataille, compétence du grand-parent.
 - Deux tables au choix : *découverte* (enfant et parent) et *complète* (les six).
+
+### Lire la règle sur la table
+
+Premier retour de jeu : trois colonnes semblaient suivre trois règles différentes, car les passe-droits se dépensaient
+sans prévenir ni laisser de trace. Depuis :
+
+- une étiquette sous chaque colonne montre la carte attendue (âge, cadre et familles) ;
+- toute carte posée hors règle porte un **cachet de cire rouge**, le même que sur le bouton du passe-droit ;
+- au survol, une phrase dit où va la carte et ce que fait son éclair ; un coup refusé explique pourquoi.
+
+**À retenir pour la suite** : toute exception à une règle doit être voulue par le joueur et rester visible.
 
 ### Réglage
 
@@ -292,4 +309,5 @@ colonnes, pas des tas en vrac.
 | Pixel art | Style du premier solitaire, abandonné pour la suite |
 | Dessin tout en rondeurs, joues roses | Trop enfantin |
 | Personnages usés et blasés | Trop déprimant |
+| Valet façon Robin des bois, ou bouffon à perruque géante | Il doit rester un vrai valet, entre les deux |
 | Bataille à une seule carte | Une chance sur deux, aucun choix |

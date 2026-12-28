@@ -23,6 +23,14 @@ def blason(f): # en attendant le portrait
     s=SYM[f](c).replace("#fff","#fff6e0"); noir=s.replace("#fff6e0",INK).replace(f'"{c}"',f'"{INK}"')
     contour="".join(f'<g transform="translate({x},{y})">{noir}</g>' for x,y in((-2.2,0),(2.2,0),(0,-2.2),(0,2.2),(-1.6,-1.6),(1.6,1.6),(-1.6,1.6),(1.6,-1.6)))
     return f'<rect y="70" width="300" height="360" fill="{fond}"/>'+rayons(150,234,16,rayon,.22)+C(150,234,96,c,5.5)+f'<g opacity=".9">{nimbe(150,234,120)}</g><g transform="translate(150,236) scale(3)">{contour}{s}</g>'
+def angles(haut,bas,o,m=0): # un motif repete aux quatre coins
+    return "".join(f'<g transform="translate({x},{y}) scale({a},{b})">{o}</g>' for x,y,a,b in((m,haut+m,1,1),(300-m,haut+m,-1,1),(m,bas-m,1,-1),(300-m,bas-m,-1,-1)))
+def boiserie(c): # un filet a coins rentrants, comme un panneau de Versailles
+    coin=f'<path d="M0,46 Q0,27 13,26 Q27,24 26,13 Q27,0 46,0"/><circle cx="12" cy="12" r="3.2" fill="{c}" stroke="none"/>'
+    return f'<g fill="none" stroke="{c}" stroke-width="2.6" opacity=".9">{angles(0,420,coin,9)}<path d="M55,9 H245 M55,411 H245 M9,55 V365 M291,55 V365"/></g>'
+def parquet(c,o): # le parquet de Versailles, en filigrane
+    lignes="".join(f'<path d="M{x},{y} m50,0 l50,50 l-50,50 l-50,-50Z M{x+25},{y+25} l50,50 M{x+75},{y+25} l-50,50 M{x},{y} h100 v100 h-100Z"/>' for x in(0,100,200) for y in range(-40,420,100))
+    return f'<g fill="none" stroke="{c}" stroke-width="3" opacity="{o}">{lignes}</g>'
 def support(bord,o): # le carton, son cadre et sa matiere de vieux papier
     return f'''<rect x="-13" y="-13" width="326" height="446" rx="20" fill="{bord}" stroke="{INK}" stroke-width="5"/>{o}<rect width="300" height="420" rx="9" fill="none" stroke="{INK}" stroke-width="5"/>
 <g clip-path="url(#bord)" opacity=".6" style="mix-blend-mode:multiply"><rect x="-13" y="-13" width="326" height="446" filter="url(#papier)"/><rect x="-13" y="-13" width="326" height="446" fill="url(#patine)"/></g>'''
@@ -32,13 +40,19 @@ def carte(f,age):
         dessin,titre,dy=FAITS[f,age]; art=f'<rect y="370" width="300" height="60" fill="{INK}"/><g transform="translate(0,{dy})">{dessin()}</g>'
     else: titre=AGES[age-1]; art=blason(f)
     corps,espace=(20,1) if len(titre)>11 else (25,4)
-    return support(bord,f'''<g clip-path="url(#cadre)"><g filter="url(#main)">{art}</g><path d="M-5,-5 H305 V92 H-5Z" fill="{c}" stroke="{INK}" stroke-width="5"/><path d="M-5,376 H305 V430 H-5Z" fill="{bord}" stroke="{INK}" stroke-width="5"/></g>
+    return support(bord,f'''<g clip-path="url(#cadre)"><g filter="url(#main)">{art}</g>{angles(92,376,P("M-6,-6 H27 Q26,24 -6,27Z",bord,5))}<path d="M-5,-5 H305 V92 H-5Z" fill="{c}" stroke="{INK}" stroke-width="5"/><path d="M-5,376 H305 V430 H-5Z" fill="{bord}" stroke="{INK}" stroke-width="5"/></g>
 <text x="20" y="77" font-size="84" font-weight="800" fill="#fff">{age}</text><g transform="translate(247,47) scale(1.42)">{SYM[f](c)}</g>
 <text x="{150+espace/2}" y="408" font-size="{corps}" text-anchor="middle" fill="{"#ead9b3" if sombre else "#241b19"}" style="font-family:Cochin,Georgia,serif;font-weight:700;letter-spacing:{espace}px">{titre}</text>''')
+def soleil(x,y): # l'oeil du Roi-Soleil : il surveille, et il triche peut-etre
+    o=""
+    for i in range(24):
+        l,b=((112,14) if i%2==0 else (94,12)); d=f"M{-b},-58 Q{-b*.4},{-l*.75} 0,{-l} Q{b*.4},{-l*.75} {b},-58Z"
+        o+=f'<g transform="rotate({i*15})">'+P(d,"#e6a92f" if i%2==0 else "#b97d1c",4)+'</g>'
+    return f'<g transform="translate({x},{y})">{o}'+C(0,0,62,"#e6a92f",5)+f'<circle r="51" fill="none" stroke="{INK}" stroke-width="2.5"/>'+E(0,0,39,25,"#fff",5)+dot(0,0,12)+'</g>'
 def dos():
-    return support("#f4ead3",'<g clip-path="url(#cadre)"><rect width="300" height="420" fill="#8f2f3c"/>'+rayons(150,210,20,OR,.22)+'<g filter="url(#main)">'+P("M150,52 L256,210 L150,368 L44,210Z","#c8402f",5)+P("M150,104 L220,210 L150,316 L80,210Z","#e6a92f",5)+E(150,210,38,24,"#fff",5)+dot(150,210,11)+'</g></g>')
+    return support("#f4ead3",'<g clip-path="url(#cadre)"><rect width="300" height="420" fill="#8f2f3c"/>'+parquet(OR,.2)+boiserie(OR)+'<g filter="url(#main)">'+soleil(150,210)+'</g></g>')
 def page(w,h,o): return f'<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><defs>{DEFS}</defs>{o}</svg>'
 sortie=Path(sys.argv[1])
 tuiles=[carte(f,a) for f in FAMILLES for a in range(1,7)]+[dos()]
 sortie.joinpath("cartes.html").write_text(page(6*LW,5*LH,"".join(f'<g transform="translate({i%6*LW+16},{i//6*LH+16})">{t}</g>' for i,t in enumerate(tuiles))))
-sortie.joinpath("valet.html").write_text(page(3*460,560,"".join(f'<svg x="{i*460}" width="460" height="560"><g transform="translate(236,254)" filter="url(#main)">{valet(h)}</g></svg>' for i,h in enumerate(("malin","furieux","hilare")))))
+sortie.joinpath("valet.html").write_text(page(3*460,560,"".join(f'<svg x="{i*460}" width="460" height="560"><g transform="translate(234,217) scale(1.12)" filter="url(#main)">{valet(h)}</g></svg>' for i,h in enumerate(("malin","furieux","hilare")))))

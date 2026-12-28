@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -80,6 +81,7 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
         Box(Modifier.at(0f, EDGE).fillMaxSize().drawBehind {
             drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width / 2, 120.dp.toPx()), radius = size.width * 0.6f))
             drawRect(Color(0xFF8A5434), size = Size(size.width, 14.dp.toPx()))
+            drawRect(Ink.Gilt, Offset(0f, 9.dp.toPx()), Size(size.width, 2.dp.toPx()))
             drawRect(Ink.Line, size = Size(size.width, 4.dp.toPx()))
             drawRect(Ink.Line, Offset(0f, 14.dp.toPx()), Size(size.width, 4.dp.toPx()))
         })
@@ -112,20 +114,28 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
     }
 }
 
+/** Un salon lambrissé : de grands panneaux moulurés, la lumière au centre. */
 @Composable
 private fun Wall() {
     Canvas(Modifier.fillMaxSize()) {
+        val u = 1.dp.toPx()
+        val edge = EDGE.dp.toPx()
         drawRect(Ink.Wall)
-        val band = 62.dp.toPx()
-        var x = 0f
-        while (x < size.width) {
-            drawRect(Ink.WallLight, Offset(x, 0f), Size(band, size.height))
-            x += 2 * band
+        val side = (size.width - 380 * u) / 4
+        for ((x, w) in listOf(0f to side, side to side, 2 * side to 380 * u, 2 * side + 380 * u to side, 3 * side + 380 * u to side)) {
+            val at = Offset(x + 14 * u, 34 * u)
+            val box = Size(w - 28 * u, edge)
+            drawRoundRect(Ink.WallLight, at, box, CornerRadius(5 * u))
+            drawRoundRect(Ink.Gilt.copy(alpha = 0.5f), at, box, CornerRadius(5 * u), style = Stroke(2.5f * u))
+            drawRoundRect(Ink.Gilt.copy(alpha = 0.25f), at + Offset(9 * u, 9 * u), Size(box.width - 18 * u, box.height), CornerRadius(3 * u), style = Stroke(1.5f * u))
         }
+        // La corniche.
+        drawRect(Ink.Wall, size = Size(size.width, 20 * u))
+        drawRect(Ink.Gilt.copy(alpha = 0.6f), Offset(0f, 18 * u), Size(size.width, 3 * u))
         val light = Path().apply {
-            moveTo(size.width * 0.38f, 0f); lineTo(size.width * 0.62f, 0f); lineTo(size.width * 0.8f, EDGE.dp.toPx()); lineTo(size.width * 0.2f, EDGE.dp.toPx()); close()
+            moveTo(size.width * 0.38f, 0f); lineTo(size.width * 0.62f, 0f); lineTo(size.width * 0.8f, edge); lineTo(size.width * 0.2f, edge); close()
         }
-        drawPath(light, Color(0xFFF2C56A).copy(alpha = 0.16f))
+        drawPath(light, Color(0xFFF2C56A).copy(alpha = 0.12f))
     }
 }
 
@@ -135,7 +145,7 @@ private fun Bubble(text: String, center: Float) {
         val y = minOf(44.dp.toPx(), size.height / 2 - 13.dp.toPx())
         val tail = Path().apply { moveTo(size.width - 4.dp.toPx(), y); lineTo(size.width + 26.dp.toPx(), y + 14.dp.toPx()); lineTo(size.width - 4.dp.toPx(), y + 26.dp.toPx()); close() }
         drawPath(tail, Ink.Paper)
-        drawPath(tail, Ink.Line, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+        drawPath(tail, Ink.Line, style = Stroke(3.dp.toPx()))
     }.paper(radius = 18).padding(horizontal = 20.dp, vertical = 14.dp)) { Say(text, 21, color = Ink.Line) }
 }
 
@@ -143,7 +153,7 @@ private fun Bubble(text: String, center: Float) {
 @Composable
 private fun Known(controller: FamilyController, width: Float) {
     val hidden = controller.state.hidden.toSet()
-    Column(Modifier.at(width - 316, 40f).width(280.dp).background(Ink.Line.copy(alpha = 0.6f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(Modifier.at(width - 316, 40f).width(280.dp).background(Ink.Line.copy(alpha = 0.9f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Say("En couleur : ce que tu vois", 15)
         for (family in Family.entries) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             for (who in Member.all.filter { it.family == family }) {
@@ -242,7 +252,7 @@ private fun Decision(controller: FamilyController, width: Float) {
             Box(Modifier.height(200.dp))
             InkButton("Se battre", Modifier.fillMaxWidth().height(58.dp), "Entrée", primary = true, enabled = controller.readyToFight, size = 21) { controller.fight() }
         } else if (controller.unveiled > LANES) {
-            Column(Modifier.fillMaxWidth().paper(radius = 16).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().panel(14).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val title = when (ended.outcome) { Outcome.Win -> "Gagné !"; Outcome.Tie -> "Égalité"; Outcome.Loss -> "Perdu" }
                 val effect = when (ended.outcome) {
                     Outcome.Win -> "Tu gagnes un passe-droit." + if (controller.state.hostages.isNotEmpty()) " Ton otage revient." else ""

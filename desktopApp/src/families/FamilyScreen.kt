@@ -32,7 +32,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -51,6 +55,8 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import solitaire.engine.families.Action
+import solitaire.engine.families.BABY
+import solitaire.engine.families.Camp
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 import solitaire.engine.families.TableState
@@ -74,7 +80,7 @@ fun FamilyScreen(controller: FamilyController) {
                 val layout = remember(controller.shown, width, height) { FamilyLayout(controller.shown, width, height) }
                 Table(controller, layout, scale)
                 Rail(controller, height)
-                InfoLine(controller, width, height)
+                InfoLine(controller, layout, width, height)
                 if (controller.inBattle) BattleScene(controller, width, height)
                 if (controller.state.over && !controller.inBattle) TheEnd(controller)
                 if (controller.rulesOpen) Rules(controller)
@@ -115,13 +121,14 @@ private fun Table(controller: FamilyController, layout: FamilyLayout, scale: Flo
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.type == PointerEventType.Exit) controller.leaveTable()
-                        else if (event.type == PointerEventType.Move && event.changes.none { it.pressed }) controller.hover(current, event.changes.first().position / scale)
+                        else if ((event.type == PointerEventType.Move || event.type == PointerEventType.Enter) && event.changes.none { it.pressed }) controller.hover(current, event.changes.first().position / scale)
                     }
                 }
             },
     ) {
         Slots(controller, layout)
         for ((who, place) in layout.places) key(who) { CardView(controller, layout, who, place) }
+        if (controller.canResume && controller.held == null) Expected(layout)
         Targets(controller, layout)
         for (family in Family.entries) {
             val stored = layout.state.homes.getValue(family)
@@ -146,7 +153,7 @@ private fun Slots(controller: FamilyController, layout: FamilyLayout) {
     }
     Slot(layout.stock, draw, size = 17)
     for (family in Family.entries) Slot(layout.home(family), "1", family.color, 54)
-    state.columns.indices.forEach { Slot(layout.column(it), "") }
+    state.columns.indices.forEach { Slot(layout.column(it), if (state.over) "" else "6", size = 54) }
     repeat(TableState.MAX_HOSTAGES) { Slot(layout.hostage(it), "Otage", scale = HOSTAGE_SCALE, size = 15) }
 }
 
@@ -162,6 +169,30 @@ private fun Slot(at: Offset, text: String, tint: Color = Ink.Line, size: Int = 1
     ) { if (text.isNotEmpty()) Say(text, size, color = Ink.Paper.copy(alpha = 0.75f), align = TextAlign.Center) }
 }
 
+/** Sous chaque colonne, une étiquette aux couleurs du cadre attendu : l'âge et les deux familles possibles. */
+@Composable
+private fun Expected(layout: FamilyLayout) {
+    layout.state.columns.forEachIndexed { index, column ->
+        val top = column.lastOrNull()?.who ?: return@forEachIndexed
+        if (top.age == BABY) return@forEachIndexed
+        val wanted = Member.all.filter { it.follows(top) }
+        val light = wanted.first().family.camp == Camp.Living
+        val at = layout.places.getValue(top).at
+        Row(
+            Modifier.at(at.x + (CARD_WIDTH - 104) / 2, at.y + CARD_HEIGHT + 9).size(104.dp, 34.dp).paper(if (light) Ink.LightFrame else Ink.DarkFrame, 9),
+            Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+        ) {
+            Say(wanted.first().age.toString(), 23, color = if (light) Ink.Line else Ink.Paper)
+            for (who in wanted) Canvas(Modifier.size(25.dp).clip(RoundedCornerShape(5.dp))) {
+                drawImage(
+                    FamilyArt.face(who), FamilyArt.symbolAt, FamilyArt.symbolSize,
+                    dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.Medium,
+                )
+            }
+        }
+    }
+}
+
 /** Où peuvent aller les cartes tenues, la compétence choisie ou le coup conseillé. */
 @Composable
 private fun Targets(controller: FamilyController, layout: FamilyLayout) {
@@ -171,6 +202,8 @@ private fun Targets(controller: FamilyController, layout: FamilyLayout) {
             val who = hand.cards.first()
             for (spot in hand.targets) add(Triple(spot, who, if (controller.game.needsPass(state, Action.Move(who, spot))) 0.4f else 1f))
         }
+        // Au survol, les mêmes places s'éclairent plus discrètement.
+        controller.hovered?.takeIf { controller.held == null && !controller.passArmed }?.let { who -> for (spot in controller.targets(who)) add(Triple(spot, who, 0.55f)) }
         controller.armed?.let { who -> for (spot in controller.game.skillTargets(state, who)) add(Triple(spot, who, 1f)) }
         controller.tip?.let { tip -> tip.spot?.let { add(Triple(it, tip.cards.first(), 1f)) } }
     }
@@ -219,6 +252,7 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
     val asleep = live && place.scale == 1f && place.side == Side.Face && !state.awake(who)
     val ready = live && place.side == Side.Face && controller.canResume && controller.game.skillReady(state, who)
     val lit = controller.tip?.cards?.contains(who) == true || controller.armed == who
+    val sealed = !state.over && who in layout.sealed
     val hovered = controller.hovered == who
     // Dans une pile, seule la carte du dessus porte une ombre.
     val casts = layout.state.columns.any { column -> column.any { it.who == who } } || hand != null ||
@@ -247,6 +281,7 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
             }
             picture(if (flip.value > 0.5f) FamilyArt.face(who) else FamilyArt.back, dim)
             if (ready) bolt(FamilyLayout.BADGE * density, FamilyLayout.BADGE_RADIUS * density, lit = controller.hoveredSkill == who)
+            if (sealed) seal(Offset(CARD_WIDTH * 0.35f, 4f) * density, 13f * density)
         }
         if (asleep) Say("zzz", 17, Modifier.at(CARD_WIDTH * 0.41f, 12f))
         if (place.side == Side.Guessed) Say("cachée", 13, Modifier.at(CARD_WIDTH * 0.33f, 16f))
@@ -266,7 +301,12 @@ private fun Rail(controller: FamilyController, height: Float) {
             16, Modifier.at(18f, 384f).width(222.dp), if (cards == 1 && !state.imposed) Ink.Gold else Ink.Paper, TextAlign.Center,
         )
         if (state.passes > 0) {
-            Say("Passe-droit × ${state.passes}", 17, Modifier.at(28f, 536f).width(168.dp).paper(Ink.Gold, 10).padding(vertical = 5.dp), Ink.Line, TextAlign.Center)
+            val armed = controller.passArmed
+            InkButton(
+                if (armed) "Choisis une carte" else if (state.passes == 1) "Passe-droit" else "Passe-droit × ${state.passes}",
+                Modifier.at(18f, 532f).size(222.dp, 42.dp), if (armed) null else "P", fill = if (armed) Color.White else Ink.Gold,
+            ) { controller.togglePass() }
+            Canvas(Modifier.at(6f, 520f).size(30.dp)) { seal(center, 13.dp.toPx()) }
         }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 14.dp).width(222.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             InkButton("Indice", Modifier.fillMaxWidth().height(42.dp), "H") { controller.hint() }
@@ -277,17 +317,29 @@ private fun Rail(controller: FamilyController, height: Float) {
     }
 }
 
-/** Une seule ligne d'aide, toujours au même endroit. */
+/** L'aide, toujours au même endroit : où va la carte survolée, et ce que fait son éclair. */
 @Composable
-private fun InfoLine(controller: FamilyController, width: Float, height: Float) {
+private fun InfoLine(controller: FamilyController, layout: FamilyLayout, width: Float, height: Float) {
     val armed = controller.armed
-    val text = when {
-        armed != null -> "Choisis où poser cette carte."
-        controller.hoveredSkill != null -> Words.skill(controller.hoveredSkill!!.age)
-        else -> controller.notice ?: return
+    val pointed = controller.pointed
+    val skill = controller.hoveredSkill
+    val lines = when {
+        controller.held != null || !controller.canResume -> return
+        armed != null -> listOf("Choisis où poser cette carte.")
+        controller.passArmed -> listOf(Words.PASS_READY)
+        skill != null -> listOf(Words.skill(skill.age))
+        controller.notice != null -> listOf(controller.notice!!)
+        pointed != null -> listOfNotNull(
+            Words.placement(pointed),
+            Words.SEALED.takeIf { pointed in layout.sealed },
+            Words.skill(pointed.age).takeIf { controller.game.skillReady(controller.state, pointed) },
+        )
+        else -> return
     }
-    Box(Modifier.at(RAIL, height - 46).width((width - RAIL).dp), contentAlignment = Alignment.TopCenter) {
-        Say(text, 17, Modifier.paper().padding(horizontal = 16.dp, vertical = 6.dp), Ink.Line)
+    Box(Modifier.at(RAIL, height - 110).size((width - RAIL).dp, 100.dp), contentAlignment = Alignment.BottomCenter) {
+        Column(Modifier.paper().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            for (line in lines) Say(line, 17, color = Ink.Line)
+        }
     }
 }
 
@@ -302,7 +354,7 @@ internal fun Veil(alpha: Float = 0.6f, onClick: () -> Unit = {}, content: @Compo
 @Composable
 private fun Rules(controller: FamilyController) {
     Veil(onClick = controller::closeRules) {
-        Column(Modifier.width(760.dp).paper(radius = 20).padding(30.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Column(Modifier.width(760.dp).panel().padding(34.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             Say("Contre le Valet", 32, color = Ink.Line)
             for (rule in Words.rules) Say(rule, 19, color = Ink.Line)
             InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
@@ -320,7 +372,7 @@ private fun TheEnd(controller: FamilyController) {
     }
     if (!ready) return
     Veil(alpha = if (won) 0.3f else 0.6f) {
-        Row(Modifier.paper(radius = 20).padding(26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(Modifier.panel().padding(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Picture(FamilyArt.valet(if (won) Mood.Angry else Mood.Laughing), 200f, 243f)
             Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Say(if (won) "Démasqué !" else "Table perdue", 36, color = Ink.Line)

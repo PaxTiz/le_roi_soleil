@@ -3,6 +3,8 @@ package solitaire.app.families
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import org.jetbrains.skia.Image
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
@@ -14,8 +16,15 @@ object Ink {
     val PaperSoft = Color(0xFFE4D6B4)
     val Gold = Color(0xFFFFD13F)
     val GoldLight = Color(0xFFFFE27F)
+    /** Le doré des moulures, plus sourd que celui des boutons. */
+    val Gilt = Color(0xFFC99A45)
     val Good = Color(0xFF4FAE5B)
     val Bad = Color(0xFFD8452F)
+    val Wax = Color(0xFFB3261E)
+
+    /** Les cadres des deux camps. */
+    val LightFrame = Color(0xFFF4EAD3)
+    val DarkFrame = Color(0xFF2A2440)
     val Night = Color(0xFF14363A)
     val Table = Color(0xFF2F6F6A)
     val Wall = Color(0xFF3A2436)
@@ -39,6 +48,10 @@ object FamilyArt {
     fun face(who: Member) = image("${who.family.ordinal}-${who.age}")
     val back get() = image("dos")
     fun valet(mood: Mood) = image("valet-${mood.file}")
+
+    /** Où se trouve le symbole de la famille dans l'image d'une carte. */
+    val symbolAt = IntOffset(319, 34)
+    val symbolSize = IntSize(98, 98)
 
     private fun image(name: String) = cache.getOrPut(name) {
         val bytes = FamilyArt::class.java.getResourceAsStream("/families/$name.webp")!!.readBytes()

@@ -78,6 +78,7 @@ private fun handleTableKey(event: KeyEvent, controller: GameController, command:
         event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> table.confirm()
         else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
             'h', 'i' -> table.hint()
+            'p' -> table.togglePass()
             'r' -> table.openRules()
             's' -> controller.toggleSound()
             else -> return false

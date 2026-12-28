@@ -173,6 +173,48 @@ class FamilyPlayTest {
     }
 
     @Test
+    fun `a pass is only spent on purpose, and leaves a seal`() {
+        val save = played { s -> s.state.passes == 1 && s.state.battle == null && s.state.columns.count { it.isNotEmpty() } == 5 }
+        Screenplay(save).use { play ->
+            play.choose("Contre le Valet"); play.choose("Reprendre la table")
+            play.wait(1.5f)
+            val table = play.table
+            fun forbidden() = table.state.fighters.firstNotNullOf { who ->
+                table.state.columns.indices.map { Action.Move(who, Spot.Column(it)) }
+                    .firstOrNull { table.game.needsPass(table.state, it) && table.state.columns[(it.to as Spot.Column).index].last().faceUp }
+            }
+            val move = forbidden()
+            val before = table.state
+            val from = play.card(move.who)
+            val to = play.layout.outline(move.to, move.who) + Offset(CARD_WIDTH / 2, 60f)
+            play.drag(from, to)
+            assertEquals(before, table.state, "sans l'activer, le passe-droit reste intact")
+            assertTrue(table.notice!!.contains("se pose sur") || table.notice!!.contains("colonne vide"))
+            play.wait(0.5f); play.shot("p1-refus")
+            play.click(Offset(130f, 552f))
+            assertTrue(table.passArmed)
+            play.drag(from, to) { play.shot("p2-glisser") }
+            assertEquals(0, table.state.passes)
+            assertFalse(table.passArmed)
+            assertTrue(move.who in play.layout.sealed)
+            play.wait(0.6f); play.hover(play.card(move.who)); play.wait(0.1f); play.shot("p3-cachet")
+        }
+    }
+
+    /** La table de la capture qui a montré que la règle ne se lisait pas. */
+    @Test
+    fun `an older table still opens and shows its seals`() {
+        val actions = "M6>C4 M6>H M9>C1 D D D F17,9,1\\:1\\: D M10>C2 M7>H M2>C0 D M12>H D F10,9,2\\:0\\: D D M8>H M9>H D F17,16,2\\:\\: M10>C2 M10>C1 M10>C2 D D D D F16,10,2\\:\\: D D D D F17,16,2\\:\\: M10>C2 D M23>C1"
+        Screenplay(SavedTable(3240957398285115992, allSkills = false, actions = actions.replace("\\", ""), rulesSeen = true)).use { play ->
+            play.choose("Contre le Valet"); play.choose("Reprendre la table")
+            play.wait(1.5f); play.shot("p4-capture")
+            assertEquals(2, play.layout.sealed.size)
+            play.hover(play.card(Member.of(13)!!)); play.wait(0.1f); play.shot("p5-enfant")
+            assertEquals(Member.of(13), play.table.pointed)
+        }
+    }
+
+    @Test
     fun `a battle is fought and pays off`() {
         val save = played { s -> s.state.battle != null && s.state.fighters.size >= 4 && s.state.moves > 10 }
         Screenplay(save).use { play ->

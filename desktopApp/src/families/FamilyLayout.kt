@@ -64,6 +64,11 @@ class FamilyLayout(val state: TableState, val width: Float, val height: Float) {
         state.hostages.forEachIndexed { index, who -> put(who, CardPlace(hostage(index), order++, Side.Face, HOSTAGE_SCALE)) }
     }
 
+    /** Cartes posées sur une autre sans suivre la règle, par un passe-droit ou une compétence : elles portent un cachet. */
+    val sealed: Set<Member> = state.columns.flatMap { column ->
+        column.zipWithNext().filter { (below, above) -> below.faceUp && above.faceUp && !above.who.follows(below.who) }.map { it.second.who }
+    }.toSet()
+
     /** Carte visible sous le pointeur, dans les colonnes ou la défausse. */
     fun cardAt(point: Offset): Member? {
         for (column in state.columns) for (card in column.asReversed()) {

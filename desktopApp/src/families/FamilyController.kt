@@ -50,10 +50,18 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     var held: Held? by mutableStateOf(null)
         private set
 
+    /** Le joueur a choisi de dépenser un passe-droit : son prochain coup peut être interdit. */
+    var passArmed by mutableStateOf(false)
+        private set
+
     /** Carte dont la compétence attend qu'on choisisse une destination. */
     var armed: Member? by mutableStateOf(null)
         private set
     var hovered: Member? by mutableStateOf(null)
+        private set
+
+    /** Carte visible sous la souris, même coincée : on dit où elle peut aller. */
+    var pointed: Member? by mutableStateOf(null)
         private set
     var hoveredSkill: Member? by mutableStateOf(null)
         private set
@@ -121,12 +129,14 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     fun hover(layout: FamilyLayout, point: Offset) {
         if (!idle) return
         val card = layout.cardAt(point)
-        hovered = card?.takeIf { game.group(state, it) != null || state.passes > 0 }
+        pointed = card
+        hovered = card?.takeIf { game.group(state, it) != null || passArmed }
         hoveredSkill = card?.takeIf { onBadge(layout, it, point) }
     }
 
     fun leaveTable() {
         hovered = null
+        pointed = null
         hoveredSkill = null
     }
 
@@ -153,7 +163,8 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             useSkill(who)
             return null
         }
-        if (game.group(state, who) == null && state.passes == 0) {
+        if (game.group(state, who) == null && !passArmed) {
+            notice = Words.STUCK
             sound.play(Sfx.Refused)
             return null
         }
@@ -174,9 +185,23 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     fun lift(who: Member) {
         val cards = game.group(state, who) ?: listOf(who)
-        val spots = listOf(Spot.Home) + state.columns.indices.map { Spot.Column(it) }
-        held = Held(cards, Offset.Zero, spots.filter { game.isLegal(state, Action.Move(who, it)) })
+        held = Held(cards, Offset.Zero, targets(who))
         leaveTable()
+    }
+
+    /** Où cette carte peut aller. Les coups interdits n'y sont que si le passe-droit est activé. */
+    fun targets(who: Member): List<Spot> = (listOf(Spot.Home) + state.columns.indices.map { Spot.Column(it) }).filter {
+        val move = Action.Move(who, it)
+        game.isLegal(state, move) && (passArmed || !game.needsPass(state, move))
+    }
+
+    fun togglePass() {
+        if (!idle || state.passes == 0) return
+        val arm = !passArmed
+        settleHands()
+        passArmed = arm
+        notice = if (arm) Words.PASS_READY else null
+        sound.play(Sfx.Click)
     }
 
     fun drag(delta: Offset) {
@@ -188,7 +213,14 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         held = null
         val center = layout.places.getValue(hand.cards.first()).at + hand.offset + Offset(CARD_WIDTH / 2, 40f)
         val spot = layout.spotAt(center)
-        if (spot != null && spot in hand.targets) play(Action.Move(hand.cards.first(), spot))
+        val who = hand.cards.first()
+        if (spot != null && spot in hand.targets) play(Action.Move(who, spot))
+        else if (spot != null && (spot !is Spot.Column || state.columns[spot.index].none { it.who == who })) refuse(who)
+    }
+
+    private fun refuse(who: Member) {
+        notice = Words.placement(who)
+        sound.play(Sfx.Refused)
     }
 
     /** Clic simple : le meilleur coup ordinaire de cette carte. Un passe-droit ne se dépense jamais tout seul. */
@@ -198,8 +230,8 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         val move = spots.filterNot { alone && it is Spot.Column && state.columns[it.index].isEmpty() }.map { Action.Move(who, it) }
             .firstOrNull { game.isLegal(state, it) && !game.needsPass(state, it) }
         if (move != null) play(move) else {
-            if (state.passes > 0) notice = "Fais glisser la carte pour utiliser ton passe-droit."
-            sound.play(Sfx.Refused)
+            refuse(who)
+            if (passArmed) notice = Words.PASS_READY
         }
     }
 
@@ -223,7 +255,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             Action.Draw -> tip = Tip(emptySet(), null, stock = true)
             is Action.Move -> {
                 tip = Tip((game.group(state, action.who) ?: listOf(action.who)).toSet(), action.to)
-                if (game.needsPass(state, action)) notice = "Avec ton passe-droit, cette carte peut se ranger."
+                if (game.needsPass(state, action)) notice = "Clique sur ton passe-droit, puis range cette carte en haut."
             }
             is Action.Skill -> {
                 tip = Tip(setOf(action.who), action.to)
@@ -252,6 +284,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         when {
             rulesOpen -> closeRules()
             armed != null -> armed = null
+            passArmed -> togglePass()
             peeker != null -> peeker = null
             verdict != null -> if (unveiled > LANES) closeVerdict()
             else -> leave()
@@ -340,7 +373,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         clearBattle()
         refresh()
         if (state.won) say(Words.unmasked) else if (state.lost) say(Words.lost)
-        else if (ended.outcome == Outcome.Win) notice = "Passe-droit gagné : ton prochain coup interdit est permis."
+        else if (ended.outcome == Outcome.Win) notice = Words.PASS_WON
     }
 
     private fun clearBattle() {
@@ -364,6 +397,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     private fun settleHands() {
         held = null
         armed = null
+        passArmed = false
         tip = null
         notice = null
         leaveTable()
