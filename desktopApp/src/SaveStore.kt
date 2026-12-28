@@ -57,6 +57,9 @@ class SaveStore(private val file: Path = defaultFile()) {
         }
     }
 
+    /** Un autre fichier de sauvegarde, dans le même dossier. */
+    fun sibling(name: String): Path = file.resolveSibling(name)
+
     companion object {
         private fun defaultFile(): Path {
             val home = Path.of(System.getProperty("user.home"))

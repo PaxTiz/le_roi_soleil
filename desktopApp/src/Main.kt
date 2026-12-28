@@ -49,6 +49,7 @@ fun main() {
 private fun handleKey(event: KeyEvent, controller: GameController, finish: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val command = event.isMetaPressed || event.isCtrlPressed
+    if (controller.screen == Screen.Families) return handleTableKey(event, controller, command)
     when {
         event.key == Key.Z -> controller.undo()
         command -> return false
@@ -61,6 +62,23 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
             'h', 'i' -> controller.hint()
             'n' -> controller.openNewGame()
             'f' -> finish()
+            's' -> controller.toggleSound()
+            else -> return false
+        }
+    }
+    return true
+}
+
+private fun handleTableKey(event: KeyEvent, controller: GameController, command: Boolean): Boolean {
+    val table = controller.families
+    when {
+        event.key == Key.Z -> table.undo()
+        command -> return false
+        event.key == Key.Escape -> table.back()
+        event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> table.confirm()
+        else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
+            'h', 'i' -> table.hint()
+            'r' -> table.openRules()
             's' -> controller.toggleSound()
             else -> return false
         }

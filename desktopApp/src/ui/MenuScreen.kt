@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,6 +26,9 @@ import androidx.compose.ui.unit.IntSize
 import solitaire.app.GameController
 import solitaire.app.Screen
 import solitaire.app.art.CARD_H
+import solitaire.app.families.FamilyArt
+import solitaire.app.families.Mood
+import androidx.compose.ui.graphics.drawscope.translate
 import solitaire.app.art.CARD_W
 import solitaire.app.art.Palette
 import solitaire.app.art.Sprites
@@ -42,8 +44,15 @@ import solitaire.engine.Suit
 fun MenuScreen(controller: GameController) {
     Row(Modifier.fillMaxSize().padding(start = px(40)), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(px(210)), verticalArrangement = Arrangement.spacedBy(px(7))) {
-            val settings = controller.screen == Screen.Settings
-            Label(if (settings) "Paramètres" else "Solitaire", Palette.Text, size = if (settings) TextSize.Title else TextSize.Logo)
+            when (controller.screen) {
+                Screen.Settings -> Label("Paramètres", Palette.Text, size = TextSize.Title)
+                Screen.Valet -> {
+                    Label("Contre le Valet", Palette.Text, size = TextSize.Title)
+                    Label("Découverte : deux compétences", Palette.TextSoft)
+                    Label("Complète : les six", Palette.TextSoft)
+                }
+                else -> Label("Solitaire", Palette.Text, size = TextSize.Logo)
+            }
             Spacer(Modifier.height(px(8)))
             controller.menu.forEachIndexed { index, item ->
                 ArcadeButton(
@@ -56,7 +65,21 @@ fun MenuScreen(controller: GameController) {
                 )
             }
         }
-        Box(Modifier.weight(1f).fillMaxHeight()) { CourtFan(Modifier.fillMaxSize()) }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            if (controller.screen == Screen.Valet) ValetPortrait(Modifier.fillMaxSize()) else CourtFan(Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun ValetPortrait(modifier: Modifier) {
+    Canvas(modifier) {
+        val image = FamilyArt.valet(Mood.Sly)
+        val height = size.height * 0.8f
+        val width = height * image.width / image.height
+        translate((size.width - width) / 2, size.height - height) {
+            drawImage(image, dstSize = IntSize(width.toInt(), height.toInt()), filterQuality = FilterQuality.Medium)
+        }
     }
 }
 

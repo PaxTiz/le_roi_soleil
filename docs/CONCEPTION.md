@@ -1,6 +1,6 @@
 # Conception du jeu
 
-État des décisions au 28 décembre 2026, avant le développement du premier prototype.
+État des décisions au 28 décembre 2026. Le premier prototype est jouable : menu « Contre le Valet ».
 
 Chaque partie sépare ce qui est **décidé** de ce qui est seulement **proposé** (évoqué, mais pas encore
 validé). Les trous connus sont listés dans [Questions ouvertes](#questions-ouvertes).
@@ -21,7 +21,7 @@ seul à la table : des adversaires tricheurs et drôles y imposent leurs propres
 - Un rythme en partie donné par des **événements aléatoires**.
 - Une structure inspirée d'[Inscryption](https://fr.wikipedia.org/wiki/Inscryption) : on avance sur une
   carte du monde, de rencontre en rencontre, avec des bonus et des malus.
-- Un ton **joyeux, presque enfantin**.
+- Un ton de **dessin animé pour adultes** : énergique et drôle, avec de l'humour noir.
 
 **Le filtre pour tout nouveau jeu ou toute nouvelle règle**
 
@@ -84,7 +84,7 @@ L'ado et l'ancêtre paraissent les plus difficiles à équilibrer : à vérifier
 
 ### Ce qui en fait une mécanique (décidé)
 
-- **La fatigue.** Une carte qui utilise sa compétence s'endort jusqu'au prochain retournement de la pioche.
+- **La fatigue.** Une carte qui utilise sa compétence s'endort jusqu'au prochain tour du Valet.
   L'ancêtre, lui, dort pour toute la table.
 - **Le dilemme.** Une carte rangée est rentrée chez elle et n'aide plus. Ranger vite ou garder ses atouts :
   c'est le cœur du jeu.
@@ -96,13 +96,41 @@ L'ado et l'ancêtre paraissent les plus difficiles à équilibrer : à vérifier
 **Décidé** : trois adversaires, chacun avec son jeu, tous mauvais joueurs, bavards et attachants. Ils jouent
 avec les mêmes cartes que nous.
 
-**Proposé** : l'adversaire joue chaque fois qu'on retourne la pioche. Cela crée de la tension sans
-chronomètre.
+**Dans le prototype** : l'adversaire joue **toutes les trois cartes piochées**. L'idée de départ, le faire jouer à
+chaque retournement de la pioche, ne marchait pas : la simulation montrait qu'on gagnait avant son premier tour.
+
+**Proposé** : chaque adversaire repose sur un plaisir différent, pour que les rencontres ne se ressemblent pas.
+
+| Adversaire | Jeu | Ce qu'on y fait |
+|---|---|---|
+| Le Valet | Bataille | Démasquer un bluff |
+| La Dame | 7 familles | Déduire |
+| Le Roi | Mikado | Savoir s'arrêter |
 
 ### Le Valet : la bataille
 
-Il pose une carte, on choisit laquelle lui opposer, la plus forte l'emporte. Il triche, avec parfois une carte
-dans la manche, et on peut le prendre sur le fait.
+**Décidé**
+
+- La plus forte carte l'emporte, et le Valet triche.
+- On se bat avec les cartes du **dessus des colonnes** : bien jouer au solitaire prépare les combats.
+- Si on gagne, on range ou on déplace la carte de son choix, même si c'est normalement interdit.
+- Si on perd, le Valet garde une carte en otage. On la récupère en gagnant une bataille suivante.
+- Il faut un vrai gameplay : choisir une carte avec une chance sur deux de gagner n'a pas d'intérêt.
+
+**Proposé** : une bataille en trois manches, il faut en gagner plus que lui.
+
+1. Le Valet prend trois cartes parmi celles qu'on ne voit pas, les pose face cachée et les annonce. **Il ment
+   sur une seule.**
+2. On place trois de ses cartes en face. On peut sacrifier un bébé contre son ancêtre pour gagner ailleurs.
+3. On peut crier « Menteur ! » sur une annonce. Si c'est juste, la manche est gagnée ; sinon, elle est perdue.
+4. On peut utiliser une seule compétence par bataille.
+5. On retourne tout. À âge égal, la manche ne compte pour personne.
+
+Chaque carte est unique : s'il annonce une carte visible sur la table, il ment forcément. Observer son solitaire
+sert donc à gagner. Pour rendre le Valet plus fort, il suffit qu'il évite ce genre d'erreur.
+
+Simulé sans les compétences, avec trois cartes disponibles : 42 % de victoires au hasard, 56 % en croyant le Valet,
+77 % en cherchant le mensonge.
 
 ### La Dame : les 7 familles
 
@@ -113,11 +141,17 @@ Au solitaire, il manque toujours une carte : ici, c'est elle qui l'a en main.
 - Puis c'est à elle de demander. Il faut déjà posséder une carte d'une famille pour en demander une autre :
   ses questions trahissent donc ce qu'elle cache.
 
+**Proposé** : une bonne réponse donne le droit de rejouer, et la Dame retient tout. Demander une carte lui apprend
+qu'on en a besoin. On choisit donc entre la carte utile et une question plus discrète.
+
 ### Le Roi : le Mikado
 
 Il jette des cartes en vrac, les unes sur les autres. Celles que rien ne recouvre se prennent sans danger. On
 peut tirer une carte coincée, avec un **risque affiché d'avance** ; si le tas bouge, c'est à lui de jouer. C'est
 un pari, pas un test de précision.
+
+**Proposé** : les cartes prises ne sont acquises que si on s'arrête à temps. Si le tas bouge, on perd celles du
+tour en cours. À chaque prise, on choisit entre encaisser et continuer.
 
 ## L'aventure
 
@@ -160,62 +194,79 @@ histoires de famille. Quelques pistes :
 
 **Décidé**
 
-- Illustrations en pixel art, textes jamais en pixels (police Lexend).
-- Application de bureau en Kotlin, interface entièrement sur mesure, aucune trace de Material Design.
+- Un **dessin animé en 2D pour adultes**. Rick et Morty sert de repère pour le ton, pas de modèle à copier.
+- Ni pixel art, ni réalisme (même peint), ni 3D. Une profondeur en 2,5D est possible pour le Valet, la Dame et le Roi.
+- **La situation est dramatique, le personnage est ravi.** L'ado dinosaure prend un selfie, la météorite arrive
+  derrière lui. Les personnages sont vivants et sûrs d'eux, jamais déprimés.
+- Application de bureau en Kotlin, interface entièrement sur mesure, aucune trace de Material Design. Police Lexend.
 - Le jeu doit rester lisible avec une **vue floue en fin de soirée**. Une information importante passe par la
   couleur et la silhouette, jamais par la seule forme d'une lettre.
 
+![Quelques cartes et le Valet](style.webp)
+
+- Dessin simple et expressif, trait d'encre irrégulier, couleurs vives, une seule ombre franche.
+- **Un seul personnage par carte** : la météorite et la lune sont des objets, sans visage ni émotion.
+- Du tarot, seulement le cadre, un titre solennel, une auréole et des rayons en retrait.
+- Un léger effet de carte ancienne : hachures dans les ombres, grain du papier, bords patinés.
+- Cadre clair pour les vivants, cadre sombre pour les pas très vivants.
+
+`art/exporter.sh` redessine toutes les images du jeu.
+
 **À faire**
 
-- 24 portraits. Les quatre familles ont des silhouettes trop différentes (chapeau, museau, drap, tête carrée)
-  pour partager un même dessin.
-- Un gros chiffre d'âge sur chaque carte, et un fond qui distingue nettement les deux camps.
-- Refaire l'épreuve du flou avec les nouvelles cartes : les couleurs actuelles distinguent roi, dame et valet,
-  pas des familles.
+- 20 portraits restants, plus la Dame et le Roi.
 
 ## Premier prototype
 
-**But** : savoir si « l'âge change ma façon de jouer » est amusant, avant de construire quoi que ce soit autour.
+**But** : savoir si « l'âge change ma façon de jouer » est amusant, avant de construire quoi que ce soit autour. Si
+cinq minutes ne donnent pas envie de relancer, une carte du monde n'y changera rien.
 
-**Contenu**
-
-- Un solitaire à 24 cartes, avec les quatre familles et les six âges.
-- La bataille contre le Valet et ses répliques.
-- Les compétences, la fatigue et le dilemme du rangement.
-- Une entrée à part dans le menu. Le solitaire classique reste intact.
+**Ce qu'il contient** : la table à 24 cartes, les six compétences, le Valet et sa bataille. Quatre portraits sont
+dessinés ; les vingt autres cartes portent le blason de leur famille. Le solitaire classique est intact.
 
 **Hors du prototype** : la carte du monde, la Dame, le Roi, la collection, les événements hors de la table.
 
-**Vérification** : simuler un grand nombre de parties pour régler le nombre de colonnes, la durée et le taux de
-victoire, puis y jouer. Si cinq minutes ne donnent pas envie de relancer, une carte du monde n'y changera rien.
+### Règles ajoutées en le construisant (à confirmer en jouant)
+
+- **On gagne en démasquant le Valet** : quand il reste moins de trois cartes cachées, il n'a plus de quoi mentir et
+  tout se range seul. Sans cette règle, une partie des tables simulées restaient bloquées, sur une fin déjà jouée.
+- **On perd au deuxième otage.** Il prend la plus âgée des cartes battues. Une bataille gagnée en libère un.
+- Le **passe-droit** gagné en bataille se garde. Il permet un coup interdit, avec n'importe quelle carte visible.
+- Seul un ancêtre, ou un parent grâce à sa compétence, occupe une colonne vide.
+- Le Valet n'utilise pas les compétences de ses cartes.
+- L'annulation s'arrête à la dernière information obtenue : carte révélée, bataille, compétence du grand-parent.
+- Deux tables au choix : *découverte* (enfant et parent) et *complète* (les six).
+
+### Réglage
+
+Cinq colonnes, le Valet joue toutes les trois cartes, 300 tables simulées
+(`SOLITAIRE_SIMULATION=300 ./kotlin test -m engine`) :
+
+| | Six compétences | Deux compétences |
+|---|---|---|
+| Joueur qui cherche le mensonge | 100 % gagnées | 96 % gagnées |
+| Joueur qui se bat au hasard | 87 % gagnées | 87 % gagnées |
+
+Une table dure un peu moins de 35 coups, avec environ deux tours du Valet. Avec deux compétences, le robot n'a pas
+terminé 3 % des tables. C'est un premier adversaire, volontairement facile.
 
 **Ordre ensuite** : la Dame, puis le Roi. Le Mikado est le plus gros morceau, car le jeu ne connaît que des
 colonnes, pas des tas en vrac.
 
-### Ce que cela change dans le code
+### Dans le code
 
-- `Card` porte une des quatre couleurs classiques (`Suit`) et un rang de 1 à 13 : à généraliser en famille et
-  âge, sans casser le Klondike.
-- Les compétences sont de nouveaux coups, que `Rules` ne prévoit pas encore : ses règles disent où une carte peut
-  se poser et ce qu'elle rapporte.
-- La sauvegarde rejoue les coups depuis la graine. Les compétences et les choix de l'adversaire doivent donc être
-  rejouables à l'identique : même graine, mêmes coups, même partie.
+- `engine/src/families/` : les règles, indépendantes du Klondike. `Advisor` donne les indices et joue les simulations.
+- `desktopApp/src/families/` : la table et la bataille. Tous les textes sont dans `Words.kt`.
+- La sauvegarde (`valet.properties`) rejoue les actions depuis la graine, choix du Valet compris.
 
 ## Questions ouvertes
 
-**À trancher pour le prototype**
+**À trancher en jouant**
 
-1. Que gagne-t-on et que perd-on à la bataille ? L'enjeu n'est pas fixé.
-2. Quelles cartes peut-on opposer au Valet : toutes les cartes visibles, ou seulement celles du dessus des
-   colonnes ?
-3. Qui l'emporte quand deux règles se contredisent, par exemple un ado (« la plus petite gagne ») face à un
-   ancêtre (« gagne d'office ») ? Et que se passe-t-il en cas d'égalité ?
-4. Le Valet utilise-t-il aussi les compétences de ses cartes ?
-5. Qui peut occuper une colonne vide, en dehors du parent ? Dans un Klondike, seule la plus haute carte y a droit.
-6. Que devient « Annuler » après une bataille ou une carte révélée ? Revenir en arrière en ayant vu la suite
-   permettrait de tricher.
-7. Quand perd-on une table ?
-8. Avec seulement deux verbes au départ, faut-il un moyen de tous les essayer dans le prototype ?
+1. La table est-elle trop facile ? Trop longue ?
+2. Range-t-on assez, ou garde-t-on toutes ses cartes dehors maintenant qu'on gagne en démasquant le Valet ?
+3. L'aide-mémoire des cartes visibles rend-il le mensonge trop facile à trouver ?
+4. Quelles compétences ne servent jamais ?
 
 **Pour plus tard**
 
@@ -224,6 +275,7 @@ colonnes, pas des tas en vrac.
 - À quoi servent les pièces.
 - Le contenu de la carte du monde et la façon dont on y choisit son chemin.
 - Le nom du jeu.
+- Le solitaire classique, encore en pixel art, est-il redessiné ou retiré ?
 
 ## Idées écartées
 
@@ -235,4 +287,9 @@ colonnes, pas des tas en vrac.
 | Familles Boulanger et Jardinier | Des métiers, pas des univers |
 | Trois tempéraments par tranche d'âge | Trop peu : chaque âge a maintenant sa compétence |
 | Un pouvoir par famille dès le départ | Trop à retenir en plus des âges |
-| Ambiance inquiétante à la Inscryption | On préfère un ton joyeux |
+| Ambiance inquiétante à la Inscryption | On préfère faire rire |
+| Style réaliste | Essayé sur deux cartes : terrifiant |
+| Pixel art | Style du premier solitaire, abandonné pour la suite |
+| Dessin tout en rondeurs, joues roses | Trop enfantin |
+| Personnages usés et blasés | Trop déprimant |
+| Bataille à une seule carte | Une chance sur deux, aucun choix |

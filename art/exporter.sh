@@ -1,0 +1,18 @@
+#!/bin/sh
+# Redessine les images du jeu dans desktopApp/resources/families. Sur macOS, avec ImageMagick.
+set -eu
+cd "$(dirname "$0")"
+sortie=../desktopApp/resources/families
+tmp=$(mktemp -d); trap 'rm -rf "$tmp" __pycache__' EXIT
+mkdir -p "$sortie"
+python3 images.py "$tmp"
+swift rendu.swift "$tmp/cartes.html" "$tmp/cartes.png" 1992 2260
+swift rendu.swift "$tmp/valet.html" "$tmp/valet.png" 1380 560
+# Rendu Retina (x2), reduit a une taille suffisante pour les grands ecrans.
+magick "$tmp/cartes.png" -resize 3984x -crop 664x904 +repage -resize 464x "$tmp/c%02d.png"
+i=0; for f in 0 1 2 3; do for a in 1 2 3 4 5 6; do
+  magick "$tmp/$(printf c%02d $i).png" -quality 90 "$sortie/$f-$a.webp"; i=$((i + 1))
+done; done
+magick "$tmp/c24.png" -quality 90 "$sortie/dos.webp"
+magick "$tmp/valet.png" -resize 2760x -crop 920x1120 +repage "$tmp/v%d.png"
+i=0; for h in malin furieux hilare; do magick "$tmp/v$i.png" -quality 90 "$sortie/valet-$h.webp"; i=$((i + 1)); done

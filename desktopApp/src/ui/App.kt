@@ -44,11 +44,13 @@ import solitaire.app.board.AnimationLoop
 import solitaire.app.board.Backdrop
 import solitaire.app.board.BoardLayout
 import solitaire.app.board.BoardView
+import solitaire.app.families.FamilyScreen
 
 const val RAIL_WIDTH = 124
 
 @Composable
 fun App(controller: GameController) {
+    if (controller.screen == Screen.Families) return FamilyScreen(controller.families)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight

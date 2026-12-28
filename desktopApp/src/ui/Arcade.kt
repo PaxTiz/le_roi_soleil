@@ -48,7 +48,7 @@ fun px(count: Int): Dp = with(LocalDensity.current) { (count * LocalPixel.curren
  * Lexend, une police dessinée pour le confort de lecture. Les dessins sont en pixels, les textes jamais :
  * ils doivent se lire sans effort en fin de soirée.
  */
-private val TextFont: FontFamily by lazy {
+internal val TextFont: FontFamily by lazy {
     val bytes = LocalPixel::class.java.getResourceAsStream("/fonts/Lexend.ttf")!!.readBytes()
     FontFamily(
         Font(

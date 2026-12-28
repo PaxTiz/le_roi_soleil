@@ -1,4 +1,4 @@
-# Solitaire
+# La Roi Soleil
 
 Klondike pour ordinateur, en pixel art façon borne d'arcade. Kotlin, Compose (sans Material) et
 [Kotlin Toolchain](https://kotlin-toolchain.org/).
@@ -14,6 +14,9 @@ le jar produit perd une bibliothèque de Compose et plante (détails dans `packa
 
 Le solitaire actuel est la base d'un jeu plus original, décrit dans
 [docs/CONCEPTION.md](docs/CONCEPTION.md).
+
+Le menu **Contre le Valet** ouvre le premier prototype : un solitaire de 24 cartes où quatre familles remplacent les
+couleurs, interrompu par les batailles d'un Valet tricheur. Les règles s'affichent à la première table (touche `R`).
 
 ## Commandes
 
@@ -38,6 +41,8 @@ Le solitaire actuel est la base d'un jeu plus original, décrit dans
 - `desktopApp/src/board/` : placement et animation des cartes, souris, lumière de la table (`Backdrop.kt`).
 - `desktopApp/src/ui/` : boutons, panneau, fenêtres.
 - `desktopApp/src/GameController.kt` : relie le tout.
+- `engine/src/families/`, `desktopApp/src/families/` : la table contre le Valet, indépendante du solitaire classique.
+- `art/exporter.sh` : redessine les images de cette table (macOS, ImageMagick).
 
 ## Ajouter une mécanique
 

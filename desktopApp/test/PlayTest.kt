@@ -100,7 +100,7 @@ class PlayTest {
         Table(SavedGame(), resume = false).use { table ->
             val game = table.controller
             table.run(1f); table.shot("0-menu-premier")
-            assertEquals(listOf("Nouvelle partie", "Paramètres", "Quitter"), game.menu.map { it.label })
+            assertEquals(listOf("Nouvelle partie", "Contre le Valet", "Paramètres", "Quitter"), game.menu.map { it.label })
             game.choose("Paramètres")
             table.run(0.2f); table.shot("0-parametres")
             game.choose("Son : activé")
