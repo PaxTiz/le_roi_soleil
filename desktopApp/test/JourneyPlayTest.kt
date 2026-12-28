@@ -1,0 +1,295 @@
+package solitaire.app
+
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.unit.Density
+import org.jetbrains.skia.EncodedImageFormat
+import solitaire.app.families.FamilyStore
+import solitaire.app.families.MIN_HEIGHT
+import solitaire.app.families.MIN_WIDTH
+import solitaire.app.families.SavedTable
+import solitaire.app.journey.Garden
+import solitaire.app.journey.JourneyStore
+import solitaire.app.journey.SavedJourney
+import solitaire.app.journey.site
+import solitaire.app.journey.Spot3
+import solitaire.app.ui.App
+import solitaire.engine.families.Advisor
+import solitaire.engine.families.FamilyGame
+import solitaire.engine.families.FamilySession
+import solitaire.engine.families.Journey
+import solitaire.engine.families.Place
+import solitaire.engine.families.Stop
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.writeBytes
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private val shots = System.getenv("SOLITAIRE_SHOTS")?.let(Path::of)
+private val SCALE = if (shots != null) 1.6f else 0.6f
+
+/** Parcourt l'aventure dans la vraie interface, rendue hors écran. */
+class JourneyPlayTest {
+    private val folder = Files.createTempDirectory("aventure")
+    private val store = JourneyStore(folder.resolve("aventure.properties"))
+    private val tables = FamilyStore(folder.resolve("aventure-table.properties"))
+
+    private inner class Screenplay(saved: SavedJourney? = null, private val width: Float = MIN_WIDTH, private val height: Float = MIN_HEIGHT) : AutoCloseable {
+        val app = run {
+            saved?.let(store::store)
+            GameController(SaveStore(folder.resolve("save.properties")), Sound(available = false))
+        }
+        val play get() = app.journey
+        private val scene = ImageComposeScene((width * SCALE).toInt(), (height * SCALE).toInt(), Density(1f)) { App(app) }
+        private var time = 0L
+
+        init {
+            wait(0.05f)
+        }
+
+        fun choose(label: String) {
+            app.selectMenu(app.menu.indexOfFirst { it.label == label }.also { check(it >= 0) { "$label absent de ${app.menu.map { m -> m.label }}" } })
+            app.activateMenu()
+            wait(0.05f)
+        }
+
+        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+
+        /** Laisse le numéro en cours se terminer, en photographiant ce qu'on lui demande au passage. */
+        fun perform(vararg moments: Pair<String, () -> Boolean>) {
+            val left = moments.toMutableList()
+            var frames = 0
+            while (play.cue != null) {
+                check(frames++ < 1500) { "le numéro ${play.cue} ne finit pas" }
+                wait(0.017f)
+                left.firstOrNull()?.takeIf { it.second() }?.let { shot(it.first); left.remove(it) }
+            }
+            wait(0.1f)
+            assertTrue(left.isEmpty(), "jamais vu : ${left.map { it.first }}")
+        }
+
+        fun shot(name: String) {
+            val folder = shots ?: return
+            folder.createDirectories()
+            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        }
+
+        private fun send(type: PointerEventType, at: Offset) {
+            scene.sendPointerEvent(type, at * SCALE, timeMillis = time / 1_000_000)
+            wait(0.04f)
+        }
+
+        fun hover(place: Place) = send(PointerEventType.Move, spot(place))
+        fun click(place: Place) = spot(place).let { send(PointerEventType.Move, it); send(PointerEventType.Press, it); send(PointerEventType.Release, it) }
+        private fun spot(place: Place) = Garden.camera(play.show).project(Spot3(place.site.x, place.site.height, place.site.z))
+            .let { Offset(it.x + (width - MIN_WIDTH) / 2, it.y + (height - MIN_HEIGHT) / 2) }
+
+        val idle get() = !scene.hasInvalidations()
+
+        /** Termine la table en cours, en jouant bien ou en accusant toujours à tort. */
+        fun finishTable(win: Boolean) {
+            val table = play.table
+            var guard = 0
+            if (table.rulesOpen) table.closeRules()
+            while (!table.state.over && guard++ < 400) {
+                val battle = table.state.battle
+                if (battle == null) {
+                    if (win) table.autoplay() else table.draw()
+                    continue
+                }
+                table.state.fighters.sortedBy { if (win) -it.age else it.age }.take(3).forEach(table::toggleFighter)
+                table.accuse(if (win) battle.lie else (battle.lie + 1) % 3)
+                table.fight()
+                repeat(4) { table.unveilNext() }
+                table.closeVerdict()
+            }
+            assertEquals(win, table.state.won)
+            wait(0.1f)
+        }
+
+        override fun close() = scene.close()
+    }
+
+    /** Joue le coup conseillé, comme le ferait un joueur qui suit les indices. */
+    private fun solitaire.app.families.FamilyController.autoplay() {
+        when (val action = Advisor(game).suggest(state)) {
+            null -> draw()
+            else -> perform(action)
+        }
+    }
+
+    private fun saved(vararg path: Place, seed: Long = 7, change: Journey.() -> Journey = { this }) = SavedJourney(Journey(seed, path = path.toList(), sprung = true).change())
+
+    @Test
+    fun `an adventure opens with the curtain, then a table is won and a flag planted`() {
+        Screenplay().use { on ->
+            on.choose("Contre le Valet")
+            assertFalse(on.app.menu.any { it.label == "Reprendre l'aventure" })
+            on.shot("j00-menu")
+            on.choose("Nouvelle aventure")
+            on.wait(.4f); on.shot("j01-rideau")
+            on.perform("j02-lever" to { on.play.show.curtain < .5f })
+            on.shot("j03-depart")
+            assertEquals(Place.first, on.play.reachable)
+            assertTrue(on.idle, "au repos, la carte ne doit rien redessiner")
+            on.hover(Place.FrontLeft); on.shot("j04-survol")
+            assertEquals(Place.FrontLeft, on.play.show.focus)
+            on.click(Place.FrontLeft)
+            assertEquals(Place.FrontLeft, store.load().journey?.at, "le choix est sauvegardé tout de suite")
+            on.perform(
+                "j05-traversee" to { on.play.show.walk > .5f }, "j06-arrivee" to { on.play.show.walk == 1f && on.play.show.reveal > .4f },
+                "j07-plongee-1" to { on.play.show.dive > .25f }, "j08-plongee-2" to { on.play.show.dive > .5f }, "j09-plongee-3" to { on.play.show.dive > .72f }, "j10-plongee-4" to { on.play.show.dive > .85f },
+            )
+            assertTrue(on.play.seated)
+            on.wait(1f); on.shot("j11-table")
+            assertEquals(FamilyGame.FIRST_SKILLS, on.play.table.game.skills)
+            on.finishTable(win = true)
+            assertEquals(Journey.REWARD, store.load().journey?.coins)
+            Thread.sleep(1900); on.wait(1.2f); on.shot("j12-gagnee")
+            on.play.table.confirm()
+            on.perform("j13-remontee" to { on.play.show.dive < .5f }, "j14-drapeau" to { on.play.show.plant > .3f })
+            on.shot("j15-retour")
+            assertEquals(listOf(Place.MiddleLeft, Place.Middle), on.play.reachable)
+            on.play.step(1); on.wait(.1f); on.shot("j16-clavier")
+            assertNotNull(on.play.show.focus)
+        }
+    }
+
+    @Test
+    fun `a lost table blows a candle out, and can be played again`() {
+        Screenplay(saved(Place.FrontLeft) { copy(settled = false) }).use { on ->
+            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            assertEquals(listOf(Place.FrontLeft), on.play.reachable)
+            on.shot("k01-rejouer")
+            on.play.confirm(); on.perform()
+            on.finishTable(win = false)
+            assertEquals(2, store.load().journey?.candles)
+            on.play.table.confirm()
+            on.perform("k02-fumee" to { on.play.show.smoke in .3f..<1f })
+            on.shot("k03-eteinte")
+            assertEquals(2, on.play.show.candles)
+            assertEquals("Jouer", on.play.label(Place.FrontLeft))
+            val before = on.play.table.game.seed
+            on.click(Place.FrontLeft); on.perform()
+            assertTrue(before != on.play.table.game.seed)
+            // Quitter la table la laisse en plan, sans rien perdre.
+            on.play.table.closeRules(); on.play.table.draw(); on.play.table.back(); on.perform()
+            assertEquals("Reprendre", on.play.label(Place.FrontLeft))
+            on.play.confirm(); on.perform()
+            assertEquals(1, on.play.table.state.waste.size)
+            // Une donne qui tourne en rond s'abandonne, en deux clics.
+            on.play.table.back(); on.perform(); on.shot("k04-abandon")
+            on.play.giveUp()
+            assertEquals(2, on.play.journey.candles, "le premier clic ne fait que demander")
+            on.play.giveUp(); on.perform()
+            assertEquals(1, store.load().journey?.candles)
+            assertEquals(1, on.play.show.candles)
+            assertEquals("Jouer", on.play.label(Place.FrontLeft))
+            assertFalse(on.play.canGiveUp)
+        }
+    }
+
+    @Test
+    fun `the last candle brings the curtain down on the villager`() {
+        Screenplay(saved(Place.FrontLeft) { copy(settled = false, candles = 1) }).use { on ->
+            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.play.confirm(); on.perform()
+            on.finishTable(win = false)
+            assertNull(store.load().journey, "une aventure perdue ne se reprend pas")
+            on.play.table.confirm()
+            on.perform("l01-noir" to { on.play.show.blackout == 1f }, "l02-chute" to { on.play.show.curtain in .5f..<1f }, "l03-choc" to { on.play.show.shake in .01f..<.85f })
+            on.shot("l04-fin")
+            assertNotNull(on.play.board)
+            on.play.confirm()
+            on.perform()
+            assertEquals(Journey.CANDLES, on.play.show.candles)
+            assertTrue(on.play.journey.path.isEmpty())
+        }
+    }
+
+    @Test
+    fun `the trapdoor drops the villager to a table, then the stop still happens`() {
+        val start = SavedJourney(Journey(8, path = listOf(Place.FrontLeft)))
+        Screenplay(start).use { on ->
+            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.click(Place.MiddleLeft)
+            on.perform("t01-suspendu" to { on.play.show.fall > .4f }, "t02-chute" to { on.play.show.fall > .8f }, "t03-trou" to { on.play.show.dive > .5f }, "t04-trou" to { on.play.show.dive > .8f })
+            assertTrue(on.play.seated)
+            on.finishTable(win = true)
+            on.play.table.confirm(); on.perform()
+            on.shot("t05-peintre")
+            assertEquals(Stop.Painter, on.play.journey.pending)
+            val lesson = on.play.journey.lessons[0]
+            on.play.confirm(); on.wait(.1f); on.shot("t06-appris")
+            assertTrue(lesson in store.load().skills)
+            on.play.confirm(); on.perform()
+            on.shot("t07-suite")
+            assertEquals(listOf(Place.BackLeft), on.play.reachable)
+        }
+    }
+
+    @Test
+    fun `every other stop has something to do`() {
+        for ((name, path, change) in listOf<Triple<String, List<Place>, Journey.() -> Journey>>(
+            Triple("souper", listOf(Place.FrontRight, Place.MiddleRight)) { copy(candles = 2) },
+            Triple("marchand", listOf(Place.FrontLeft, Place.MiddleLeft, Place.BackLeft)) { copy(coins = 16, candles = 2, passes = 1) },
+            Triple("rencontre", listOf(Place.FrontRight)) { copy(coins = 5) },
+            Triple("rencontre2", listOf(Place.FrontRight, Place.Middle, Place.BackRight)) { copy(coins = 5) },
+        )) Screenplay(saved(*path.toTypedArray()) { copy(settled = false).change() }).use { on ->
+            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.wait(.1f); on.shot("e-$name")
+            val before = on.play.journey
+            on.play.confirm(); on.wait(.1f); on.shot("e-$name-2")
+            assertTrue(before != on.play.journey)
+            if (name == "marchand") on.play.pick(2) else on.play.confirm()
+            on.perform()
+            assertTrue(on.play.journey.settled && on.play.reachable.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun `the duel ends the act`() {
+        Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight)).use { on ->
+            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.shot("d01-avant")
+            on.click(Place.Throne)
+            on.perform("d02-trone" to { on.play.show.walk == 1f }, "d03-annonce" to { on.play.bill != null && on.play.show.curtain == 1f && on.play.show.shake == 0f }, "d04-lever" to { on.play.seated && on.play.show.curtain < .5f })
+            assertEquals(Journey.DUEL_PATIENCE, on.play.table.state.patience)
+            on.finishTable(win = true)
+            assertEquals(1, store.load().acts)
+            on.play.table.confirm(); on.perform()
+            on.shot("d05-victoire")
+            assertTrue(on.play.journey.won)
+            on.play.pick(1); on.wait(.1f)
+            assertEquals(Screen.Valet, on.app.screen)
+        }
+    }
+
+    @Test
+    fun `the stage fits any window`() {
+        for ((name, width, height) in listOf(Triple("large", 1700f, 780f), Triple("haute", 1240f, 1000f))) Screenplay(saved(Place.FrontLeft), width, height).use { on ->
+            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.wait(.1f); on.shot("w-$name")
+            on.click(Place.MiddleLeft)
+            assertEquals(Place.MiddleLeft, on.play.journey.at)
+        }
+    }
+
+    @Test
+    fun `an old or broken save never blocks the game`() {
+        val file = folder.resolve("aventure.properties")
+        Files.writeString(file, "seed=4\npath=FrontLeft Throne\nskills=2,4,6,99\nacts=2")
+        assertNull(store.load().journey)
+        assertEquals(setOf(2, 4, 6) to 2, store.load().let { it.skills to it.acts })
+        Files.writeString(folder.resolve("aventure-table.properties"), "seed=5\nallSkills=false\nactions=")
+        assertEquals(SavedTable(5, solitaire.engine.families.TableRules(FamilyGame.FIRST_SKILLS)), tables.load())
+        assertTrue(FamilySession(tables.load().rules.game(5)).state.stock.isNotEmpty())
+    }
+}

@@ -7,7 +7,8 @@ décor Louis XIV. Kotlin, Compose (sans Material) et [Kotlin Toolchain](https://
 
 L'application contient deux jeux :
 
-- **Contre le Valet** : le premier prototype du jeu, 24 cartes et des batailles à mener contre un Valet menteur.
+- **Contre le Valet** : le prototype du jeu, 24 cartes et des batailles à mener contre un Valet menteur. Il se joue en
+  aventure (les jardins, premier acte) ou à une table seule.
 - **Le solitaire classique**, un Klondike en pixel art : la base technique de départ.
 
 Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md).
@@ -34,7 +35,16 @@ le jar produit perd une bibliothèque de Compose et plante (détails dans `packa
 | `S` | Couper ou remettre le son |
 | `Haut`, `Bas`, `Entrée` | Naviguer dans les menus |
 
-Contre le Valet :
+L'aventure :
+
+| Geste | Effet |
+|---|---|
+| Clic sur une estrade éclairée | Y aller |
+| `Flèches`, puis `Entrée` ou `Espace` | Choisir une estrade ou une réponse, puis valider |
+| Clic pendant une animation | L'accélérer |
+| `A`, deux fois | Abandonner la table commencée, contre une bougie |
+
+À table, contre le Valet :
 
 | Geste | Effet |
 |---|---|
@@ -55,6 +65,9 @@ Contre le Valet :
 
 - `engine/src/families/` : règles, bataille, indices et sauvegarde rejouable.
 - `desktopApp/src/families/` : la table et la bataille. Tous les textes sont dans `Words.kt`.
+- `engine/src/families/Journey.kt` : les règles de l'aventure.
+- `desktopApp/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `FrontStage.kt`), et l'enchaînement des
+  transitions (`JourneyController.kt`). Tous les textes sont dans `JourneyWords.kt`.
 - `art/` : scripts qui dessinent les cartes et le Valet. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).
 
 Solitaire classique :
@@ -86,7 +99,9 @@ Elles s'empilent, et l'interface, les indices et le score suivent. `MechanicsTes
 
 ## Sauvegardes
 
-Chaque jeu a son fichier (`save.properties` et `valet.properties`) et rejoue les coups depuis la donne. Si les règles
+Le solitaire classique (`save.properties`), la table seule (`valet.properties`) et la table de l'aventure
+(`aventure-table.properties`) rejouent les coups depuis la donne. `aventure.properties` garde le chemin parcouru et les
+compétences acquises. Si les règles
 changent au point de rendre un ancien coup illégal, la partie en cours est abandonnée.
 
 ## Lisibilité

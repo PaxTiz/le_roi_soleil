@@ -19,6 +19,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.launch
+import solitaire.app.families.FamilyController
 import solitaire.app.ui.App
 import java.awt.Dimension
 
@@ -49,7 +50,8 @@ fun main() {
 private fun handleKey(event: KeyEvent, controller: GameController, finish: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val command = event.isMetaPressed || event.isCtrlPressed
-    if (controller.screen == Screen.Families) return handleTableKey(event, controller, command)
+    if (controller.screen == Screen.Families) return handleTableKey(event, controller, controller.families, command)
+    if (controller.screen == Screen.Journey) return handleJourneyKey(event, controller, command)
     when {
         event.key == Key.Z -> controller.undo()
         command -> return false
@@ -69,8 +71,23 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
     return true
 }
 
-private fun handleTableKey(event: KeyEvent, controller: GameController, command: Boolean): Boolean {
-    val table = controller.families
+private fun handleJourneyKey(event: KeyEvent, controller: GameController, command: Boolean): Boolean {
+    val journey = controller.journey
+    if (journey.seated && journey.cue == null) return handleTableKey(event, controller, journey.table, command)
+    when {
+        command -> return false
+        event.key == Key.Escape -> journey.back()
+        event.key == Key.DirectionLeft || event.key == Key.DirectionUp -> journey.step(-1)
+        event.key == Key.DirectionRight || event.key == Key.DirectionDown -> journey.step(1)
+        event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> journey.confirm()
+        event.utf16CodePoint.toChar().lowercaseChar() == 's' -> controller.toggleSound()
+        event.utf16CodePoint.toChar().lowercaseChar() == 'a' -> journey.giveUp()
+        else -> return false
+    }
+    return true
+}
+
+private fun handleTableKey(event: KeyEvent, controller: GameController, table: FamilyController, command: Boolean): Boolean {
     when {
         event.key == Key.Z -> table.undo()
         command -> return false

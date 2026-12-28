@@ -20,6 +20,7 @@ import solitaire.engine.families.FamilySession
 import solitaire.engine.families.Member
 import solitaire.engine.families.Outcome
 import solitaire.engine.families.Spot
+import solitaire.engine.families.TableRules
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -205,7 +206,7 @@ class FamilyPlayTest {
     @Test
     fun `an older table still opens and shows its seals`() {
         val actions = "M6>C4 M6>H M9>C1 D D D F17,9,1\\:1\\: D M10>C2 M7>H M2>C0 D M12>H D F10,9,2\\:0\\: D D M8>H M9>H D F17,16,2\\:\\: M10>C2 M10>C1 M10>C2 D D D D F16,10,2\\:\\: D D D D F17,16,2\\:\\: M10>C2 D M23>C1"
-        Screenplay(SavedTable(3240957398285115992, allSkills = false, actions = actions.replace("\\", ""), rulesSeen = true)).use { play ->
+        Screenplay(SavedTable(3240957398285115992, TableRules(FamilyGame.FIRST_SKILLS), actions = actions.replace("\\", ""), rulesSeen = true)).use { play ->
             play.choose("Contre le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("p4-capture")
             assertEquals(2, play.layout.sealed.size)

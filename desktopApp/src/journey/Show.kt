@@ -1,0 +1,112 @@
+package solitaire.app.journey
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import solitaire.app.families.Mood
+import solitaire.engine.families.Journey
+import solitaire.engine.families.Place
+import solitaire.engine.families.Stop
+
+/**
+ * Ce que la scène montre en ce moment. Le jeu est déjà en avance : l'aventure change d'un coup, le spectacle rattrape.
+ * Toutes les progressions vont de 0 à 1.
+ */
+class Show {
+    var path: List<Place> by mutableStateOf(emptyList())
+
+    /** Avancée sur la dernière passerelle empruntée. */
+    var walk by mutableFloatStateOf(1f)
+
+    /** Les draps de la rangée suivante se lèvent. */
+    var reveal by mutableFloatStateOf(1f)
+
+    /** Les passerelles qu'on peut choisir s'allument. */
+    var open by mutableFloatStateOf(0f)
+
+    /** Le drapeau de l'étape où l'on est se plante. */
+    var plant by mutableFloatStateOf(0f)
+
+    /** La trappe s'ouvre, puis le joueur tombe. */
+    var fall by mutableFloatStateOf(0f)
+
+    /** La caméra plonge vers la table. */
+    var dive by mutableFloatStateOf(0f)
+
+    /** Le grand rideau : 0 ouvert, 1 fermé. */
+    var curtain by mutableFloatStateOf(0f)
+
+    /** Ce qui bouge quand le rideau touche le sol. */
+    var shake by mutableFloatStateOf(0f)
+
+    /** Le noir se fait autour du joueur poussé sur l'avant-scène. */
+    var blackout by mutableFloatStateOf(0f)
+
+    /** Bougies allumées, et fumée de celle qui vient de s'éteindre. */
+    var candles by mutableIntStateOf(Journey.CANDLES)
+    var smoke by mutableFloatStateOf(1f)
+    var coins by mutableIntStateOf(0)
+    var passes by mutableIntStateOf(0)
+    var mood by mutableStateOf(Mood.Sly)
+
+    /** Le choix désigné par la souris ou le clavier. */
+    var focus: Place? by mutableStateOf(null)
+
+    val at: Place? get() = path.lastOrNull()
+    val row: Int get() = at?.row ?: 0
+    val walking: Boolean get() = walk < 1f && path.isNotEmpty()
+    val candleLight: Float get() = candles + if (smoke < 1f) (1 - smoke * 4).coerceAtLeast(0f) else 0f
+
+    /** Recale tout sur l'aventure, sans animation. */
+    fun settle(journey: Journey) {
+        path = journey.path
+        walk = 1f
+        reveal = 1f
+        open = if (journey.choices.isEmpty()) 0f else 1f
+        plant = if (journey.settled) 1f else 0f
+        fall = 0f
+        dive = 0f
+        curtain = 0f
+        shake = 0f
+        blackout = 0f
+        smoke = 1f
+        mood = Mood.Sly
+        count(journey)
+    }
+
+    fun count(journey: Journey) {
+        candles = journey.candles.coerceAtLeast(0)
+        coins = journey.coins
+        passes = journey.passes
+    }
+
+    val player: Spot3 get() = at?.takeIf { walking }?.let { Garden.walker(path.dropLast(1).lastOrNull(), it, walk).first } ?: Garden.standAt(at)
+
+    internal fun lifted(place: Place) = when {
+        place.row <= row || place.row == 1 || place == Place.Throne -> 1f
+        place.row == row + 1 -> reveal
+        else -> 0f
+    }
+
+    internal fun flagged(place: Place) = if (place.stop != Stop.Table || place !in path) 0f else if (place == at) plant else 1f
+
+    /** Longueur de tapis déroulée sur cette passerelle. */
+    internal fun travelled(bridge: Bridge): Float {
+        val index = path.indexOf(bridge.to)
+        if (index < 0 || path.getOrNull(index - 1) != bridge.from) return 0f
+        return if (index == path.lastIndex && walking) Garden.walker(bridge.from, bridge.to, walk).second.coerceAtLeast(.01f) else 1f
+    }
+
+    internal fun openness(bridge: Bridge) = if (bridge.from == at && !walking) open else 0f
+
+    /** Force du projecteur braqué sur cette estrade. */
+    internal fun beam(place: Place): Float = when {
+        walking && place == at -> 1 - .5f * smooth(walk)
+        walking && place.row == row -> if (place in (path.dropLast(1).lastOrNull()?.next ?: Place.first)) 1 - smooth(walk * 2) else 0f
+        place == at -> .5f
+        !walking && place in (at?.next ?: Place.first) -> open
+        else -> 0f
+    }
+}

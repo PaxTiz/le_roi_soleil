@@ -14,13 +14,15 @@ class FamilyGame(
     val columns: Int = COLUMNS,
     /** Nombre de cartes piochées entre deux tours du Valet. */
     val patience: Int = PATIENCE,
+    /** Passe-droits que le joueur a déjà en s'asseyant. */
+    val passes: Int = 0,
 ) {
 
     fun deal(): TableState {
         val cards = Member.all.shuffledWith(seed)
         var next = 0
         val columns = List(columns) { column -> List(column + 1) { row -> Placed(cards[next++], faceUp = row == column) } }
-        return TableState(columns, stock = cards.drop(next), patience = patience)
+        return TableState(columns, stock = cards.drop(next), patience = patience, passes = passes)
     }
 
     // --- Ce qui est permis ---

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Redessine les images du jeu dans desktopApp/resources/families. Sur macOS, avec ImageMagick.
+# Redessine les images du jeu dans desktopApp/resources (families et journey). Sur macOS, avec ImageMagick.
 set -eu
 cd "$(dirname "$0")"
 sortie=../desktopApp/resources/families
@@ -16,3 +16,11 @@ done; done
 magick "$tmp/c24.png" -quality 90 "$sortie/dos.webp"
 magick "$tmp/valet.png" -resize 2760x -crop 920x1120 +repage "$tmp/v%d.png"
 i=0; for h in malin furieux hilare; do magick "$tmp/v$i.png" -quality 90 "$sortie/valet-$h.webp"; i=$((i + 1)); done
+# Les personnages de la carte : une rangee de neuf cases.
+(cd carte && python3 personnages.py "$tmp/carte.html")
+swift rendu.swift "$tmp/carte.html" "$tmp/carte.png" 2160 270
+magick "$tmp/carte.png" -resize 4320x -crop 480x540 +repage "$tmp/p%d.png"
+carte=../desktopApp/resources/journey; mkdir -p "$carte"
+i=0; for n in face pas-0 pas-1 pas-2 pas-3 pas-4 valet-malin valet-furieux valet-hilare; do
+  magick "$tmp/p$i.png" -quality 90 "$carte/$n.webp"; i=$((i + 1))
+done

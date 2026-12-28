@@ -1,6 +1,6 @@
 # Conception du jeu
 
-État des décisions au 28 décembre 2026. Le premier prototype est jouable : menu « Contre le Valet ».
+État des décisions au 29 décembre 2026. Le premier acte est jouable : menu « Contre le Valet », puis « Nouvelle aventure ».
 Le style est choisi ; les règles se précisent en jouant.
 
 Chaque partie sépare ce qui est **décidé**, ce qui est **dans le prototype** (jouable, à confirmer en jouant) et ce
@@ -170,7 +170,6 @@ tour en cours. À chaque prise, on choisit entre encaisser et continuer.
 |---|---|
 | Position sur la carte, pièces, bonus temporaires | Cartes, familles, compétences, colonnes, automatismes |
 
-- Trois vies par aventure ; abandonner une table en coûte une.
 - Séparer la **collection**, qui grandit toujours, du **petit paquet** qu'on compose avant de partir. Sans cela,
   chaque déblocage rallongerait les parties.
 - Des automatismes à débloquer, par exemple les bébés qui se rangent seuls.
@@ -199,6 +198,15 @@ tour en cours. À chaque prise, on choisit entre encaisser et continuer.
   - les trois chandelles de la rampe sont les vies : une défaite en éteint une ;
   - la toile du fond garde sa propre lumière, derrière l'adversaire.
 
+**Transitions décidées**
+
+- **Choisir une table : la caméra plonge** jusqu'au tapis, d'où surgit le Valet. Environ une seconde, qu'un clic accélère.
+  Au retour, elle remonte : un drapeau se plante, ou une bougie s'éteint.
+- **Le rideau est réservé aux grands moments** : début et fin d'acte, duel, fin d'aventure. Il tombe lourdement et
+  rebondit. Si l'aventure est perdue, il tombe *sur* le villageois.
+- **La trappe** est la première surprise : le villageois a le temps de regarder le joueur avant de tomber.
+- Plus tard : la canne qui tire le villageois hors de scène, et le noir complet.
+
 **Proposé**
 
 - **Un acte par adversaire** : ensuite les salons de la Dame, puis la chambre du Roi.
@@ -208,12 +216,29 @@ tour en cours. À chaque prise, on choisit entre encaisser et continuer.
 |---|---|
 | Table de jeu, rouge | Une table à gagner |
 | Castelet, violet | Une rencontre, avec un choix |
-| Cloche, vert | Un souper : on rallume une chandelle |
-| Chevalet, bleu | Le peintre : il améliore une compétence en faisant le portrait d'une carte |
+| Cloche, vert | Un souper : on rallume une bougie |
+| Chevalet, bleu | Le peintre : il réveille une compétence |
 | Étal, jaune | Le marchand : on dépense ses pièces |
-| Puits, turquoise | Le puits aux vœux : un pari |
+| Puits, turquoise | Le puits aux vœux : un pari (pas encore dans le jeu) |
 
 Maquette dessinée par `art/carte/carte.py`.
+
+**Dans le prototype** (à confirmer en jouant)
+
+- **Trois bougies.** Une table perdue en éteint une, et il faut la rejouer avec une autre donne. Sans bougie, l'aventure
+  est finie.
+- **Abandonner une table** commencée coûte aussi une bougie, après confirmation : certaines donnes tournent en rond.
+- Une table gagnée rapporte **8 pièces**. Le marchand vend un passe-droit (6) ou une bougie (9).
+- Un passe-droit acheté ou reçu sert à la table suivante ; il est perdu ensuite, utilisé ou non.
+- On commence avec deux compétences, enfant et parent. **Celles que le peintre réveille sont acquises pour toujours**,
+  même si l'aventure est perdue. C'est le seul déblocage permanent pour l'instant.
+- Le souper donne 6 pièces si les trois bougies brûlent déjà.
+- Trois rencontres : le fantôme coincé, la jambe à vendre, la tante taillée.
+- **La trappe s'ouvre une fois par aventure**, à la deuxième ou à la troisième étape, sauf sur une table. On tombe à une
+  table contre le Valet, puis on remonte et on retrouve l'étape prévue.
+- **Le duel** : le Valet joue toutes les deux cartes au lieu de trois.
+
+La disposition des estrades est toujours la même ; la donne, les rencontres et la trappe changent.
 
 ### Pourquoi des tables courtes
 
@@ -276,7 +301,9 @@ cinq minutes ne donnent pas envie de relancer, une carte du monde n'y changera r
 **Ce qu'il contient** : la table à 24 cartes, les six compétences, le Valet et sa bataille. Quatre portraits sont
 dessinés ; les vingt autres cartes portent le blason de leur famille. Le solitaire classique est intact.
 
-**Hors du prototype** : la carte du monde, la Dame, le Roi, les déblocages, la collection et les événements.
+**Ajouté ensuite** : [les jardins](#la-carte), avec leurs étapes et les compétences à débloquer.
+
+**Hors du prototype** : la Dame, le Roi, la collection et les événements à table.
 
 ### Règles ajoutées en le construisant (à confirmer en jouant)
 
@@ -322,6 +349,8 @@ colonnes, pas des tas en vrac.
 - `engine/src/families/` : les règles, indépendantes du Klondike. `Advisor` donne les indices et joue les simulations.
 - `desktopApp/src/families/` : la table et la bataille. Tous les textes sont dans `Words.kt`.
 - La sauvegarde (`valet.properties`) rejoue les actions depuis la graine, choix du Valet compris.
+- `engine/src/families/Journey.kt` : les règles de l'aventure. `desktopApp/src/journey/` : la scène, les transitions et
+  les panneaux. Tous les textes sont dans `JourneyWords.kt`.
 
 ## Questions ouvertes
 
@@ -335,13 +364,15 @@ colonnes, pas des tas en vrac.
 2. Range-t-on assez, ou garde-t-on toutes ses cartes dehors maintenant qu'on gagne en démasquant le Valet ?
 3. L'aide-mémoire des cartes visibles rend-il le mensonge trop facile à trouver ?
 4. Quelles compétences ne servent jamais ?
-5. Les étiquettes sous les colonnes restent-elles utiles une fois la règle acquise, ou faut-il pouvoir les couper ?
+5. L'aventure est-elle trop facile avec trois bougies ? Le duel se sent-il différent d'une table ordinaire ?
+6. La plongée et la trappe amusent-elles encore à la dixième fois ?
+7. Les étiquettes sous les colonnes restent-elles utiles une fois la règle acquise, ou faut-il pouvoir les couper ?
 
 **Pour plus tard**
 
 - La colonne des 7 familles dans le tableau des compétences.
 - Comment les compétences s'améliorent.
-- À quoi servent les pièces.
+- D'autres rencontres, d'autres choses à acheter, et la lumière qui change au fil de l'acte.
 - Ce que chaque lieu change aux règles de la table.
 - Le nom du jeu : « La Roi Soleil » dans le README, à confirmer. L'application s'appelle encore « Solitaire ».
 - Le solitaire classique, encore en pixel art, est-il redessiné ou retiré ?

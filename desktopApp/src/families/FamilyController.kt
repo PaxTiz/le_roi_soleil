@@ -19,6 +19,7 @@ import solitaire.engine.families.Happening
 import solitaire.engine.families.Member
 import solitaire.engine.families.Outcome
 import solitaire.engine.families.Spot
+import solitaire.engine.families.TableRules
 import solitaire.engine.families.TableState
 import solitaire.engine.families.TableState.Companion.LANES
 import kotlin.random.Random
@@ -32,10 +33,14 @@ class Tip(val cards: Set<Member>, val spot: Spot?, val stock: Boolean = false)
 /** Une bataille terminée, que l'écran dévoile manche par manche. */
 class Verdict(val battle: Battle, val ended: Happening.BattleEnded)
 
-/** Relie la souris et le clavier au moteur des familles, et fait parler le Valet. */
-class FamilyController(private val store: FamilyStore, private val sound: Sound, private val leave: () -> Unit) {
+/**
+ * Relie la souris et le clavier au moteur des familles, et fait parler le Valet.
+ *
+ * [onOver] reçoit le résultat dès qu'il est acquis, avant même que l'écran ne le montre. Il n'existe que pendant l'aventure.
+ */
+class FamilyController(private val store: FamilyStore, private val sound: Sound, private val onOver: ((won: Boolean) -> Unit)? = null, private val leave: () -> Unit) {
     private var save = store.load()
-    private var session: FamilySession? = save.seed?.let { FamilySession.restore(gameFor(it, save.allSkills), save.actions) }?.takeIf { !it.state.over }
+    private var session: FamilySession? = save.seed?.let { FamilySession.restore(save.rules.game(it), save.actions) }?.takeIf { !it.state.over }
 
     var state: TableState by mutableStateOf(session?.state ?: FamilyGame(0).deal())
         private set
@@ -99,13 +104,28 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     val shown: TableState
         get() = if (!state.won) state else TableState(List(state.columns.size) { emptyList() }, emptyList(), homes = Family.entries.associateWith { f -> Member.all.filter { it.family == f } })
 
-    fun start(allSkills: Boolean) = begin(Random.nextLong(), allSkills)
-    fun startSame() = start(save.allSkills)
-    fun again() = begin(game.seed, save.allSkills)
+    val inJourney: Boolean get() = onOver != null
 
-    private fun begin(seed: Long, allSkills: Boolean) {
-        save = save.copy(allSkills = allSkills)
-        session = FamilySession(gameFor(seed, allSkills))
+    fun start(allSkills: Boolean) = begin(Random.nextLong(), TableRules(if (allSkills) FamilyGame.ALL_SKILLS else FamilyGame.FIRST_SKILLS))
+    fun startSame() = begin(Random.nextLong(), save.rules)
+    fun again() = begin(game.seed, save.rules)
+
+    /** S'assoit à cette table précise, ou la reprend si elle est déjà commencée. */
+    fun sit(seed: Long, rules: TableRules) = if (canResume && game.seed == seed) enter() else begin(seed, rules)
+
+    /** Une partie de cette table est-elle en cours ? */
+    fun isStarted(seed: Long) = canResume && game.seed == seed
+
+    /** Quitte la table pour de bon : elle compte comme perdue. */
+    fun abandon() {
+        session = null
+        save = save.copy(seed = null, actions = "", lost = save.lost + 1)
+        store.store(save)
+    }
+
+    private fun begin(seed: Long, rules: TableRules) {
+        save = save.copy(rules = rules)
+        session = FamilySession(rules.game(seed))
         rulesOpen = !save.rulesSeen
         enter()
         refresh()
@@ -121,8 +141,6 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         dealNumber++
         sound.play(Sfx.Deal)
     }
-
-    private fun gameFor(seed: Long, allSkills: Boolean) = FamilyGame(seed, if (allSkills) FamilyGame.ALL_SKILLS else FamilyGame.FIRST_SKILLS)
 
     // --- Souris ---
 
@@ -279,7 +297,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         }
     }
 
-    /** Échap : ferme ce qui est ouvert, sinon retourne au menu. La table est déjà sauvegardée. */
+    /** Échap : ferme ce qui est ouvert, sinon quitte la table. La table est déjà sauvegardée. */
     fun back() {
         when {
             rulesOpen -> closeRules()
@@ -297,6 +315,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             rulesOpen -> closeRules()
             verdict != null -> if (unveiled > LANES) closeVerdict()
             state.battle != null -> fight()
+            state.over && inJourney -> leave()
             else -> draw()
         }
     }
@@ -386,6 +405,9 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     // --- Après chaque action ---
 
+    /** Joue une action du moteur, si le moment s'y prête. */
+    fun perform(action: Action): Boolean = idle && play(action)
+
     private fun play(action: Action): Boolean {
         val happenings = session?.play(action) ?: return false
         settleHands()
@@ -408,17 +430,17 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         val finished = current.state.over && !state.over
         state = current.state
         canUndo = current.canUndo
-        if (finished) {
-            save = if (state.won) save.copy(won = save.won + 1) else save.copy(lost = save.lost + 1)
-            sound.play(if (state.won) Sfx.Victory else Sfx.Refused)
-        }
+        if (finished) sound.play(if (state.won) Sfx.Victory else Sfx.Refused)
         persist()
     }
 
     private fun persist() {
         val current = checkNotNull(session)
+        val ended = current.state.over && save.seed != null
+        if (ended) save = if (current.state.won) save.copy(won = save.won + 1) else save.copy(lost = save.lost + 1)
         save = save.copy(seed = current.game.seed.takeIf { !current.state.over }, actions = current.encode())
         store.store(save)
+        if (ended) onOver?.invoke(current.state.won)
     }
 
     private fun react(happening: Happening) {

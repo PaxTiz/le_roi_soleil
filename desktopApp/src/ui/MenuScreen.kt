@@ -48,8 +48,8 @@ fun MenuScreen(controller: GameController) {
                 Screen.Settings -> Label("Paramètres", Palette.Text, size = TextSize.Title)
                 Screen.Valet -> {
                     Label("Contre le Valet", Palette.Text, size = TextSize.Title)
-                    Label("Découverte : deux compétences", Palette.TextSoft)
-                    Label("Complète : les six", Palette.TextSoft)
+                    Label("Une aventure, ou une table seule :", Palette.TextSoft)
+                    Label("deux compétences, ou les six.", Palette.TextSoft)
                 }
                 else -> Label("Solitaire", Palette.Text, size = TextSize.Logo)
             }

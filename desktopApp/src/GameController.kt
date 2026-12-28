@@ -12,6 +12,8 @@ import solitaire.app.board.HintMark
 import solitaire.app.board.Stage
 import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyStore
+import solitaire.app.journey.JourneyController
+import solitaire.app.journey.JourneyStore
 import solitaire.engine.Card
 import solitaire.engine.Event
 import solitaire.engine.Game
@@ -23,7 +25,7 @@ import solitaire.engine.ScoredEvent
 import solitaire.engine.Session
 import kotlin.random.Random
 
-enum class Screen { Menu, Settings, Valet, Game, Families }
+enum class Screen { Menu, Settings, Valet, Game, Families, Journey }
 
 enum class Dialog { NewGame, Victory }
 
@@ -42,8 +44,11 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
     /** Faux tant que [session] n'est qu'une donne d'attente que le joueur n'a jamais demandée. */
     private var started by mutableStateOf(restored != null)
 
-    /** La table des familles, contre le Valet. */
+    /** Une table seule contre le Valet, hors de l'aventure. */
     val families = FamilyController(FamilyStore(saves.sibling("valet.properties")), sound) { open(Screen.Valet) }
+
+    /** L'aventure : la carte et ses étapes. */
+    val journey = JourneyController(JourneyStore(saves.sibling("aventure.properties")), FamilyStore(saves.sibling("aventure-table.properties")), sound) { open(Screen.Valet) }
 
     val stage = Stage()
     var layout: BoardLayout? = null
@@ -96,12 +101,14 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
                 MenuItem("Retour") { open(Screen.Menu) },
             )
             Screen.Valet -> listOfNotNull(
+                MenuItem("Reprendre l'aventure") { journey.enter(); screen = Screen.Journey }.takeIf { journey.canResume },
+                MenuItem("Nouvelle aventure") { journey.start(); screen = Screen.Journey },
                 MenuItem("Reprendre la table") { families.enter(); screen = Screen.Families }.takeIf { families.canResume },
                 MenuItem("Table découverte") { families.start(allSkills = false); screen = Screen.Families },
                 MenuItem("Table complète") { families.start(allSkills = true); screen = Screen.Families },
                 MenuItem("Retour") { open(Screen.Menu) },
             )
-            Screen.Game, Screen.Families -> emptyList()
+            Screen.Game, Screen.Families, Screen.Journey -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
         private set

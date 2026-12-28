@@ -3,6 +3,7 @@ package solitaire.app.families
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.IntSize
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -74,9 +77,7 @@ fun FamilyScreen(controller: FamilyController) {
         val width = constraints.maxWidth / scale
         val height = constraints.maxHeight / scale
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
-            Box(Modifier.fillMaxSize().drawBehind {
-                drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width * 0.6f, size.height * 0.35f), radius = size.width * 0.75f))
-            }) {
+            Box(Modifier.fillMaxSize().drawBehind { felt() }) {
                 val layout = remember(controller.shown, width, height) { FamilyLayout(controller.shown, width, height) }
                 Table(controller, layout, scale)
                 Rail(controller, height)
@@ -88,6 +89,10 @@ fun FamilyScreen(controller: FamilyController) {
         }
     }
 }
+
+/** Le tapis de la table. Depuis la carte, la caméra plonge dessus jusqu'à ce qu'il remplisse l'écran. */
+internal fun DrawScope.felt(alpha: Float = 1f) =
+    drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width * 0.6f, size.height * 0.35f), radius = size.width * 0.75f), alpha = alpha)
 
 @Composable
 private fun Table(controller: FamilyController, layout: FamilyLayout, scale: Float) {
@@ -293,7 +298,13 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
 private fun Rail(controller: FamilyController, height: Float) {
     val state = controller.state
     Box(Modifier.width(RAIL.dp).height(height.dp)) {
-        Picture(FamilyArt.valet(controller.mood), 190f, 231f, Modifier.at(32f, 30f))
+        // À chaque donne, il surgit derrière le bord de la table.
+        val rise = remember { Animatable(0f) }
+        LaunchedEffect(controller.dealNumber) {
+            rise.snapTo(0f)
+            rise.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
+        }
+        Box(Modifier.at(32f, 0f).size(190.dp, 261.dp).clipToBounds()) { Picture(FamilyArt.valet(controller.mood), 190f, 231f, Modifier.at(0f, 30f + 240 * (1 - rise.value))) }
         Say(controller.speech, 16, Modifier.at(18f, 258f).width(222.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
         val cards = state.patience
         Say(
@@ -312,7 +323,7 @@ private fun Rail(controller: FamilyController, height: Float) {
             InkButton("Indice", Modifier.fillMaxWidth().height(42.dp), "H") { controller.hint() }
             InkButton("Annuler", Modifier.fillMaxWidth().height(42.dp), "Z", enabled = controller.canUndo) { controller.undo() }
             InkButton("Règles", Modifier.fillMaxWidth().height(42.dp), "R") { controller.openRules() }
-            InkButton("Menu", Modifier.fillMaxWidth().height(42.dp), "Échap") { controller.back() }
+            InkButton(if (controller.inJourney) "Les jardins" else "Menu", Modifier.fillMaxWidth().height(42.dp), "Échap") { controller.back() }
         }
     }
 }
@@ -356,7 +367,7 @@ private fun Rules(controller: FamilyController) {
     Veil(onClick = controller::closeRules) {
         Column(Modifier.width(760.dp).panel().padding(34.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             Say("Contre le Valet", 32, color = Ink.Line)
-            for (rule in Words.rules) Say(rule, 19, color = Ink.Line)
+            for (rule in Words.rules(controller.game.patience)) Say(rule, 19, color = Ink.Line)
             InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
         }
     }
@@ -379,8 +390,9 @@ private fun TheEnd(controller: FamilyController) {
                 Say(if (won) Words.unmasked else Words.lost, 19, color = Ink.Line)
                 val tables = controller.tablesWon
                 if (won) Say("En ${controller.state.moves} coups. ${if (tables == 1) "Première table gagnée !" else "$tables tables gagnées."}", 17, color = Ink.Line.copy(alpha = 0.75f))
-                InkButton("Nouvelle table", Modifier.fillMaxWidth().height(50.dp), primary = true, size = 19) { controller.startSame() }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (controller.inJourney) InkButton(if (won) "Continuer" else "Remonter", Modifier.fillMaxWidth().height(50.dp), primary = true, size = 19) { controller.back() }
+                else InkButton("Nouvelle table", Modifier.fillMaxWidth().height(50.dp), primary = true, size = 19) { controller.startSame() }
+                if (!controller.inJourney) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     InkButton("Même donne", Modifier.weight(1f).height(46.dp)) { controller.again() }
                     InkButton("Menu", Modifier.weight(1f).height(46.dp)) { controller.back() }
                 }

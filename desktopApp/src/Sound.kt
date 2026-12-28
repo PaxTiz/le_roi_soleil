@@ -22,6 +22,13 @@ enum class Sfx(vararg val notes: Note) {
     Refused(Note(150f, 60), Note(0f, 20), Note(120f, 80)),
     Undo(Note(520f, 260f, 90)),
     Hint(Note(784f, 60), Note(1047f, 90)),
+    Step(Note(190f, 150f, 28, 0.5f)),
+    Blow(Note(700f, 180f, 260, 0.6f)),
+    Fall(Note(1100f, 160f, 620)),
+    Thud(Note(110f, 42f, 190, 2.2f), Note(0f, 90), Note(80f, 44f, 90, 1.1f)),
+
+    /** Les trois coups du théâtre. */
+    Knocks(Note(130f, 90f, 90, 1.8f), Note(0f, 330), Note(130f, 90f, 90, 1.8f), Note(0f, 330), Note(130f, 80f, 130, 2.2f)),
     Deal(Note(262f, 55), Note(330f, 55), Note(392f, 55), Note(523f, 100)),
     Victory(
         Note(523f, 110), Note(659f, 110), Note(784f, 110), Note(1047f, 220), Note(0f, 40),

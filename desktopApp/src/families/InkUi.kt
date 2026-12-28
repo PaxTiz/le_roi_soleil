@@ -51,10 +51,13 @@ import kotlin.math.sin
 @Composable
 fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Paper, align: TextAlign = TextAlign.Start) {
     BasicText(
-        text, modifier,
+        text.unbroken(), modifier,
         style = TextStyle(color = color, fontFamily = TextFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = (size * 1.28f).sp, textAlign = align),
     )
 }
+
+/** La ponctuation française ne se retrouve jamais seule en début de ligne. */
+private fun String.unbroken() = replace(Regex(" (?=[!?:;»])"), "\u00A0").replace("« ", "«\u00A0")
 
 fun Modifier.at(x: Float, y: Float) = offset(x.dp, y.dp)
 

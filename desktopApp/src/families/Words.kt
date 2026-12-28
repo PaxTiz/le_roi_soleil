@@ -62,11 +62,11 @@ object Words {
         else -> "Ancêtre : impose. Il gagne sa manche d'office."
     }
 
-    val rules = listOf(
+    fun rules(patience: Int) = listOf(
         "Pose chaque carte sur l'âge juste au-dessus, en alternant les cadres : un 5 clair sur un 6 sombre.",
         "L'étiquette sous une colonne montre la carte attendue. Une colonne vide attend un 6.",
         "Range chaque famille en haut, du plus jeune (1) au plus vieux (6).",
-        "Toutes les trois cartes piochées, le Valet te provoque en bataille.",
+        "Toutes les ${if (patience == 2) "deux" else "trois"} cartes piochées, le Valet te provoque en bataille.",
         "Une bataille gagnée donne un passe-droit : clique dessus, puis pose une carte où tu veux.",
         "Une bataille perdue lui donne un otage. Au deuxième, la table est perdue.",
         "L'éclair apparaît quand la compétence d'une carte peut servir. Elle s'endort ensuite jusqu'au tour du Valet.",
