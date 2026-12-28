@@ -1,0 +1,21 @@
+product: jvm/app
+
+# Pas de Material : toute l'interface est dessinée à la main.
+# `$compose.desktop.currentOs` l'ajouterait en dépendance indirecte, d'où Skiko
+# (le moteur de rendu natif de Compose) déclaré directement.
+# Skiko et Compose se mettent à jour ENSEMBLE, sinon l'app plante au démarrage.
+# `./kotlin show dependencies -m desktopApp` montre la version de Skiko attendue par Compose.
+# Pour d'autres systèmes, ajouter skiko-awt-runtime-{macos-x64,windows-x64,linux-x64}.
+dependencies:
+  - //engine
+  - $compose.foundation
+  - $compose.ui
+  - org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.156.1: runtime-only
+  - $libs.kotlinx.coroutines.swing
+
+settings:
+  compose:
+    enabled: true
+    version: 1.13.0 # va de pair avec la version de Skiko ci-dessus
+  jvm:
+    mainClass: solitaire.app.MainKt

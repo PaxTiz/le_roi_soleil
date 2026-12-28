@@ -1,0 +1,324 @@
+package solitaire.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import kotlinx.coroutines.delay
+import solitaire.app.art.Palette
+import solitaire.app.board.BoardLayout
+import solitaire.app.board.HintMark
+import solitaire.app.board.Stage
+import solitaire.engine.Card
+import solitaire.engine.Event
+import solitaire.engine.Game
+import solitaire.engine.GameState
+import solitaire.engine.Klondike
+import solitaire.engine.Move
+import solitaire.engine.Pile
+import solitaire.engine.ScoredEvent
+import solitaire.engine.Session
+import kotlin.random.Random
+
+enum class Screen { Menu, Settings, Game }
+
+enum class Dialog { NewGame, Victory }
+
+/** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. */
+class MenuItem(val label: String, val action: () -> Unit)
+
+/** Cartes saisies par le joueur. */
+class Grab(val pile: Pile, val cards: List<Card>)
+
+/** Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde. */
+class GameController(private val saves: SaveStore, private val sound: Sound, private val quit: () -> Unit = {}) {
+    private var save = saves.load()
+    private val restored = save.restore()
+    private var session = restored ?: Session(gameFor(save.drawCount), Random.nextLong())
+
+    /** Faux tant que [session] n'est qu'une donne d'attente que le joueur n'a jamais demandée. */
+    private var started by mutableStateOf(restored != null)
+
+    val stage = Stage()
+    var layout: BoardLayout? = null
+        private set
+
+    var state: GameState by mutableStateOf(session.state)
+        private set
+    var canUndo by mutableStateOf(session.canUndo)
+        private set
+    var record by mutableStateOf(save.record)
+        private set
+    var newRecord by mutableStateOf(false)
+        private set
+    var screen by mutableStateOf(Screen.Menu)
+        private set
+    var dialog: Dialog? by mutableStateOf(null)
+        private set
+    var soundOn by mutableStateOf(save.sound)
+        private set
+
+    /** Les coups qui finiraient la partie tout seuls, quand c'est possible. */
+    var finishPlan: List<Move>? by mutableStateOf(session.game.autoFinish(session.state))
+        private set
+    var finishing by mutableStateOf(false)
+        private set
+
+    val drawCount: Int get() = session.game.rules.drawCount
+    val canDraw: Boolean get() = session.game.isLegal(state, Move.Draw)
+    val canResume: Boolean get() = started && !game.rules.isWon(state)
+    private val game: Game get() = session.game
+    private val interactive get() = screen == Screen.Game && dialog == null && !finishing && !session.isWon && stage.dragged.isEmpty()
+
+    init {
+        sound.enabled = soundOn
+    }
+
+    // --- Menus ---
+
+    val menu: List<MenuItem>
+        get() = when (screen) {
+            Screen.Menu -> listOfNotNull(
+                MenuItem("Reprendre", ::resume).takeIf { canResume },
+                MenuItem("Nouvelle partie", ::openNewGame),
+                MenuItem("Paramètres") { open(Screen.Settings) },
+                MenuItem("Quitter", quit),
+            )
+            Screen.Settings -> listOf(
+                MenuItem(if (soundOn) "Son : activé" else "Son : coupé", ::toggleSound),
+                MenuItem("Retour") { open(Screen.Menu) },
+            )
+            Screen.Game -> emptyList()
+        }
+    var menuIndex by mutableStateOf(0)
+        private set
+
+    fun selectMenu(index: Int) {
+        menuIndex = index
+    }
+
+    fun moveMenu(step: Int) {
+        if (dialog != null || menu.isEmpty()) return
+        menuIndex = (menuIndex + step).mod(menu.size)
+        sound.play(Sfx.Click)
+    }
+
+    fun activateMenu() {
+        if (dialog == null) menu.getOrNull(menuIndex)?.action?.invoke()
+    }
+
+    private fun open(next: Screen) {
+        screen = next
+        menuIndex = 0
+        sound.play(Sfx.Click)
+    }
+
+    fun resume() {
+        if (!canResume) return
+        screen = Screen.Game
+        layout?.let(stage::dealIn)
+        sound.play(Sfx.Deal)
+    }
+
+    /** Quitte la table sans rien perdre : la partie se reprend depuis le menu. */
+    fun openMenu() {
+        if (finishing || stage.dragged.isNotEmpty()) return
+        dialog = null
+        open(Screen.Menu)
+    }
+
+    /** Échap : ferme ce qui est ouvert, sinon remonte d'un cran. */
+    fun back() = when {
+        dialog == Dialog.NewGame -> closeDialog()
+        dialog == null && screen != Screen.Menu -> openMenu()
+        else -> Unit
+    }
+
+    fun resize(width: Int, height: Int) {
+        val current = layout
+        if (current?.width == width && current.height == height) return
+        val next = layoutFor(width, height)
+        layout = next
+        if (current == null && screen == Screen.Game) stage.dealIn(next) else stage.sync(next, animate = false)
+    }
+
+    private fun layoutFor(width: Int, height: Int) = BoardLayout(state, width, height, fanWaste = drawCount > 1)
+
+    // --- Gestes sur la table ---
+
+    /** Bouton enfoncé : agit tout de suite sur la pioche, sinon renvoie les cartes saisies. */
+    fun press(point: Offset): Grab? {
+        if (!interactive) return null
+        val (pile, index) = layout?.hit(point) ?: return null
+        if (pile == Pile.Stock) {
+            draw()
+            return null
+        }
+        val cards = state[pile].drop(index ?: return null)
+        if (session.game.canPickUp(state, pile, cards.size)) return Grab(pile, cards)
+        refuse(cards.take(1))
+        return null
+    }
+
+    fun tap(grab: Grab) {
+        val move = session.game.bestTransfer(state, grab.pile, grab.cards.size)
+        if (move == null) refuse(grab.cards) else play(move)
+    }
+
+    fun dropTargets(grab: Grab): List<Pile> =
+        state.piles.keys.filter { session.game.isLegal(state, Move.Transfer(grab.pile, it, grab.cards.size)) }
+
+    fun drop(grab: Grab) {
+        val layout = layout ?: return
+        val held = Rect(stage.dragged.firstOrNull()?.position ?: return, BoardLayout.CARD_SIZE)
+        val move = layout.piles
+            .map { it to layout.dropArea(it).intersect(held) }
+            .filter { (_, overlap) -> overlap.width > 0 && overlap.height > 0 }
+            .sortedByDescending { (_, overlap) -> overlap.width * overlap.height }
+            .map { (pile, _) -> Move.Transfer(grab.pile, pile, grab.cards.size) }
+            .firstOrNull { session.game.isLegal(state, it) }
+        if (move != null) play(move)
+    }
+
+    fun hover(point: Offset) {
+        val (pile, index) = layout?.takeIf { interactive }?.hit(point) ?: return stage.hover(emptyList())
+        val cards = if (index == null) emptyList() else state[pile].drop(index)
+        val grabbable = pile == Pile.Stock || session.game.canPickUp(state, pile, cards.size)
+        stage.hover(if (grabbable) cards else emptyList())
+    }
+
+    private fun refuse(cards: List<Card>) {
+        stage.refuse(cards)
+        sound.play(Sfx.Refused)
+    }
+
+    // --- Commandes ---
+
+    fun draw() {
+        if (interactive) play(Move.Draw)
+    }
+
+    fun undo() {
+        if (!interactive || !session.undo()) return
+        sound.play(Sfx.Undo)
+        refresh()
+    }
+
+    fun hint() {
+        if (!interactive) return
+        val move = session.game.hint(state)
+        if (move == null) sound.play(Sfx.Refused) else {
+            stage.hint = HintMark(move)
+            stage.wake()
+            sound.play(Sfx.Hint)
+        }
+        noHint = move == null
+    }
+
+    /** Vrai quand le dernier indice demandé n'a rien trouvé, jusqu'au coup suivant. */
+    var noHint by mutableStateOf(false)
+        private set
+
+    suspend fun finish() {
+        val plan = finishPlan ?: return
+        if (!interactive) return
+        finishing = true
+        try {
+            for (move in plan) {
+                play(move)
+                delay(if (move == Move.Draw) 30 else 85)
+            }
+        } finally {
+            finishing = false
+        }
+    }
+
+    fun startNewGame(drawCount: Int) = start(Session(gameFor(drawCount), Random.nextLong()))
+    fun replayDeal() = start(Session(session.game, session.seed))
+
+    private fun start(next: Session) {
+        session = next
+        started = true
+        screen = Screen.Game
+        dialog = null
+        newRecord = false
+        refresh(deal = true)
+        sound.play(Sfx.Deal)
+    }
+
+    fun openNewGame() {
+        if (dialog != null || finishing || stage.dragged.isNotEmpty()) return
+        dialog = Dialog.NewGame
+        sound.play(Sfx.Click)
+    }
+
+    fun closeDialog() {
+        if (dialog == Dialog.NewGame) dialog = null
+    }
+
+    fun toggleSound() {
+        soundOn = !soundOn
+        sound.enabled = soundOn
+        sound.play(Sfx.Click)
+        persist()
+    }
+
+    // --- Après chaque coup ---
+
+    private fun play(move: Move) {
+        val events = session.play(move) ?: return
+        refresh()
+        events.forEach(::react)
+    }
+
+    private fun refresh(deal: Boolean = false) {
+        state = session.state
+        canUndo = session.canUndo
+        finishPlan = session.game.autoFinish(state)
+        noHint = false
+        stage.hint = null
+        layout?.let { old ->
+            val next = layoutFor(old.width, old.height)
+            layout = next
+            if (deal) stage.dealIn(next) else stage.sync(next)
+        }
+        persist()
+    }
+
+    private fun react(scored: ScoredEvent) {
+        val layout = layout ?: return
+        when (val event = scored.event) {
+            is Event.Drawn -> sound.play(Sfx.Draw)
+            Event.Recycled -> sound.play(Sfx.Recycle)
+            is Event.Moved -> {
+                val at = layout.dropArea(event.to).topLeft
+                if (event.to is Pile.Foundation) {
+                    stage.burst(at, if (event.cards.last().suit.isRed) Palette.Red else Palette.Cyan)
+                    sound.playFoundation(event.cards.last().rank)
+                } else sound.play(Sfx.Place)
+                if (scored.points != 0) stage.popup(scored.points, at)
+            }
+            is Event.Revealed -> if (scored.points != 0) stage.popup(scored.points, layout.dropArea(event.pile).topLeft)
+            Event.Won -> win()
+        }
+    }
+
+    private fun win() {
+        newRecord = state.score > record
+        if (newRecord) record = state.score
+        persist()
+        stage.celebrate()
+        sound.play(Sfx.Victory)
+        dialog = Dialog.Victory
+    }
+
+    private fun persist() {
+        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record, soundOn)
+        saves.store(save)
+    }
+}
+
+fun gameFor(drawCount: Int) = Game(Klondike(drawCount))
+
+private fun SavedGame.restore(): Session? = seed?.let { Session.restore(gameFor(drawCount), it, moves) }

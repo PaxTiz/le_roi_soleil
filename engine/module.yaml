@@ -1,0 +1,4 @@
+# Règles du jeu en Kotlin pur : aucune dépendance à l'affichage.
+product:
+  type: kmp/lib
+  platforms: [jvm]
