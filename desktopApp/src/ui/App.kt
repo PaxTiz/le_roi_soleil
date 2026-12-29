@@ -78,6 +78,7 @@ fun App(controller: GameController) = CompositionLocalProvider(LocalSound provid
 
 @Composable
 private fun Screens(controller: GameController) {
+    if (controller.screen == Screen.Intro) return IntroScreen(controller)
     if (controller.screen == Screen.Families) return FamilyScreen(controller.families)
     if (controller.screen == Screen.Journey) return JourneyScreen(controller.journey)
     if (controller.screen == Screen.Collection) return CollectionScreen(controller.collection)

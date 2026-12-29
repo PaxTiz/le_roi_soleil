@@ -27,7 +27,7 @@ import solitaire.engine.Session
 import kotlin.random.Random
 
 /** [Menu] montre les six cartes ; les quatre écrans suivants, ce que propose l'une d'elles. */
-enum class Screen { Menu, Adventure, Table, Classic, Settings, Game, Families, Journey, Collection }
+enum class Screen { Intro, Menu, Adventure, Table, Classic, Settings, Game, Families, Journey, Collection }
 
 enum class Dialog { NewGame, Victory }
 
@@ -38,7 +38,8 @@ class MenuItem(val label: String, val note: String = "", val action: () -> Unit)
 class Grab(val pile: Pile, val cards: List<Card>)
 
 /** Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde. */
-class GameController(private val saves: SaveStore, val sound: Sound, private val quit: () -> Unit = {}) {
+/** [intro] : commencer par l'écran de lancement. */
+class GameController(private val saves: SaveStore, val sound: Sound, private val quit: () -> Unit = {}, intro: Boolean = false) {
     private var save = saves.load()
     private val restored = save.restore()
     private var session = restored ?: Session(gameFor(save.drawCount), Random.nextLong())
@@ -67,7 +68,7 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
         private set
     var newRecord by mutableStateOf(false)
         private set
-    var screen by mutableStateOf(Screen.Menu)
+    var screen by mutableStateOf(if (intro) Screen.Intro else Screen.Menu)
         private set
     var dialog: Dialog? by mutableStateOf(null)
         private set
@@ -126,7 +127,7 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
                 goBack,
             )
             Screen.Settings -> listOf(MenuItem(if (soundOn) "Son : activé" else "Son : coupé", "Touche S, à tout moment.", ::toggleSound), goBack)
-            Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
+            Screen.Intro, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
         private set
@@ -171,6 +172,11 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
         if (finishing || stage.dragged.isNotEmpty()) return
         dialog = null
         open(Screen.Menu, if (screen == Screen.Game) Screen.Classic else screen)
+    }
+
+    /** L'écran de lancement est fini, ou passé : place au menu. */
+    fun endIntro() {
+        if (screen == Screen.Intro) screen = Screen.Menu
     }
 
     /** Échap : ferme ce qui est ouvert, sinon remonte d'un cran. */

@@ -27,7 +27,7 @@ import java.awt.Dimension
 fun main() {
     System.setProperty("apple.awt.application.name", "Solitaire")
     application {
-        val controller = remember { GameController(SaveStore(), Sound(), quit = ::exitApplication) }
+        val controller = remember { GameController(SaveStore(), Sound(), quit = ::exitApplication, intro = true) }
         val scope = rememberCoroutineScope()
         Window(
             onCloseRequest = ::exitApplication,
@@ -51,6 +51,12 @@ fun main() {
 private fun handleKey(event: KeyEvent, controller: GameController, finish: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val command = event.isMetaPressed || event.isCtrlPressed
+    if (controller.screen == Screen.Intro) {
+        // N'importe quelle touche passe l'écran de lancement, sauf les raccourcis du système.
+        if (command) return false
+        controller.endIntro()
+        return true
+    }
     if (controller.screen == Screen.Families) return handleTableKey(event, controller, controller.families, command)
     if (controller.screen == Screen.Journey) return handleJourneyKey(event, controller, command)
     if (controller.screen == Screen.Collection) return handleCollectionKey(event, controller, command)

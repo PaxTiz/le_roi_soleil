@@ -50,6 +50,9 @@ internal object FrontStage {
         pen.at(0f, -out * (120 + marginY)) { pen.valance(marginX, marginY) }
     }
 
+    /** Un point des planches, à l'écran. */
+    fun floor(x: Float, z: Float) = rest.project(Spot3(x, 0f, z))
+
     /** La rampe : le bord de la scène, ses coquilles et ses trois bougies. */
     private fun Pen.footlights(show: Show, marginX: Float, marginY: Float) {
         canvas.drawRect(Rect.makeLTRB(-marginX, edge, 1240 + marginX, 780 + marginY + 200), Paint().apply { color = 0xFF1D1226.toInt() })

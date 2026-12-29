@@ -63,7 +63,7 @@ import solitaire.app.journey.stage
 import solitaire.app.journey.svg
 
 /** Le nom du jeu, écrit une seule fois. */
-private const val GAME_NAME = "La Roi Soleil"
+internal const val GAME_NAME = "La Roi Soleil"
 
 private const val WIDTH = 190f
 private const val HEIGHT = WIDTH * 904 / 664
@@ -175,7 +175,7 @@ private fun Options(controller: GameController, title: String) {
 }
 
 /** Le ruban du titre, tendu devant le soleil. */
-private fun Pen.ribbon() = at(620f, 166f) {
+internal fun Pen.ribbon() = at(620f, 166f) {
     for (side in listOf(-1f, 1f)) {
         canvas.save()
         canvas.scale(side, 1f)

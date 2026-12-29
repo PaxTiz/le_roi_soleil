@@ -169,7 +169,7 @@ private suspend fun Motion.idle(mood: Mood) = coroutineScope {
 /** Une courte attente comptée en images : une mimique se déroule au même rythme que son dessin. */
 private suspend fun hold(ms: Int) {
     val start = withFrameNanos { it }
-    while (withFrameNanos { it } - start < ms * 1_000_000L) Unit
+    while (withFrameNanos { it } - start < ms * 1_000_000L) continue
 }
 
 private suspend fun Motion.blinkOnce() {
