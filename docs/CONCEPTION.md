@@ -302,7 +302,8 @@ histoires de famille. Quelques pistes :
 
 **Les portraits** (décidé)
 
-Chaque gag fait un clin d'œil au verbe de l'âge, pour aider à retenir les compétences. Les cartes marquées ✅ sont
+Chaque gag fait un clin d'œil au verbe de l'âge, pour aider à retenir les compétences. Dans la collection, chaque carte
+a aussi une courte histoire qui raconte son gag et glisse ce verbe (`CollectionWords.kt`). Les cartes marquées ✅ sont
 dessinées (`art/portraits.py`) ; les autres portent encore le blason de leur famille.
 
 | Âge | Pirates | Dinosaures | Fantômes | Robots |

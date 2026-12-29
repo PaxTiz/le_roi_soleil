@@ -83,7 +83,6 @@ import solitaire.app.families.symbol
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
-import solitaire.engine.families.Camp
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 import kotlin.math.atan2
@@ -240,7 +239,7 @@ private fun Note(controller: CollectionController) {
     val top = if (controller.tab == 0) 690f else 560f
     Box(Modifier.at(150f, top).width(940.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.paper().padding(horizontal = 22.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Say(CollectionWords.name(who), 21, color = Ink.Line, align = TextAlign.Center)
+            Say("${CollectionWords.title(who)} · ${CollectionWords.name(who)}", 21, color = Ink.Line, align = TextAlign.Center)
             if (controller.tab != 0) Say(Words.skill(who.age).substringAfter(". "), 18, color = Ink.Line.copy(alpha = .8f), align = TextAlign.Center)
         }
     }
@@ -365,8 +364,11 @@ private fun Details(controller: CollectionController, who: Member) {
         Modifier.at(770f, 110f).width(420.dp).clickable(interactionSource = null, indication = null) {}.panel().padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Say(CollectionWords.name(who), 30, color = Ink.Line)
-        Say(CollectionWords.camp(who.family), 18, color = Ink.Line.copy(alpha = .7f))
+        Column {
+            Say(CollectionWords.title(who), 30, color = Ink.Line)
+            Say(CollectionWords.name(who), 18, color = Ink.Line.copy(alpha = .65f))
+        }
+        Say(CollectionWords.story(who), 19, color = Ink.Line)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Say(CollectionWords.SOLITAIRE, 17, color = who.family.color)
             Say(Words.skill(who.age), 18, color = Ink.Line)
@@ -436,30 +438,4 @@ object CollectionArt {
     private fun image(name: String) = cache.computeIfAbsent(name) {
         Image.makeFromEncoded(CollectionArt::class.java.getResourceAsStream("/collection/$name.webp")!!.readBytes())
     }
-}
-
-/** Les textes de la collection. */
-object CollectionWords {
-    const val TITLE = "La collection"
-    const val KEYS = "Flèches pour choisir, Entrée pour ouvrir, Tab pour changer d'onglet, Échap pour revenir"
-    const val HANDLING = "Glisser : tourner. Maj + glisser : pivoter. Molette : zoomer. Double-clic : remettre droite."
-    const val SOLITAIRE = "Au solitaire"
-    const val BATTLE = "En bataille"
-    const val PREVIOUS = "Précédente"
-    const val NEXT = "Suivante"
-    const val STRAIGHTEN = "Redresser"
-    const val CLOSE = "Fermer"
-
-    fun tab(family: Family?) = family?.let(::family) ?: "Tous"
-
-    fun family(family: Family) = when (family) {
-        Family.Pirate -> "Pirates"
-        Family.Dino -> "Dinosaures"
-        Family.Ghost -> "Fantômes"
-        Family.Robot -> "Robots"
-    }
-
-    fun camp(family: Family) = "${family(family)} : " + if (family.camp == Camp.Living) "les vivants, cadre clair" else "les pas très vivants, cadre sombre"
-
-    fun name(who: Member) = "${who.age}. " + Words.name(who).replaceFirstChar(Char::uppercase)
 }

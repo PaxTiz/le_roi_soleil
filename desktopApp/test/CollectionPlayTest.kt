@@ -6,6 +6,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.EncodedImageFormat
+import solitaire.app.collection.CollectionWords
 import solitaire.app.collection.Spin
 import solitaire.app.collection.VIEW_CENTER
 import solitaire.app.collection.slot
@@ -76,6 +77,8 @@ class CollectionPlayTest {
         wait(0.6f)
         assertEquals(Screen.Collection, app.screen)
         assertEquals(24, collection.shown.size)
+        assertEquals(24, Member.all.map(CollectionWords::title).distinct().size, "un titre par carte")
+        assertTrue(Member.all.all { CollectionWords.story(it).length in 40..160 }, "une histoire courte par carte")
         shot("c1-toutes")
 
         click(tab(4))

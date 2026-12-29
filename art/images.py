@@ -9,7 +9,7 @@ FAMILLES=("pirate","dino","fantome","robot")   # meme ordre que Family dans le m
 COULEUR={"pirate":"#c8402f","dino":"#4c8a3f","fantome":"#6a58b8","robot":"#cf7f1f"}
 FOND={"pirate":("#e8b765",OR),"dino":("#b9cf7c","#fff3c0"),"fantome":("#35386b","#a9b0ff"),"robot":("#54475f","#d9b8f0")}
 AGES=("BÉBÉ","ENFANT","ADO","PARENT","GRAND-PARENT","ANCÊTRE")
-# portraits deja dessines : dessin, titre, et de combien le remonter sous le bandeau
+# portraits deja dessines : dessin, titre (le meme que dans CollectionWords.kt), et de combien le remonter sous le bandeau
 FAITS={("pirate",1):(pirate,"LE NAUFRAGE",-26),("pirate",2):(pirate_enfant,"LA PLANCHE",-20),("pirate",3):(pirate_ado,"LE TATOUAGE",-20),("pirate",4):(pirate_parent,"LE BUTIN",-20),("pirate",5):(pirate_grand,"LA LONGUE-VUE",-20),("pirate",6):(pirate_ancetre,"LES TERMITES",-14),
        ("dino",1):(dino_bebe,"LE NID",-20),("dino",2):(dino_enfant,"CACHE-CACHE",-20),("dino",3):(dino,"LE SELFIE",-22),("dino",4):(dino_parent,"LE BARBECUE",-20),("dino",5):(dino_grand,"LE TRICOT",-20),("dino",6):(dino_ancetre,"LE MUSÉE",-20),("fantome",5):(fantome,"LE REPOS",-18),("robot",6):(robot,"LA SÉCURITÉ",-6)}
 LW,LH=332,452
