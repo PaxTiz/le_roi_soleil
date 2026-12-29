@@ -118,19 +118,20 @@ fun JourneyScreen(controller: JourneyController) {
             val layout = FamilyLayout(controller.table.shown, size.x, size.y)
             value = withContext(Dispatchers.Default) { TableTop.image(layout, scale) }
         }
-        fun placeAt(point: Offset): Place? {
+        fun placeAt(point: Offset, among: List<Place>): Place? {
             val at = point / scale - margin
             val camera = Garden.camera(show)
-            return controller.reachable.filter { Garden.outline(camera, it).surrounds(at.x, at.y) }.minByOrNull { it.row }
+            return among.filter { Garden.outline(camera, it).surrounds(at.x, at.y) }.minByOrNull { it.row }
         }
+        fun point(at: Offset) = controller.point(at, placeAt(at, controller.reachable), placeAt(at, controller.visible))
         if (controller.seated) FamilyScreen(controller.table)
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             if (!controller.seated) {
                 Canvas(
                     Modifier.fillMaxSize()
-                        .onPointerEvent(PointerEventType.Move) { it.changes.first().position.let { at -> controller.point(at, placeAt(at)) } }
-                        .onPointerEvent(PointerEventType.Enter) { it.changes.first().position.let { at -> controller.point(at, placeAt(at)) } }
-                        .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position)?.let(controller::choose) },
+                        .onPointerEvent(PointerEventType.Move) { point(it.changes.first().position) }
+                        .onPointerEvent(PointerEventType.Enter) { point(it.changes.first().position) }
+                        .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
                 ) {
                     if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value, lady, peeker) }
                     // La fin de la plongée se confond avec la table.
@@ -203,7 +204,7 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
 private fun Prompt(controller: JourneyController, margin: Offset) {
     if (!controller.waiting) return
     val show = controller.show
-    val line = show.focus?.let { if (controller.journey.masked(it)) JourneyWords.MASKED_ABOUT else JourneyWords.about(it.stop, controller.journey.act) } ?: if (show.path.isEmpty()) JourneyWords.START else JourneyWords.NEXT.takeIf { controller.journey.settled }
+    val line = (show.focus ?: show.glimpse)?.let(controller::about) ?: if (show.path.isEmpty()) JourneyWords.START else JourneyWords.NEXT.takeIf { controller.journey.settled }
     if (line != null) Box(Modifier.at(margin.x + 220, margin.y + 751).width(800.dp), contentAlignment = Alignment.Center) {
         Say(line, 18, color = Ink.Paper, align = TextAlign.Center)
     }

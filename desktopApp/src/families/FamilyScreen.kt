@@ -372,7 +372,7 @@ private fun Rules(controller: FamilyController) {
         Column(Modifier.width(760.dp).panel().padding(34.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             val lady = controller.rival == Rival.Lady
             Say(if (lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line)
-            for (rule in if (lady) LadyWords.rules(controller.game.patience) + listOfNotNull(LadyWords.SPIED_RULE.takeIf { controller.game.spied > 0 }) else Words.rules(controller.game.patience)) Say(rule, 19, color = Ink.Line)
+            for (rule in if (lady) LadyWords.rules(controller.game) else Words.rules(controller.game)) Say(rule, 19, color = Ink.Line)
             InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
         }
     }

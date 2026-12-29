@@ -198,16 +198,18 @@ une robe violette et une mouche, ses cinq cartes serrées dans une main et son �
 
 Simulé sur 300 tables : 87 % de victoires en déduisant de ses demandes, 56 % en demandant au hasard (79 % et 36 %
 avec deux compétences). Si elle redemandait comme nous, elle raflerait tout ce qui dépasse : moins de 10 % de
-victoires. Son duel (elle joue toutes les deux cartes) : 60 à 73 % en déduisant, 24 à 36 % au hasard.
+victoires. Son duel (elle joue toutes les deux cartes), avant les [caprices](#les-caprices-des-boss) : 60 à 73 % en
+déduisant, 24 à 36 % au hasard.
 
-**Le carnet** (une des surprises de [ses salons](#un-acte-par-adversaire)) : elle a lu deux de nos cartes cachées, qui
-portent son œil violet. Elle garde une carte de moins en main, mais à chacun de ses tours, elle en prend une sous nos
+**Le carnet** (un de ses [caprices](#les-caprices-des-boss), qui sert aussi à la première table de ses salons) :
+elle a lu deux de nos cartes cachées, qui portent son œil violet. Elle garde une carte de moins en main, mais à chacun de ses tours, elle en prend une sous nos
 colonnes en plus de sa demande. Avec deux compétences : 89 % en déduisant, 33 % au hasard.
 
 Réglages essayés pour le carnet, puis écartés :
 
 - **elle ne fait que les connaître** et peut les choisir dans ses demandes : aucun effet mesurable ;
-- **une main pleine et une prise de plus par manche** : bien trop fort (49 à 59 % en déduisant) ;
+- **une main pleine et une prise de plus par manche** : bien trop fort pour une table ordinaire (49 à 59 % en
+  déduisant). C'est devenu la règle de son duel ;
 - **une carte de moins en main par carte lue** : bien trop facile (91 à 99 %).
 
 ### Le Roi : le Mikado
@@ -272,7 +274,8 @@ règle.
 - **Premier acte, les jardins du château au coucher du soleil.** Des estrades de gazon à la charpente apparente,
   un jardin peint sur une toile clouée au sol, le château peint au fond, le Valet décalé à droite.
 - **Le passé reste visible** : le tapis rouge se déroule derrière le joueur, un drapeau marque les étapes gagnées.
-- **Le lointain est caché** sous un drap, qui s'envole quand on s'en approche.
+- **Le lointain est caché** sous un drap, qui s'envole quand on s'en approche. On voit deux rangs devant soi, pour
+  choisir son chemin (dans le prototype).
 - **La lumière dit où l'on en est.** Une ambiance bleutée, et des sources chaudes qui ont chacune un sens :
   - un projecteur suit le joueur ;
   - les lanternes éclairent le chemin parcouru et les passerelles ouvertes ;
@@ -311,12 +314,11 @@ règle.
   - La Dame passe la tête par le petit rideau de sa loge, puis l'ouvre en grand.
 - Bougies, pièces, compétences et passe-droits passent d'un acte à l'autre. Le duel de la Dame termine l'aventure.
 - Ensuite viendra la chambre du Roi.
-- **Une surprise par aventure, tirée au hasard**, à la place de la trappe. La Dame l'annonce à demi-mot en nous
-  recevant :
-  - **le bal masqué** : les étapes d'un rang (le deuxième ou le troisième) portent un domino noir et un loup doré.
-    On ne sait pas ce qu'elles cachent avant d'y arriver ;
-  - **le carnet** : à la première table des salons et au duel, elle a lu deux de nos cartes cachées, marquées de son
-    œil. Elle garde une carte de moins en main, mais à chacun de ses tours, elle vient en prendre une sous nos
+- **Des surprises tirées au hasard**, à la place de la trappe. La Dame les annonce à demi-mot en nous recevant :
+  - **le bal masqué**, un soir sur deux : les étapes d'un rang (le deuxième ou le troisième) portent un domino noir et
+    un loup doré. On ne sait pas ce qu'elles cachent avant d'y arriver ;
+  - **le carnet**, un de ses deux [caprices](#les-caprices-des-boss) : à la première table des salons et au duel, elle a
+    lu deux de nos cartes cachées, marquées de son œil. Elle garde une carte de moins en main, mais à chacun de ses tours, elle vient en prendre une sous nos
     colonnes, en plus de sa demande. Il faut les découvrir avant elle. La règle s'ajoute à celles de la table.
 - Les autres manières de l'y faire entrer ont été écartées : mêler ses tables à celles des jardins, ou choisir en partant
   l'acte qu'on joue.
@@ -348,13 +350,43 @@ Maquette dessinée par `art/carte/carte.py`.
   le thé renversé et le menuet.
 - **La trappe s'ouvre une fois par aventure**, dans les jardins seulement, à la deuxième ou à la troisième étape, sauf
   sur une table. On tombe à une table contre le Valet, puis on remonte et on retrouve l'étape prévue.
-- **Le duel** : l'adversaire joue toutes les deux cartes au lieu de trois. Battre le Valet ouvre l'entracte, battre la
-  Dame gagne l'aventure.
+- **Le duel** : l'adversaire joue toutes les deux cartes au lieu de trois, et il a un
+  [caprice](#les-caprices-des-boss). Battre le Valet ouvre l'entracte, battre la Dame gagne l'aventure. Dans les deux cas,
+  une bougie se rallume.
 - Quitter le jeu pendant l'entracte le reprend directement dans les salons.
 
-La disposition des estrades est toujours la même ; la donne, les rencontres, la trappe et la surprise de la Dame
-changent. C'est trop peu : les parties se ressemblent. Ce qui sera tiré au hasard est décrit dans la
-[feuille de route](FEUILLE-DE-ROUTE.md#ce-qui-doit-changer-à-chaque-partie).
+### La carte tirée au hasard
+
+**Dans le prototype** : les estrades ne bougent pas, mais ce qu'elles portent est tiré au hasard à chaque acte, parmi
+172 cartes possibles. Toutes tiennent les mêmes promesses :
+
+- un embranchement propose toujours deux étapes différentes ;
+- chaque sorte d'étape est présente au moins une fois, et le marchand est à portée des deux premières passerelles ;
+- pas de marchand ni de souper au premier rang : on n'a encore rien à dépenser, ni bougie à rallumer ;
+- un chemin au plus évite toute table avant le duel.
+
+Une étape lointaine se désigne à la souris pour savoir ce qu'elle est, y compris le trône et son caprice.
+
+**Appris en le faisant** : on ne peut pas garantir à la fois un marchand et une table sur *chaque* chemin et un vrai choix à
+chaque embranchement. Il n'y a pas assez d'estrades. Le marchand est donc toujours accessible, jamais imposé.
+
+### Les caprices des boss
+
+**Dans le prototype** : une règle de plus au duel, tirée au hasard, annoncée au début de l'acte.
+
+| Boss | Caprice | En jouant bien | Au hasard |
+|---|---|---|---|
+| Le Valet | Il se bat avec les plus âgées des cartes cachées | 90 % | 42 % |
+| Le Valet | Il a déjà un otage : une seule bataille perdue suffit | 94 % | 66 % |
+| La Dame | Six cartes en main au lieu de cinq | 30 % | 14 % |
+| La Dame | Le carnet : cinq cartes, et deux des nôtres qu'elle a lues | 37 % | 13 % |
+
+Victoires sur 300 duels, avec les deux compétences de départ. Avec les six, bien jouer donne 99 à 100 % contre le Valet, et
+38 à 43 % contre la Dame. **La Dame est devenue un vrai boss, le Valet pas encore.**
+
+Caprices essayés, puis écartés : **deux mensonges**, ou un mensonge incertain. Aucun effet mesurable (96 à 98 %) : ce qui
+rend le Valet fort, ce sont ses cartes, pas ses mensonges. Et le carnet avec une carte de moins en main rendait le duel de
+la Dame plus facile (73 % contre 60 % sans caprice).
 
 ### Pourquoi des tables courtes
 
@@ -478,9 +510,10 @@ dessinés. Le solitaire classique est intact.
 - [les jardins](#la-carte), avec leurs étapes et les compétences à débloquer ;
 - les 24 portraits, la collection, l'écran de lancement, les marionnettes et les répliques à la machine ;
 - [la Dame et ses 7 familles](#la-dame--les-7-familles), à une table seule puis dans
-  [ses salons](#un-acte-par-adversaire), deuxième acte de l'aventure.
+  [ses salons](#un-acte-par-adversaire), deuxième acte de l'aventure ;
+- [la carte tirée au hasard](#la-carte-tirée-au-hasard) et [les caprices des boss](#les-caprices-des-boss).
 
-**Hors du prototype** : le Roi, et les événements à table.
+**Hors du prototype** : le Roi, le Joker, les mini-jeux, les objets du marchand et les événements à table.
 
 ### Règles ajoutées en le construisant (à confirmer en jouant)
 
@@ -527,7 +560,8 @@ terminé 3 % des tables. C'est un premier adversaire, volontairement facile.
   `Lady.kt`). Tous les textes sont dans `Words.kt`.
 - La sauvegarde (`valet.properties` pour « Une table », quel que soit l'adversaire) rejoue les actions depuis la graine,
   choix de l'adversaire compris.
-- `engine/src/families/Journey.kt` : les règles de l'aventure, ses deux actes et les surprises. `desktopApp/src/journey/` :
+- `engine/src/families/Journey.kt` : les règles de l'aventure, ses deux actes, les cartes tirées au
+  hasard (`Maps`) et les caprices. `desktopApp/src/journey/` :
   la scène (`Garden.kt` pour les jardins, `Salons.kt` pour les salons, `SceneChange.kt` pour l'entracte), les transitions
   et les panneaux. Tous les textes sont dans `JourneyWords.kt`. L'aventure se sauvegarde dans `aventure.properties`, sa table en cours dans
   `aventure-table.properties`.
@@ -544,12 +578,15 @@ terminé 3 % des tables. C'est un premier adversaire, volontairement facile.
 2. Range-t-on assez, ou garde-t-on toutes ses cartes dehors maintenant qu'on gagne en démasquant le Valet ?
 3. L'aide-mémoire des cartes visibles rend-il le mensonge trop facile à trouver ?
 4. Quelles compétences ne servent jamais ?
-5. L'aventure est-elle trop facile avec trois bougies ? Le duel se sent-il différent d'une table ordinaire ?
+5. L'aventure est-elle trop facile avec trois bougies, maintenant qu'un boss battu en rallume une ? Le duel du Valet se
+   sent-il différent d'une table ordinaire ?
 6. La plongée et la trappe amusent-elles encore à la dixième fois ?
 7. Les étiquettes sous les colonnes restent-elles utiles une fois la règle acquise, ou faut-il pouvoir les couper ?
-8. Le carnet de la Dame se lit-il ? Sait-on qu'il faut découvrir les cartes à l'œil avant elle ?
+8. Le duel de la Dame est-il difficile, ou injuste ? Son carnet se lit-il ? Sait-on qu'il faut découvrir les cartes à l'œil avant elle ?
 9. Le bal masqué donne-t-il envie de deviner, ou seulement l'impression de choisir au hasard ?
 10. Les salons sont-ils assez différents des jardins, maintenant qu'il n'y a plus de trappe ?
+11. Deux aventures de suite se ressemblent-elles encore ? Voir deux rangs devant soi change-t-il le chemin qu'on prend ?
+12. Retient-on le caprice annoncé au début de l'acte, et change-t-il la façon de jouer ?
 
 **Pour plus tard**
 

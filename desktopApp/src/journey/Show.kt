@@ -9,6 +9,7 @@ import solitaire.app.families.Gesture
 import solitaire.app.families.Mood
 import solitaire.engine.families.Act
 import solitaire.engine.families.Journey
+import solitaire.engine.families.Maps
 import solitaire.engine.families.Place
 import solitaire.engine.families.Stop
 
@@ -24,6 +25,10 @@ class Show {
 
     /** Au bal masqué, le rang dont les étapes portent un domino. */
     var maskedRow: Int? by mutableStateOf(null)
+
+    /** Ce que porte chaque estrade, tiré au hasard pour chaque acte. */
+    private var map: Map<Place, Stop> by mutableStateOf(Maps.usual)
+    internal fun stop(place: Place): Stop = map.getValue(place)
     internal fun masked(place: Place) = place.row == maskedRow && place !in path
 
     /** Avancée sur la dernière passerelle empruntée. */
@@ -100,6 +105,9 @@ class Show {
     /** Le choix désigné par la souris ou le clavier. */
     var focus: Place? by mutableStateOf(null)
 
+    /** Une étape plus lointaine, qu'on regarde sans pouvoir y aller encore. */
+    var glimpse: Place? by mutableStateOf(null)
+
     val at: Place? get() = path.lastOrNull()
     val row: Int get() = at?.row ?: 0
     val walking: Boolean get() = walk < 1f && path.isNotEmpty()
@@ -131,6 +139,7 @@ class Show {
         path = journey.path
         act = journey.act
         maskedRow = journey.maskedRow
+        map = journey.map
         walk = 1f
         reveal = 1f
         fall = 0f
@@ -150,13 +159,14 @@ class Show {
     /** Pendant le gros plan sur le trône, il se pousse pour qu'on voie celui qui y est assis. */
     private fun Spot3.aside() = if (at == Place.Throne) copy(x = x - .42f * close, z = z - .12f * close) else this
 
+    /** On voit deux rangs devant soi, pour choisir son chemin ; le fond de la scène reste sous un drap. */
     internal fun lifted(place: Place) = when {
-        place.row <= row || place.row == 1 || place == Place.Throne -> 1f
-        place.row == row + 1 -> reveal
+        place.row <= row + 1 || place.row == 2 || place == Place.Throne -> 1f
+        place.row == row + 2 -> reveal
         else -> 0f
     }
 
-    internal fun flagged(place: Place) = if (place.stop != Stop.Table || place !in path) 0f else if (place == at) plant else 1f
+    internal fun flagged(place: Place) = if (stop(place) != Stop.Table || place !in path) 0f else if (place == at) plant else 1f
 
     /** Longueur de tapis déroulée sur cette passerelle. */
     internal fun travelled(bridge: Bridge): Float {

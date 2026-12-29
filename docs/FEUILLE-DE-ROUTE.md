@@ -6,6 +6,19 @@ Les règles et les décisions du jeu restent dans [CONCEPTION.md](CONCEPTION.md)
 n'est pas marqué « décidé ». Quand un chantier se termine, ses décisions passent dans la conception et il se réduit à
 une ligne ici.
 
+## Où on en est
+
+**Jouable** : l'aventure en deux actes, avec une carte tirée au hasard et un caprice par boss ; les deux adversaires à une
+table seule ; la collection ; le solitaire classique. Les tests passent.
+
+**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile), en commençant par remplacer Skia dans `Pen`.
+
+**À juger en jouant** :
+
+- Le duel de la Dame est-il difficile, ou injuste ? En simulation, il est passé de 60 % à 30 ou 37 % de victoires, et le
+  marchand ne vend encore rien pour s'y préparer.
+- Les aventures se ressemblent-elles encore ?
+
 ## Ce qui est décidé
 
 - **La rejouabilité passe avant tout.** Deux aventures ne doivent plus se ressembler. Voir
@@ -18,43 +31,38 @@ une ligne ici.
 - **Il y aura beaucoup de mini-jeux**, en quatre catégories. Chacun est la variante simplifiée d'un vrai jeu. À une
   étape, on choisit un jeu tiré dans chaque catégorie, ou une pioche au hasard. Voir [le catalogue](MINI-JEUX.md).
 - **Perdre contre un boss coûte une bougie. Le battre en rallume une**, s'il en manque.
-- **L'ordre des chantiers 1 à 7** ci-dessous. Le chantier 0, ajouté ensuite, reste à confirmer.
+- **L'ordre des chantiers** ci-dessous.
 
 ## Ce qui doit changer à chaque partie
 
-**Aujourd'hui**, d'une aventure à l'autre, changent la donne, l'ordre des rencontres, les leçons du peintre, l'endroit
-de la trappe et la surprise de la Dame. La carte, le marchand et les règles des boss sont toujours les mêmes : on refait
-donc les mêmes choix.
+**Aujourd'hui**, d'une aventure à l'autre, changent la carte, le caprice des boss, la donne, l'ordre des rencontres, les
+leçons du peintre, l'endroit de la trappe et le bal masqué. Le marchand, lui, vend toujours la même chose, et il n'y a que
+cinq sortes d'étapes avant le duel.
 
 **Le principe proposé** : le hasard change la situation, et on la voit assez tôt pour s'y préparer. Un tirage qu'on
 découvre trop tard n'est que de la malchance.
 
 | Ce qui est tiré au hasard | Ce que ça change pour le joueur | Chantier |
 |---|---|---|
-| **La carte** : ce que porte chaque estrade | Le chemin à prendre | 0 |
-| **Le caprice du boss** : une règle de plus, annoncée dès le début de l'acte | Ce qu'il faut acheter avant de l'affronter | 0, puis 2 |
+| **La carte** : ce que porte chaque estrade | Le chemin à prendre | Fait |
+| **Le caprice du boss** : une règle de plus, annoncée dès le début de l'acte | Ce qu'il faut acheter avant de l'affronter | Deux par boss, d'autres au 2 |
 | **Les mini-jeux** : quatre portes, une par catégorie, ou le chapeau | Ce qu'on joue, et combien on ose risquer | 2 |
 | **L'étal du marchand** : trois objets parmi une vingtaine | La façon de jouer au solitaire | 2 |
 | **Le départ** : un objet à choisir parmi deux | L'aventure entière | 4 |
 | **Les événements** : mariage, fugue, éternuement | La table en cours | 4 |
 | **Le Joker**, qui prend la place d'un adversaire | Le boss qu'on croyait affronter | 6 |
 
-**Le caprice du boss** relie tout le reste. Si le Valet annonce en ouvrant l'acte qu'il mentira deux fois, on cherche
-l'objet qui aide à le démasquer. Le carnet de la Dame en est déjà un. Quelques exemples :
+**Le caprice du boss** relie tout le reste : on l'apprend au début de l'acte, et on cherche l'objet qui y répond. Les quatre
+premiers sont dans [la conception](CONCEPTION.md#les-caprices-des-boss).
 
-- **Le Valet** : il ment sur deux annonces ; il ne dit pas l'âge d'une de ses cartes ; il joue sa bataille en cinq
-  manches.
-- **La Dame** : elle a lu deux de nos cartes ; elle demande deux fois par manche ; elle a une carte de plus en main.
-
-**Des garanties**, pour que le hasard ne gâche rien : sur chaque chemin, un marchand avant le boss et une table
-ordinaire ; jamais deux fois le même mini-jeu dans une aventure, et chaque embranchement propose deux étapes
-différentes.
+**Des garanties**, pour que le hasard ne gâche rien : elles sont dans
+[la conception](CONCEPTION.md#la-carte-tirée-au-hasard). S'y ajoutera : jamais deux fois le même mini-jeu dans une aventure.
 
 ## L'ordre des chantiers
 
 | | Chantier | Pourquoi à ce moment-là |
 |---|---|---|
-| 0 | [La carte tirée au hasard](#0-la-carte-tirée-au-hasard) | Petit, sans nouveau décor, et la rejouabilité se sent tout de suite |
+| 0 | La carte tirée au hasard | **Fait** : [la carte](CONCEPTION.md#la-carte-tirée-au-hasard), [les caprices](CONCEPTION.md#les-caprices-des-boss), la bougie rallumée |
 | 1 | [Préparer le mobile](#1-préparer-le-mobile) | Chaque décor ajouté avant alourdit le portage |
 | 2 | [La boucle du jeu](#2-la-boucle-du-jeu) : mini-jeux, marchand, boss | C'est le nouveau cœur de l'aventure. On l'essaie sur le Valet, qui existe déjà |
 | 3 | [Le Roi](#3-le-roi) | Il est conçu directement comme un boss, dans une boucle éprouvée |
@@ -64,17 +72,6 @@ différentes.
 | 7 | [Publier sur Android et iOS](#7-publier-sur-android-et-ios) | Les réglages propres aux téléphones et les magasins |
 
 La musique ne dépend de rien : elle peut passer plus tôt, comme pause entre deux gros morceaux.
-
-## 0. La carte tirée au hasard
-
-Avec ce qui existe déjà, sans nouveau dessin de décor :
-
-- chaque estrade reçoit son étape au hasard, en respectant les garanties ci-dessus ;
-- un premier caprice pour chaque boss : le carnet pour la Dame, qui est prêt, et un à choisir pour le Valet ;
-- battre un boss rallume une bougie.
-
-La simulation vérifie que chaque caprice reste gagnable. Limite connue : il n'y a encore que six sortes d'étapes, donc
-l'effet sera réel mais modeste avant les mini-jeux.
 
 ## 1. Préparer le mobile
 
@@ -87,7 +84,7 @@ taille de l'écran**.
 |---|---|
 | **Dessin** | 16 fichiers (4 200 lignes sur 9 800) appellent directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique |
 | **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle serait réduite d'environ moitié, donc illisible. Une tablette l'affiche presque en taille réelle |
-| **Toucher** | Pas de survol, alors que l'aide de la table en dépend (où va cette carte, que fait son éclair). Piste : l'appui long |
+| **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). Piste : l'appui long |
 | **Sons, sauvegardes** | Écrits pour le bureau, à refaire par plateforme. Quelques petits fichiers |
 
 **Les étapes**
@@ -118,24 +115,19 @@ pas installé sur cette machine.
 - **Deux sortes de parties.** Les combats se jouent au solitaire, contre le Valet, la Dame et le Roi (pour le Joker,
   voir [son chantier](#6-le-joker)). Les mini-jeux sont courts et variés.
 - **Les pièces servent enfin.** Aujourd'hui, une table en rapporte 8, le marchand ne vend qu'un passe-droit (6) et une
-  bougie (9), et trois chemins sur six ne passent pas chez lui. Il devient un passage obligé avant le boss.
-- **Les boss doivent devenir durs.** Mesuré sur 300 tables, avec les deux compétences de départ :
-
-| Victoires | En jouant bien | Au hasard |
-|---|---|---|
-| Une table ordinaire du Valet | 96 % | 87 % |
-| Le duel du Valet | 97 % | 80 % |
-| Le duel de la Dame | 60 % | 24 % |
-
-Le duel du Valet n'est donc pas un boss. La Dame est plus proche du but.
+  bougie (9), et une partie des chemins ne passent pas chez lui. Il est maintenant toujours accessible. Pour le rendre
+  obligatoire, il faudra une étape de plus, ou l'installer au pied du trône.
+- **Les boss doivent devenir durs.** Le duel de la Dame l'est déjà : 30 à 37 % de victoires en jouant bien. Celui du Valet
+  est à revoir : 90 à 94 % ([mesures](CONCEPTION.md#les-caprices-des-boss)). Le bon levier est la force de ses cartes, pas
+  le nombre de ses mensonges.
 
 **Cible proposée**, pour quelqu'un qui joue bien : environ 35 % de victoires sans amélioration, 70 % avec un bon
 équipement. Le boss doit rester possible sans rien, et ne jamais être gagné d'avance.
 
 ### Deux risques à éviter
 
-- **Le solitaire devient rare.** S'il n'apparaît qu'au boss, on ne l'apprend jamais et l'on se fait écraser. Proposition
-  : garder dans chaque acte **une table ordinaire**, la répétition avant la représentation. On y apprend le jeu de
+- **Le solitaire devient rare.** S'il n'apparaît qu'au boss, on ne l'apprend jamais et l'on se fait écraser. Proposition :
+  garder dans chaque acte **une table ordinaire**, la répétition avant la représentation. On y apprend le jeu de
   l'adversaire et on y essaie ses améliorations.
 - **Les mini-jeux deviennent une corvée**, qu'on répète pour les pièces. Proposition : chacun ne se joue qu'une fois
   par aventure, dure deux à quatre minutes, et perdre ne coûte jamais une bougie.
@@ -165,7 +157,7 @@ passera par la simulation.
 
 ### Le premier essai
 
-Dans les jardins seulement : **huit mini-jeux (deux par catégorie), six objets, trois caprices et un Valet vraiment
+Dans les jardins seulement : **huit mini-jeux (deux par catégorie), six objets, trois caprices (il y en a déjà deux) et un Valet vraiment
 dur**. Le test : jouer trois aventures de suite. Si la troisième surprend encore, on continue. Sinon, on corrige avant
 de construire la suite.
 

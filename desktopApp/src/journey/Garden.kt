@@ -123,7 +123,7 @@ internal object Garden {
         val place = show.at ?: return standAt(null) to 1f
         return when {
             show.fall > 0f -> standAt(place) to HOLE
-            place.stop == Stop.Table -> propAt(place) + Spot3(0f, .08f + FELT_HEIGHT, 0f) to FELT_RADIUS
+            show.stop(place) == Stop.Table -> propAt(place) + Spot3(0f, .08f + FELT_HEIGHT, 0f) to FELT_RADIUS
             else -> Spot3(place.site.x, place.site.height, place.site.z) to 1f
         }
     }
@@ -387,13 +387,13 @@ internal object Garden {
         val prop = propAt(place)
         BUSHES[place]?.let { (x, z) -> if (salons) candelabra(site.x + x, h, site.z + z) else bush(site.x + x, h, site.z + z) }
         val masked = show.masked(place)
-        if (masked && (lift > 0f || place.row <= show.row + 1)) {
+        if (masked && lift > 0f) {
             pedestal(prop, .8f, DOMINO)
             sheet(prop.x, h + .08f, prop.z, 1f, masked = true)
-        } else if (lift > 0f || place.row <= show.row + 1) {
-            pedestal(prop, .8f, Tint.of(place.stop))
+        } else if (lift > 0f) {
+            pedestal(prop, .8f, Tint.of(show.stop(place)))
             shadow(prop.x, h + .08f, prop.z, .45f)
-            prop(place.stop, prop.x, h + .08f, prop.z)
+            prop(show.stop(place), prop.x, h + .08f, prop.z)
         }
         if (lift < 1f) sheet(site.x, h + 2.6f * lift, site.z + .05f, 1 - lift * lift * lift)
         val flag = show.flagged(place)

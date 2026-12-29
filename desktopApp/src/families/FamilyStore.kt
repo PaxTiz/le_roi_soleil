@@ -35,6 +35,9 @@ class FamilyStore(private val file: Path) {
                 skills, values.getProperty("patience")?.toIntOrNull() ?: FamilyGame.PATIENCE, values.getProperty("passes")?.toIntOrNull() ?: 0,
                 Rival.entries.firstOrNull { it.name == values.getProperty("rival") } ?: Rival.Valet,
                 values.getProperty("spied")?.toIntOrNull() ?: 0,
+                values.getProperty("hand")?.toIntOrNull() ?: FamilyGame.HAND,
+                values.getProperty("captives")?.toIntOrNull() ?: 0,
+                values.getProperty("picky") == "true",
             ),
             values.getProperty("actions").orEmpty(),
             values.getProperty("won")?.toIntOrNull() ?: 0,
@@ -52,6 +55,9 @@ class FamilyStore(private val file: Path) {
             put("passes", table.rules.passes.toString())
             put("rival", table.rules.rival.name)
             put("spied", table.rules.spied.toString())
+            put("hand", table.rules.hand.toString())
+            put("captives", table.rules.captives.toString())
+            put("picky", table.rules.picky.toString())
             put("actions", table.actions)
             put("won", table.won.toString())
             put("lost", table.lost.toString())

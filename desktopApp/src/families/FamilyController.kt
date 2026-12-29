@@ -148,8 +148,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         state = checkNotNull(session).state
         say(when {
             rival == Rival.Lady && state.spiedHidden.isNotEmpty() && state.turns == 0 -> listOf(LadyWords.SPIED)
+            rival == Rival.Lady && game.hand > FamilyGame.HAND && state.turns == 0 -> listOf(LadyWords.FULL_HAND)
             rival == Rival.Lady -> if (state.asking) LadyWords.round else LadyWords.welcome
             state.battle != null -> Words.challenge
+            game.captives > 0 && state.turns == 0 -> listOf(Words.CAPTIVE)
+            game.picky && state.turns == 0 -> listOf(Words.PICKY)
             else -> Words.welcome
         })
         dealNumber++
@@ -522,8 +525,9 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         }
     }
 
+    /** Évite de répéter la dernière réplique, sauf s'il n'y en a pas d'autre. */
     private fun say(lines: List<String>) {
-        speech = (lines - speech).random()
+        speech = (lines - speech).ifEmpty { lines }.random()
     }
 
     private fun say(line: String) {

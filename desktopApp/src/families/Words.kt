@@ -5,6 +5,7 @@ import solitaire.engine.families.CHILD
 import solitaire.engine.families.Camp
 import solitaire.engine.families.ELDER
 import solitaire.engine.families.Family
+import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.GRANDPARENT
 import solitaire.engine.families.Member
 import solitaire.engine.families.PARENT
@@ -62,16 +63,22 @@ object Words {
         else -> "Ancêtre : impose. Il gagne sa manche d'office."
     }
 
-    fun rules(patience: Int) = listOf(
+    fun rules(game: FamilyGame) = listOfNotNull(
         "Pose chaque carte sur l'âge juste au-dessus, en alternant les cadres : un 5 clair sur un 6 sombre.",
         "L'étiquette sous une colonne montre la carte attendue. Une colonne vide attend un 6.",
         "Range chaque famille en haut, du plus jeune (1) au plus vieux (6).",
-        "Toutes les ${if (patience == 2) "deux" else "trois"} cartes piochées, le Valet te provoque en bataille.",
+        "Toutes les ${if (game.patience == 2) "deux" else "trois"} cartes piochées, le Valet te provoque en bataille.",
         "Une bataille gagnée donne un passe-droit : clique dessus, puis pose une carte où tu veux.",
         "Une bataille perdue lui donne un otage. Au deuxième, la table est perdue.",
         "L'éclair apparaît quand la compétence d'une carte peut servir. Elle s'endort ensuite jusqu'au tour du Valet.",
         "Quand il reste moins de trois cartes cachées, il ne peut plus mentir : tu as gagné.",
+        "Son caprice : il a déjà un otage. Gagne une bataille pour le libérer.".takeIf { game.captives > 0 },
+        "Son caprice : il se bat avec les plus âgées des cartes que tu ne vois pas.".takeIf { game.picky },
     )
+
+    /** Les caprices du duel, rappelés quand on s'assoit. */
+    const val CAPTIVE = "Tu reconnais mon otage ? Il ne m'en faut plus qu'un."
+    const val PICKY = "Mes plus vieilles cartes sont de sortie. Parle fort."
 
     val welcome = listOf("Installe-toi. Je ne triche jamais. Enfin, jamais deux fois de suite.", "Tiens, un pigeon. Euh, un ami !", "Monsieur est servi. Et bientôt plumé.")
     val challenge = listOf("Parole de Valet !", "Juré, craché, presque.", "Je te le jure sur ma dent en or.", "Regarde-moi dans l'œil. Pas celui-là.")
@@ -110,17 +117,20 @@ object LadyWords {
     /** Le carnet : elle a lu deux de nos cartes cachées, et viendra les chercher. */
     const val SPIED = "Deux cartes cachées portent mon œil. Je viendrai les chercher."
     val reached = listOf("Et celle-ci, je la prends sous votre nez.", "Je savais exactement où elle était.", "Mon carnet ne ment jamais.")
+    /** Son autre caprice : une carte de plus en main. */
+    const val FULL_HAND = "Six cartes en main. J'ai de grandes mains, que voulez-vous."
     const val EMPTIED = "Je n'ai plus rien en main, ni rien à dire. C'est bien la première fois."
     const val LOST = "Huit cartes ! La famille est au complet. Vous pouvez disposer."
     const val PICK = "Dans la famille…, je voudrais… Clique sur la carte à lui demander."
 
-    fun rules(patience: Int) = listOf(
+    fun rules(game: FamilyGame) = listOfNotNull(
         "Pose chaque carte sur l'âge juste au-dessus, en alternant les cadres. Une colonne vide attend un 6.",
         "Range chaque famille en haut, du plus jeune (1) au plus vieux (6).",
-        "La Dame cache cinq cartes en main. Toutes les ${if (patience == 2) "deux" else "trois"} cartes piochées, on joue aux 7 familles.",
+        "La Dame cache ${listOf("quatre", "cinq", "six")[game.deal().hand.size - 4]} cartes en main. Toutes les ${if (game.patience == 2) "deux" else "trois"} cartes piochées, on joue aux 7 familles.",
         "Demande-lui une carte d'une famille que tu montres déjà sur la table, ou dans laquelle elle t'en a demandé une. Si elle l'a, elle te la donne et tu redemandes.",
         "Sinon, « Pioche ! » : elle prend le dessus de ta pioche. Puis elle t'en demande une à son tour : elle peut prendre le dessus de tes colonnes et de ta défausse.",
         "Le carnet note tout ce qui s'est dit. Vide sa main pour gagner. Si elle tient huit cartes, tu as perdu.",
+        SPIED_RULE.takeIf { game.spied > 0 },
     )
-    const val SPIED_RULE = "Ce soir, elle a lu deux de tes cartes cachées (elles portent son œil) : à chacun de ses tours, elle en prend une, en plus de sa demande. Découvre-les avant elle."
+    private const val SPIED_RULE = "Son caprice : elle a lu deux de tes cartes cachées (elles portent son œil) : à chacun de ses tours, elle en prend une, en plus de sa demande. Découvre-les avant elle."
 }

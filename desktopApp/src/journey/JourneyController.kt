@@ -18,7 +18,6 @@ import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
 import solitaire.engine.families.Stop
-import solitaire.engine.families.Surprise
 import solitaire.engine.families.Ware
 import kotlin.math.PI
 import kotlin.math.abs
@@ -75,8 +74,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     val canResume: Boolean get() = saved.journey != null
     val waiting: Boolean get() = cue == null && !seated && !panelOpen && !ended
 
-    fun start() {
-        journey = Journey(Random.nextLong(), saved.skills)
+    fun start(seed: Long = Random.nextLong()) {
+        journey = Journey(seed, saved.skills)
         persist()
         enter()
         show.curtain = 1f
@@ -120,14 +119,21 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     val reachable: List<Place> get() = if (!waiting) emptyList() else if (atTable) listOfNotNull(journey.at) else journey.choices
     private val atTable get() = journey.pending == Stop.Table || journey.pending == Stop.Duel
     val label: (Place) -> String = { place ->
-        if (place != journey.at) if (journey.masked(place)) JourneyWords.MASKED else JourneyWords.name(place.stop)
+        if (place != journey.at) if (journey.masked(place)) JourneyWords.MASKED else JourneyWords.name(journey.stop(place))
         else if (table.isStarted(journey.tableSeed)) JourneyWords.RESUME else JourneyWords.PLAY
     }
 
+    /** Les étapes dont on sait déjà quelque chose, même si l'on ne peut pas encore y aller. */
+    val visible: List<Place> get() = if (!waiting) emptyList() else Place.entries.filter { it.row >= journey.row && it !in journey.path.dropLast(1) && show.lifted(it) == 1f }
+
+    /** L'aide au bord de la scène. */
+    fun about(place: Place) = if (journey.masked(place)) JourneyWords.MASKED_ABOUT else JourneyWords.about(journey.stop(place), journey.act, journey.caprice)
+
     /** La souris a bougé. Immobile, elle ne défait pas un choix fait au clavier. */
-    fun point(at: Offset, place: Place?) {
+    fun point(at: Offset, place: Place?, seen: Place? = place) {
         if (at == pointer) return
         pointer = at
+        show.glimpse = seen.takeIf { waiting }
         if (waiting && place != null && place in reachable) show.focus = place else if (show.focus != null) show.focus = null
     }
 
@@ -271,7 +277,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     private fun theEnd() = Board(
         if (journey.won) JourneyWords.WON else JourneyWords.LOST,
         (if (journey.won) JourneyWords.WON_TEXT else JourneyWords.LOST_TEXT) + "\n\n" + JourneyWords.kept((saved.skills - FamilyGame.FIRST_SKILLS).size),
-        listOf(Option("Nouvelle aventure", action = ::start), Option("Menu", action = leave)),
+        listOf(Option("Nouvelle aventure") { start() }, Option("Menu", action = leave)),
     )
 
     /** Le résultat d'une table compte dès qu'il est acquis : quitter le jeu ne l'efface pas. */
@@ -340,6 +346,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         peekThrough()
         says = host.welcome.random()
         lift()
+        pause(1.4f)
+        warn()
     }
 
     private val host get() = JourneyWords.host(journey.act)
@@ -362,6 +370,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     private suspend fun travel() {
         show.focus = null
+        show.glimpse = null
         show.path = journey.path
         show.walk = 0f
         show.reveal = 0f
@@ -375,7 +384,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             if (next != foot && next % 2 == 0) play(Sfx.Step)
             foot = next
         }
-        if (show.row in 1..2) {
+        if (show.row == 1) {
             play(Sfx.Recycle)
             run(.6f) { show.reveal = smooth(it) }
         } else show.reveal = 1f
@@ -454,7 +463,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             run(1.2f) { show.smoke = it }
         } else if (won) {
             says = host.conceded
-            if (journey.at?.stop == Stop.Table) {
+            if (journey.at?.let(journey::stop) == Stop.Table) {
                 says = host.beaten.random()
                 play(Sfx.Place)
                 run(.7f) { show.plant = it }
@@ -567,14 +576,14 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         run(.4f) { show.open = it }
     }
 
-    /** Dans ses salons, la Dame annonce sa surprise à demi-mot. */
+    /** Le maître des lieux annonce son caprice, pour qu'on ait tout l'acte pour s'y préparer. */
     private suspend fun warn() {
-        if (journey.act != Act.Salons) return
         pause(1.2f)
-        says = when (journey.surprise) {
-            Surprise.Masks -> JourneyWords.MASKS_WARNING
-            Surprise.Notebook -> JourneyWords.NOTEBOOK_WARNING
+        if (journey.maskedRow != null) {
+            says = JourneyWords.MASKS_WARNING
+            pause(3.4f)
         }
+        says = JourneyWords.warning(journey.caprice)
         show.gesture(Gesture.Sly)
     }
 

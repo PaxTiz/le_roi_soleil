@@ -24,13 +24,13 @@ class JourneyStore(private val file: Path) {
         return SavedJourney(values.getProperty("seed")?.toLongOrNull()?.let { restore(it, skills, values::getProperty) }, skills, values.getProperty("acts")?.toIntOrNull() ?: 0)
     }
 
-    /** `null` si la sauvegarde ne correspond plus à la carte. */
+    /** `null` si la sauvegarde ne correspond plus à la carte. Un acte entamé avant les cartes tirées au hasard garde l'ancienne. */
     private fun restore(seed: Long, skills: Set<Int>, value: (String) -> String?): Journey? {
         val path = value("path").orEmpty().split(' ').filter { it.isNotEmpty() }.map { name -> Place.entries.find { it.name == name } ?: return null }
         if (path.isNotEmpty() && path.first() !in Place.first || path.zipWithNext().any { (a, b) -> b !in a.next }) return null
         fun number(name: String) = value(name)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val act = Act.entries.find { it.name == value("act") } ?: Act.Gardens
-        return Journey(seed, skills, path, value("settled") != "false", number("candles").coerceAtMost(Journey.CANDLES), number("coins"), number("passes"), value("sprung") == "true", act).takeIf { !it.over }
+        return Journey(seed, skills, path, value("settled") != "false", number("candles").coerceAtMost(Journey.CANDLES), number("coins"), number("passes"), value("sprung") == "true", act, value("drawn")?.toBoolean() ?: path.isEmpty()).takeIf { !it.over }
     }
 
     fun store(saved: SavedJourney) = writeProperties(
@@ -47,6 +47,7 @@ class JourneyStore(private val file: Path) {
                 put("passes", it.passes.toString())
                 put("sprung", it.sprung.toString())
                 put("act", it.act.name)
+                put("drawn", it.drawn.toString())
             }
         },
     )

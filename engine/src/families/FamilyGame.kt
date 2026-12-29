@@ -21,6 +21,10 @@ class FamilyGame(
     val hand: Int = HAND,
     /** Le carnet : cartes cachées de nos colonnes que la Dame a lues avant la donne, et qu'elle peut prendre. */
     val spied: Int = 0,
+    /** Otages que le Valet a pris avant la donne. */
+    val captives: Int = 0,
+    /** Le Valet choisit ses cartes parmi les plus âgées de celles qu'on ne voit pas. */
+    val picky: Boolean = false,
 ) {
 
     fun deal(): TableState {
@@ -34,7 +38,9 @@ class FamilyGame(
         val families = held.map { it.family }.toSet()
         val read = if (rival == Rival.Lady) columns.flatten().filter { !it.faceUp }.map { it.who }.sortedBy { it.id }.shuffledWith(seed + 7)
             .sortedBy { it.family !in families }.take(spied).toSet() else emptySet()
-        return TableState(columns, stock = rest.drop(held.size), patience = patience, passes = passes, hand = held, spied = read)
+        // Le Valet prend ses otages dans la pioche, les plus âgés d'abord.
+        val taken = if (rival == Rival.Valet) rest.sortedByDescending { it.age }.take(captives) else emptyList()
+        return TableState(columns, stock = rest.drop(held.size) - taken.toSet(), hostages = taken, patience = patience, passes = passes, hand = held, spied = read)
     }
 
     // --- Ce qui est permis ---
@@ -206,7 +212,9 @@ class FamilyGame(
         /** Le Valet pioche trois cartes cachées et ment sur l'une d'elles, parfois en citant une carte bien visible. */
         private fun challenge(): Battle {
             val luck = seed * 1_000_003 + state.turns
-            val cards = state.hidden.sortedBy { it.id }.shuffledWith(luck).take(LANES)
+            val hidden = state.hidden.sortedBy { it.id }.shuffledWith(luck)
+            // Une de plus que nécessaire, pour qu'on ne devine pas ses trois cartes à coup sûr.
+            val cards = (if (picky) hidden.sortedByDescending { it.age }.take(LANES + 1).shuffledWith(luck + 3) else hidden).take(LANES)
             val lane = (0 until LANES).toList().shuffledWith(luck + 1).first()
             val invented = Member.all.filter { it !in cards && it.age != cards[lane].age }.shuffledWith(luck + 2).first()
             return Battle(cards, cards.mapIndexed { i, card -> if (i == lane) invented else card })

@@ -18,9 +18,9 @@ import solitaire.app.journey.Spot3
 import solitaire.app.families.LocalLively
 import solitaire.app.ui.App
 import solitaire.app.journey.JourneyWords
-import solitaire.engine.families.Surprise
 import solitaire.engine.families.Rival
 import solitaire.engine.families.Act
+import solitaire.engine.families.Caprice
 import solitaire.engine.families.Advisor
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.FamilySession
@@ -105,10 +105,24 @@ class JourneyPlayTest {
 
         /** Termine la table en cours, en jouant bien ou en accusant toujours à tort. */
         fun finishTable(win: Boolean) {
+            playTable(win)
+            assertEquals(win, play.table.state.won)
+        }
+
+        /** Joue de son mieux, sans garantie : contre la Dame, certaines donnes se perdent. */
+        fun finishTable() = playTable(win = true)
+
+        private fun playTable(win: Boolean) {
             val table = play.table
             var guard = 0
             if (table.rulesOpen) table.closeRules()
             while (!table.state.over && guard++ < 400) {
+                // À la Dame, on demande ce qu'elle a vraiment en main, ou ce qu'elle n'a pas.
+                if (table.state.asking) {
+                    val asks = table.game.questions(table.state)
+                    table.ask(asks.firstOrNull { (it in table.state.hand) == win } ?: asks.first())
+                    continue
+                }
                 val battle = table.state.battle
                 if (battle == null) {
                     if (win) table.autoplay() else table.draw()
@@ -120,7 +134,7 @@ class JourneyPlayTest {
                 repeat(4) { table.unveilNext() }
                 table.closeVerdict()
             }
-            assertEquals(win, table.state.won)
+            assertTrue(table.state.over)
             wait(0.1f)
         }
 
@@ -135,7 +149,7 @@ class JourneyPlayTest {
         }
     }
 
-    private fun saved(vararg path: Place, seed: Long = 7, change: Journey.() -> Journey = { this }) = SavedJourney(Journey(seed, path = path.toList(), sprung = true).change())
+    private fun saved(vararg path: Place, seed: Long = 7, change: Journey.() -> Journey = { this }) = SavedJourney(Journey(seed, path = path.toList(), sprung = true, drawn = false).change())
 
     /** SOLITAIRE_SHOTS=dossier : l'entrée du Valet, une image sur trois, pour en faire une animation. */
     @Test
@@ -160,6 +174,8 @@ class JourneyPlayTest {
             // Rien à reprendre : la carte lance l'aventure tout de suite.
             on.choose("L'aventure")
             assertEquals(Screen.Journey, on.app.screen)
+            // La carte est tirée au hasard : on en prend une qui commence par une table, à gauche.
+            on.play.start((1L..99L).first { Journey(it).stop(Place.FrontLeft) == Stop.Table })
             on.wait(.4f); on.shot("j01-rideau")
             // Avant le lever, le Valet passe la tête par le rideau, regarde autour de lui, puis parle.
             var speaking = 0
@@ -250,7 +266,7 @@ class JourneyPlayTest {
 
     @Test
     fun `the trapdoor drops the villager to a table, then the stop still happens`() {
-        val start = SavedJourney(Journey(8, path = listOf(Place.FrontLeft)))
+        val start = SavedJourney(Journey(8, path = listOf(Place.FrontLeft), drawn = false))
         Screenplay(start).use { on ->
             on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.click(Place.MiddleLeft)
@@ -335,7 +351,7 @@ class JourneyPlayTest {
             assertEquals(Act.Salons, store.load().journey?.act)
             val show = on.play.show
             assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 0f), listOf(show.change, show.close, show.veil, show.sign, show.peek, show.fade))
-            assertNotNull(on.play.says, "la Dame annonce quand même sa surprise")
+            assertNotNull(on.play.says, "la Dame annonce quand même son caprice")
             assertEquals(Place.first.toSet(), on.play.reachable.toSet())
             on.shot("d12-passee")
         }
@@ -374,6 +390,54 @@ class JourneyPlayTest {
     }
 
     @Test
+    fun `a drawn map can be played from the curtain to the duel`() {
+        for (seed in 1L..6L) for (act in Act.entries) Screenplay(SavedJourney(Journey(seed, act = act, sprung = true))).use { on ->
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.wait(.1f); on.shot("m-$act-$seed")
+            // On voit deux rangs devant soi, et l'on peut se renseigner sur ce qu'on n'atteint pas encore.
+            on.hover(Place.Middle); on.wait(.1f)
+            assertEquals(null to Place.Middle, on.play.show.focus to on.play.show.glimpse)
+            if (seed == 1L) { on.shot("m-$act-apercu"); on.hover(Place.Throne); on.wait(.1f); on.shot("m-$act-caprice") }
+            while (on.play.journey.choices.isNotEmpty() && on.play.journey.row < 3) {
+                val place = on.play.journey.choices[(seed % 2).toInt().coerceAtMost(on.play.journey.choices.lastIndex)]
+                val name = JourneyWords.name(on.play.journey.stop(place))
+                if (!on.play.journey.masked(place)) assertEquals(name, on.play.label(place))
+                on.click(place); on.perform()
+                if (on.play.journey.row == 1) on.shot("m-$act-$seed-rang1")
+                if (on.play.seated) {
+                    // La Dame gagne parfois, même en trichant : on lui laisse alors sa bougie et l'on rejoue.
+                    on.finishTable()
+                    on.play.table.confirm(); on.perform()
+                    if (!on.play.journey.settled) break
+                }
+                else { on.play.pick(on.play.board!!.options.indices.last { on.play.board!!.options[it].enabled }); on.play.board?.let { on.play.confirm() }; on.perform() }
+                assertTrue(on.play.journey.settled, "$seed $act $name")
+                assertEquals(on.play.journey, store.load().journey)
+            }
+        }
+    }
+
+    @Test
+    fun `the valet announces his whim, and his hostage is in the cage`() {
+        val seed = (1L..40L).first { Journey(it).caprice == Caprice.Hostage }
+        Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight, Place.Throne, seed = seed) { copy(settled = false) }).use { on ->
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.play.confirm(); on.perform()
+            on.wait(.3f); on.shot("c01-regles")
+            on.play.table.closeRules(); on.wait(2.5f); on.shot("c02-otage")
+            assertEquals(1, on.play.table.state.hostages.size)
+            on.play.table.draw(); on.play.table.back(); on.perform()
+            on.play.confirm(); on.perform()
+            assertEquals(1 to 1, on.play.table.state.hostages.size to on.play.table.state.moves, "une table reprise garde son caprice")
+        }
+        Screenplay(SavedJourney()).use { on ->
+            on.choose("L'aventure"); on.perform()
+            assertEquals(JourneyWords.warning(on.play.journey.caprice), on.play.says)
+            on.wait(4f); on.shot("c03-annonce")
+        }
+    }
+
+    @Test
     fun `the Lady's duel ends the adventure`() {
         Screenplay(saved(Place.FrontRight, Place.MiddleRight, Place.BackRight) { copy(act = Act.Salons) }).use { on ->
             on.choose("L'aventure"); on.choose("Reprendre l'aventure")
@@ -404,7 +468,7 @@ class JourneyPlayTest {
     fun `at the masked ball, the next stops wear a domino`() {
         // La graine 7 tire le bal masqué, au deuxième rang.
         Screenplay(saved(Place.FrontLeft, seed = 7) { copy(act = Act.Salons) }).use { on ->
-            assertEquals(Surprise.Masks, on.play.journey.surprise)
+            assertEquals(2, on.play.journey.maskedRow)
             on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.perform()
             on.hover(Place.Middle); on.wait(.3f)
@@ -421,7 +485,7 @@ class JourneyPlayTest {
     fun `her notebook marks two of our hidden cards`() {
         // La graine 8 tire le carnet : à la première table des salons, elle a lu deux de nos cartes.
         Screenplay(saved(seed = 8) { copy(act = Act.Salons) }).use { on ->
-            assertEquals(Surprise.Notebook, on.play.journey.surprise)
+            assertEquals(Caprice.Notebook, on.play.journey.caprice)
             on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.click(Place.FrontLeft)
             on.perform()

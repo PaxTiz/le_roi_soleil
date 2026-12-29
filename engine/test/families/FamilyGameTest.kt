@@ -326,6 +326,17 @@ class SimulationTest {
         }
     }
 
+    /** Les duels, avec chacun des caprices. */
+    @Test
+    fun duels() {
+        val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
+        for (act in Act.entries) for (caprice in Caprice.entries.filter { it.rival == act.rival }) for (skills in listOf(FamilyGame.FIRST_SKILLS, FamilyGame.ALL_SKILLS)) {
+            val rules = generateSequence(0L) { it + 1 }.map { Journey(it, skills, listOf(Place.Throne), settled = false, sprung = true, act = act) }.first { it.caprice == caprice }.table
+            val rates = listOf(true, false).map { careful -> (1L..games).count { playOut(rules.game(it), careful).state.won } * 100 / games }
+            println("DUEL $caprice, ${skills.size} compétences : ${rates[0]} % en jouant bien, ${rates[1]} % au hasard")
+        }
+    }
+
     /** Les tables des salons : ordinaires, le duel (elle joue toutes les deux cartes), et le carnet. */
     @Test
     fun salons() {

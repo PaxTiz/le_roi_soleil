@@ -20,24 +20,41 @@ data class TableRules(
     val rival: Rival = Rival.Valet,
     /** Cartes cachées que la Dame a lues dans notre jeu avant la donne : le carnet. */
     val spied: Int = 0,
+    /** Cartes que la Dame prend en main, dont une de moins si elle a son carnet. */
+    val hand: Int = FamilyGame.HAND,
+    /** Otages que le Valet a déjà en s'asseyant. */
+    val captives: Int = 0,
+    /** Le Valet se bat avec les plus âgées des cartes cachées. */
+    val picky: Boolean = false,
 ) {
-    fun game(seed: Long) = FamilyGame(seed, skills, if (rival == Rival.Lady) FamilyGame.LADY_COLUMNS else FamilyGame.COLUMNS, patience, passes, rival, spied = spied)
+    fun game(seed: Long) = FamilyGame(
+        seed, skills, if (rival == Rival.Lady) FamilyGame.LADY_COLUMNS else FamilyGame.COLUMNS, patience, passes, rival, hand, spied, captives, picky,
+    )
 }
 
 /** Les actes de l'aventure, chacun avec son lieu et son adversaire. */
 enum class Act(val rival: Rival) { Gardens(Rival.Valet), Salons(Rival.Lady) }
 
-/**
- * La surprise de la Dame, tirée au hasard pour chaque aventure. Le bal masqué cache les étapes d'un rang ; le carnet :
- * à la première table de ses salons, elle sait déjà où sont deux de nos cartes cachées.
- */
-enum class Surprise { Masks, Notebook }
+/** Le caprice du boss : une règle de plus à son duel, tirée au hasard et annoncée dès le début de l'acte. */
+enum class Caprice(val rival: Rival) {
+    /** Le Valet se bat avec les plus âgées des cartes qu'on ne voit pas. */
+    OldGuard(Rival.Valet),
+
+    /** Le Valet a déjà un otage : une seule bataille perdue suffit. */
+    Hostage(Rival.Valet),
+
+    /** La Dame a une carte de plus en main. */
+    FullHand(Rival.Lady),
+
+    /** La Dame a lu deux de nos cartes cachées. Elle s'en sert déjà à la première table de ses salons. */
+    Notebook(Rival.Lady),
+}
 
 /** Ce qu'on fait à une étape. */
 enum class Stop { Table, Encounter, Supper, Painter, Merchant, Duel }
 
-/** Les estrades du premier acte, de l'avant-scène au trône. */
-enum class Place(val row: Int, val stop: Stop) {
+/** Les estrades, de l'avant-scène au trône. [usual] : ce qu'elles portaient quand la carte ne changeait jamais. */
+enum class Place(val row: Int, val usual: Stop) {
     FrontLeft(1, Stop.Table), FrontRight(1, Stop.Encounter),
     MiddleLeft(2, Stop.Painter), Middle(2, Stop.Table), MiddleRight(2, Stop.Supper),
     BackLeft(3, Stop.Merchant), BackRight(3, Stop.Encounter),
@@ -57,6 +74,41 @@ enum class Place(val row: Int, val stop: Stop) {
 
     companion object {
         val first = listOf(FrontLeft, FrontRight)
+
+        /** Tous les chemins de l'avant-scène au duel. */
+        val roads: List<List<Place>> = first.flatMap(::roadsFrom)
+        private fun roadsFrom(place: Place): List<List<Place>> = if (place.next.isEmpty()) listOf(listOf(place)) else place.next.flatMap(::roadsFrom).map { listOf(place) + it }
+    }
+}
+
+/** Ce que porte chaque estrade. Toutes les cartes de [all] tiennent leurs promesses, et chaque acte en tire une. */
+object Maps {
+    val usual: Map<Place, Stop> = Place.entries.associateWith { it.usual }
+
+    val all: List<Map<Place, Stop>> by lazy {
+        val places = Place.entries - Throne
+        fun fill(from: Int, map: Map<Place, Stop>): List<Map<Place, Stop>> = if (from == places.size) listOf(map + (Throne to Stop.Duel)).filter(::fair) else
+            (Stop.entries - Stop.Duel).filter { fits(it, places[from], map) }.flatMap { fill(from + 1, map + (places[from] to it)) }
+        fill(0, emptyMap())
+    }
+
+    /** Au premier rang, on n'a encore rien à dépenser, ni bougie à rallumer. Et une seule table à souper, un seul peintre. */
+    private fun fits(stop: Stop, place: Place, map: Map<Place, Stop>) = when (stop) {
+        Stop.Supper -> place.row > 1 && stop !in map.values
+        Stop.Merchant -> place.row > 1
+        Stop.Painter -> stop !in map.values
+        else -> true
+    }
+
+    private fun fair(map: Map<Place, Stop>): Boolean {
+        val roads = Place.roads.map { road -> road.map(map::getValue) }
+        fun from(first: Place) = Place.roads.filter { it.first() == first }.map { road -> road.map(map::getValue) }
+        return map.values.toSet().size == Stop.entries.size &&
+            // Un embranchement propose toujours deux choses différentes.
+            (listOf(Place.first) + Place.entries.map { it.next }).all { ways -> ways.map(map::getValue).toSet().size == ways.size } &&
+            // Où que l'on commence, un chemin mène au marchand. Et un seul, au plus, évite toute table avant le duel.
+            Place.first.all { first -> from(first).any { Stop.Merchant in it } } && roads.count { Stop.Table !in it } <= 1 &&
+            roads.all { road -> road.count { it == Stop.Merchant } <= 1 && road.count { it == Stop.Encounter } <= 2 && road.count { it == Stop.Table } <= 2 }
     }
 }
 
@@ -99,8 +151,15 @@ data class Journey(
     /** La trappe s'est déjà ouverte : elle ne sert qu'une fois par aventure. */
     val sprung: Boolean = false,
     val act: Act = Act.Gardens,
+    /** La carte est tirée au hasard. Seule une aventure commencée avant garde l'ancienne jusqu'à la fin de l'acte. */
+    val drawn: Boolean = true,
 ) {
+    /** Ce que porte chaque estrade, pour tout l'acte. */
+    val map: Map<Place, Stop> = if (drawn) Maps.all.let { it[Random(seed * 31 + act.ordinal * 1009 + 17).nextInt(it.size)] } else Maps.usual
+    fun stop(place: Place): Stop = map.getValue(place)
+
     val at: Place? get() = path.lastOrNull()
+    private val here: Stop? get() = at?.let(::stop)
     val row: Int get() = at?.row ?: 0
     val rival: Rival get() = act.rival
 
@@ -113,29 +172,28 @@ data class Journey(
     val over: Boolean get() = won || lost
 
     /** Le Valet triche : une trappe s'ouvre sous les pieds du joueur et le fait tomber à une table avant l'étape prévue. */
-    val trapped: Boolean get() = act == Act.Gardens && !settled && !over && !sprung && at?.stop != Stop.Table && row == 2 + (seed and 1).toInt()
+    val trapped: Boolean get() = act == Act.Gardens && !settled && !over && !sprung && here != Stop.Table && row == 2 + (seed and 1).toInt()
 
     /** L'étape à jouer maintenant, s'il y en a une. */
-    val pending: Stop? get() = if (trapped) Stop.Table else at?.stop?.takeIf { !settled && !over }
+    val pending: Stop? get() = if (trapped) Stop.Table else here?.takeIf { !settled && !over }
     val choices: List<Place> get() = if (!settled || over || intermission) emptyList() else at?.next ?: Place.first
 
     /** Passe à l'acte suivant : le joueur repart de l'avant-scène, avec tout ce qu'il porte. */
     fun nextAct(): Journey {
         require(intermission)
-        return copy(act = Act.entries[act.ordinal + 1], path = emptyList(), settled = true)
+        return copy(act = Act.entries[act.ordinal + 1], path = emptyList(), settled = true, drawn = true)
     }
 
-    // --- La surprise de la Dame ---
+    // --- Le caprice du boss et le bal de la Dame ---
 
-    val surprise: Surprise get() = Surprise.entries[(seed ushr 3 and 1).toInt()]
+    val caprice: Caprice get() = Caprice.entries.filter { it.rival == rival }[(seed ushr (2 + act.ordinal) and 1).toInt()]
 
-    /** Au bal masqué, les étapes d'un rang des salons portent un loup : on ne sait ce qu'elles sont qu'en y arrivant. */
-    val maskedRow: Int? get() = if (act == Act.Salons && surprise == Surprise.Masks) 2 + (seed ushr 5 and 1).toInt() else null
+    /** Un soir sur deux, bal masqué : les étapes d'un rang des salons portent un loup, et on ne les découvre qu'en y arrivant. */
+    val maskedRow: Int? get() = if (act == Act.Salons && (seed ushr 7 and 1) == 0L) 2 + (seed ushr 5 and 1).toInt() else null
     fun masked(place: Place) = place.row == maskedRow && place !in path
 
-    /** Le carnet : la première table jouée dans les salons, duel compris s'il n'y en a pas eu d'autre. */
-    val spied: Boolean get() = act == Act.Salons && surprise == Surprise.Notebook &&
-        (pending == Stop.Table || pending == Stop.Duel) && path.dropLast(1).none { it.stop == Stop.Table }
+    /** Le carnet sert à la première table des salons, pour qu'on apprenne à s'en méfier, puis au duel. */
+    val spied: Boolean get() = caprice == Caprice.Notebook && (pending == Stop.Duel || pending == Stop.Table && path.dropLast(1).none { stop(it) == Stop.Table })
 
     fun go(to: Place): Journey {
         require(to in choices) { "Aucune passerelle vers $to" }
@@ -144,19 +202,27 @@ data class Journey(
 
     // --- Tables ---
 
-    val table: TableRules get() = TableRules(
-        skills, if (at?.stop == Stop.Duel) DUEL_PATIENCE else FamilyGame.PATIENCE, passes, rival, if (spied) SPIED else 0,
-    )
+    val table: TableRules get() = TableRules(skills, passes = passes, rival = rival, spied = if (spied) SPIED else 0).let {
+        if (here != Stop.Duel) it else it.copy(
+            patience = DUEL_PATIENCE,
+            hand = if (rival == Rival.Lady) DUEL_HAND else it.hand,
+            captives = if (caprice == Caprice.Hostage) 1 else 0,
+            picky = caprice == Caprice.OldGuard,
+        )
+    }
 
     /** La donne de la table à jouer : la même si l'on recharge la partie, une autre si l'on rejoue après une défaite. */
     val tableSeed: Long get() = Random(seed * 31 + act.ordinal * 1009 + path.size * 8 + candles * 2 + if (sprung) 1 else 0).nextLong()
 
-    /** Une table perdue éteint une bougie, mais l'étape reste à jouer. Les passe-droits apportés sont dépensés. */
+    /**
+     * Une table perdue éteint une bougie, mais l'étape reste à jouer. Un duel gagné en rallume une. Les passe-droits
+     * apportés sont dépensés.
+     */
     fun endTable(won: Boolean): Journey {
         require(pending == Stop.Table || pending == Stop.Duel)
         // Tombé par la trappe, le joueur remonte et retrouve l'étape prévue, qu'il ait gagné ou perdu.
         val after = if (trapped) copy(sprung = true) else copy(settled = won)
-        return if (won) after.copy(coins = coins + REWARD, passes = 0) else after.copy(candles = candles - 1, passes = 0)
+        return if (won) after.receive(Gift(coins = REWARD, candles = if (pending == Stop.Duel) 1 else 0)).copy(passes = 0) else after.copy(candles = candles - 1, passes = 0)
     }
 
     // --- Les autres étapes ---
@@ -194,7 +260,7 @@ data class Journey(
     }
 
     /** L'histoire racontée ici : chaque acte a les siennes, et ne raconte jamais deux fois la même. */
-    val tale: Tale get() = Tale.entries.filter { it.act == act }.shuffledWith(seed).let { it[path.dropLast(1).count { place -> place.stop == Stop.Encounter } % it.size] }
+    val tale: Tale get() = Tale.entries.filter { it.act == act }.shuffledWith(seed).let { it[path.dropLast(1).count { place -> stop(place) == Stop.Encounter } % it.size] }
 
     /** Impossible de payer ce qu'on n'a pas, de rallumer une bougie allumée, ou de jouer sa dernière bougie. */
     fun canAnswer(answer: Answer) = pending == Stop.Encounter && coins + answer.good.coins >= 0 &&
@@ -213,6 +279,9 @@ data class Journey(
 
         /** Pendant le duel, l'adversaire joue plus souvent. */
         const val DUEL_PATIENCE = 2
+
+        /** À son duel, la Dame prend six cartes, ou cinq et son carnet. */
+        const val DUEL_HAND = 6
 
         /** Les cartes que le carnet de la Dame lui a apprises. */
         const val SPIED = 2

@@ -7,8 +7,10 @@ décor Louis XIV. Kotlin, Compose (sans Material) et [Kotlin Toolchain](https://
 
 L'application contient deux jeux :
 
-- **Contre le Valet** : le prototype du jeu, 24 cartes et des batailles à mener contre un Valet menteur. Il se joue en
-  aventure (carte « L'aventure », les jardins) ou à une table seule (« Une table »).
+- **Le jeu des familles**, encore un prototype : 24 cartes, le Valet et ses batailles, la Dame et ses 7 familles. Il se
+  joue en aventure (carte « L'aventure ») ou à une table seule, contre l'un ou l'autre (« Une table »). L'aventure a deux
+  actes, les jardins du Valet puis les salons de la Dame. À chaque partie, la carte et le caprice des boss sont tirés au
+  hasard.
 - **Le classique**, un Klondike en pixel art : le point de départ du projet, gardé en souvenir.
 
 Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md), ce qu'il reste à faire dans
@@ -42,12 +44,13 @@ L'aventure :
 | Geste | Effet |
 |---|---|
 | Clic sur une estrade éclairée | Y aller |
+| Survoler une étape lointaine, ou le trône | Savoir ce qui t'y attend |
 | `Flèches`, puis `Entrée` ou `Espace` | Choisir une estrade ou une réponse, puis valider |
 | Clic pendant une animation | L'accélérer |
 | Bouton « Passer » | Sauter une cinématique : le lever de rideau, l'entracte |
 | `A`, deux fois | Abandonner la table commencée, contre une bougie |
 
-À table, contre le Valet :
+À table, contre le Valet ou la Dame :
 
 | Geste | Effet |
 |---|---|
@@ -55,6 +58,7 @@ L'aventure :
 | Clic sur l'éclair d'une carte | Utiliser sa compétence |
 | `P` ou clic sur le passe-droit | L'activer, puis glisser une carte où l'on veut |
 | `Entrée` ou `Espace` | Piocher, se battre ou continuer |
+| Clic sur une carte de la grille | Contre la Dame : lui demander cette carte |
 | `R` | Règles |
 
 Solitaire classique : `F` pour finir quand le bouton apparaît, `N` pour une nouvelle partie.
@@ -76,14 +80,14 @@ La collection (carte « La collection » du menu) :
 `engine/` contient les règles, en Kotlin pur, sans affichage : états immuables, et chaque coup renvoie le nouvel état
 avec la liste de ce qui s'est passé. `desktopApp/` contient l'interface. Les deux jeux y sont indépendants.
 
-Contre le Valet :
+Le jeu des familles :
 
-- `engine/src/families/` : règles, bataille, indices et sauvegarde rejouable.
-- `desktopApp/src/families/` : la table et la bataille. Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
-- `engine/src/families/Journey.kt` : les règles de l'aventure.
-- `desktopApp/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `FrontStage.kt`), et l'enchaînement des
+- `engine/src/families/` : règles, bataille, 7 familles, indices et sauvegarde rejouable.
+- `desktopApp/src/families/` : la table, la bataille (`BattleScene.kt`) et les 7 familles (`LadyScene.kt`). Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
+- `engine/src/families/Journey.kt` : les règles de l'aventure, les cartes tirées au hasard et les caprices des boss.
+- `desktopApp/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `Salons.kt`, `SceneChange.kt`, `FrontStage.kt`), et l'enchaînement des
   transitions (`JourneyController.kt`). Tous les textes sont dans `JourneyWords.kt`.
-- `art/` : scripts qui dessinent les cartes et le Valet. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).
+- `art/` : scripts qui dessinent les cartes, le Valet et la Dame. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).
 
 Solitaire classique :
 
@@ -96,8 +100,8 @@ La collection : `desktopApp/src/collection/`. Ses cartes sont rendues trois fois
 
 En commun : `desktopApp/src/ui/` (le menu en cartes, `MenuScreen.kt`, et l'interface du classique) et `desktopApp/src/GameController.kt`, qui relie le tout.
 
-`SOLITAIRE_SIMULATION=300 ./kotlin test -m engine` simule 300 tables contre le Valet par réglage, pour juger la
-difficulté.
+`SOLITAIRE_SIMULATION=300 ./kotlin test -m engine` simule 300 tables par réglage, contre le Valet et la Dame,
+duels et caprices compris, pour juger la difficulté.
 
 ## Ajouter une mécanique au solitaire classique
 
@@ -119,8 +123,7 @@ Elles s'empilent, et l'interface, les indices et le score suivent. `MechanicsTes
 
 Le solitaire classique (`save.properties`), la table seule (`valet.properties`) et la table de l'aventure
 (`aventure-table.properties`) rejouent les coups depuis la donne. `aventure.properties` garde le chemin parcouru et les
-compétences acquises. Si les règles
-changent au point de rendre un ancien coup illégal, la partie en cours est abandonnée.
+compétences acquises ; la carte et les caprices se retrouvent depuis la graine. Si les règles changent au point de rendre un ancien coup illégal, la partie en cours est abandonnée.
 
 ## Lisibilité
 

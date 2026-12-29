@@ -3,6 +3,7 @@ package solitaire.app.journey
 import solitaire.app.families.Words
 import solitaire.engine.families.Act
 import solitaire.engine.families.Answer
+import solitaire.engine.families.Caprice
 import solitaire.engine.families.Gift
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Stop
@@ -87,13 +88,13 @@ internal object JourneyWords {
     }
 
     /** Ce qu'on y gagne, en une phrase. */
-    fun about(stop: Stop, act: Act) = when (stop) {
+    fun about(stop: Stop, act: Act, caprice: Caprice) = when (stop) {
         Stop.Table -> "La partie : bats ${host(act).name} et gagne ${Journey.REWARD} pièces. Perdre éteint une bougie."
         Stop.Encounter -> "La rencontre : quelqu'un t'attend. Tu choisiras quoi en faire."
         Stop.Supper -> "Le souper : rallume une bougie."
         Stop.Painter -> "Le peintre : réveille une compétence, pour toujours."
         Stop.Merchant -> "Le marchand : dépense tes pièces."
-        Stop.Duel -> "Le duel : bats ${host(act).name}, qui jouera toutes les deux cartes, et l'acte est gagné."
+        Stop.Duel -> "Le duel : ${caprice(caprice)} Gagner rallume une bougie."
     }
 
     /** Au bal masqué, on ne sait pas ce qu'une étape cache avant d'y être. */
@@ -108,9 +109,24 @@ internal object JourneyWords {
 
     const val TRAP = "Ah oui. Il y a une trappe."
 
-    /** Au lever du rideau des salons, la Dame annonce sa surprise, sans tout dire. */
+    /** Un soir sur deux, dans les salons. */
     const val MASKS_WARNING = "Ce soir, c'est bal masqué. Certaines étapes portent un loup. Moi, je n'en ai pas besoin."
-    const val NOTEBOOK_WARNING = "J'ai jeté un œil à votre jeu, pendant l'entracte. Juste un œil."
+
+    /** Au début de l'acte, le boss annonce la règle de plus de son duel. */
+    fun warning(caprice: Caprice) = when (caprice) {
+        Caprice.OldGuard -> "Pour notre duel, je garde mes plus vieilles cartes. Elles mordent encore."
+        Caprice.Hostage -> "Pour notre duel, j'ai déjà un otage. Il est venu de lui-même, dans un sac."
+        Caprice.FullHand -> "Pour notre duel, je prendrai six cartes. Cinq, c'est pour les gens modestes."
+        Caprice.Notebook -> "J'ai jeté un œil à votre jeu. Un seul œil. Je le garde aussi pour notre duel."
+    }
+
+    /** Le même caprice, en clair. */
+    private fun caprice(caprice: Caprice) = when (caprice) {
+        Caprice.OldGuard -> "le Valet se battra avec ses cartes les plus âgées."
+        Caprice.Hostage -> "le Valet a déjà un otage, il ne lui en faut plus qu'un."
+        Caprice.FullHand -> "la Dame aura six cartes en main au lieu de cinq."
+        Caprice.Notebook -> "la Dame a lu deux de tes cartes cachées, et viendra les prendre."
+    }
 
     fun gift(gift: Gift): String = listOfNotNull(
         "${signed(gift.coins)} ${if (gift.coins in -1..1) "pièce" else "pièces"}".takeIf { gift.coins != 0 },
