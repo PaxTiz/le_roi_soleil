@@ -22,7 +22,7 @@ class FamilySession(val game: FamilyGame) {
 
     private fun informs(happening: Happening) = when (happening) {
         is Happening.Revealed, is Happening.Raised, is Happening.Guessed, is Happening.BattleStarted, Happening.ValetSkipped,
-        Happening.RoundStarted, is Happening.LadyAsked, Happening.LadySilenced -> true
+        Happening.RoundStarted, is Happening.LadyAsked, is Happening.LadyReached, Happening.LadySilenced -> true
         else -> false
     }
 

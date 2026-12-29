@@ -1,6 +1,7 @@
 package solitaire.app.journey
 
 import solitaire.app.families.Words
+import solitaire.engine.families.Act
 import solitaire.engine.families.Answer
 import solitaire.engine.families.Gift
 import solitaire.engine.families.Journey
@@ -10,10 +11,66 @@ import solitaire.engine.families.Ware
 
 /** Tous les textes de l'aventure. Le ton : la situation est dramatique, le personnage est ravi. */
 internal object JourneyWords {
-    const val ACT = "Acte I"
-    const val ACT_NAME = "Les jardins"
+    fun act(act: Act) = when (act) {
+        Act.Gardens -> "Acte I"
+        Act.Salons -> "Acte II"
+    }
+    fun place(act: Act) = when (act) {
+        Act.Gardens -> "Les jardins"
+        Act.Salons -> "Les salons"
+    }
     const val DUEL = "Le duel"
-    const val DUEL_NAME = "Le Valet défend son fauteuil"
+
+    /** Ce que dit le maître des lieux : le Valet dans ses jardins, la Dame dans ses salons. Elle vouvoie. */
+    class Host(
+        val name: String,
+        val peek: List<String>,
+        val welcome: List<String>,
+        val taken: List<String>,
+        val beaten: List<String>,
+        val conceded: String,
+        val duelCall: String,
+        val duelName: String,
+    )
+
+    fun host(act: Act) = when (act) {
+        Act.Gardens -> VALET
+        Act.Salons -> LADY
+    }
+
+    private val VALET = Host(
+        "le Valet",
+        peek = listOf(
+            "Déjà là ? Je n'ai pas fini de marquer les cartes.",
+            "Une minute ! Je range les as… quelque part.",
+            "C'est toi, le joueur ? On m'avait promis quelqu'un de plus riche.",
+        ),
+        welcome = listOf("Bienvenue ! Regarde bien où tu mets les pieds.", "Un invité ! Et il a l'air solvable."),
+        taken = listOf("Une bougie de moins. On économise la cire !", "Oh, il fait sombre d'un coup. Quel dommage."),
+        beaten = listOf("Un drapeau ? Dans MON gazon ?", "Vise un peu à côté, c'est du gazon anglais."),
+        conceded = "Je t'ai laissé gagner. Presque exprès.",
+        duelCall = "Tu veux mon fauteuil ? Viens t'asseoir en face.",
+        duelName = "Le Valet défend son fauteuil",
+    )
+
+    private val LADY = Host(
+        "la Dame",
+        peek = listOf(
+            "Vous êtes en avance. J'adore les gens pressés : ils oublient de compter.",
+            "Un instant, je relis mon carnet. Tiens, vous y êtes déjà.",
+            "Vous avez battu le Valet ? Entre nous, ce n'était pas bien difficile.",
+        ),
+        welcome = listOf("Entrez donc. Essuyez vos pieds, c'est du Versailles.", "Bienvenue dans mes salons. Ne touchez à rien, surtout pas aux cartes."),
+        taken = listOf("Une bougie de moins. La pénombre me va si bien.", "Il fait sombre, tout à coup. C'est tellement plus intime."),
+        beaten = listOf("Un drapeau, sur mon parquet ? Quel manque de goût.", "Plantez, plantez. Je note tout."),
+        conceded = "Je vous ai laissé gagner. Cela s'appelle la politesse.",
+        duelCall = "Mon fauteuil vous fait envie ? Asseyez-vous, nous allons parler famille.",
+        duelName = "La Dame défend son fauteuil",
+    )
+
+    /** L'entracte : le Valet a perdu son fauteuil, et l'on change les décors. */
+    const val INTERMISSION = "Le Valet est vaincu"
+    const val INTERMISSION_NAME = "On change les décors…"
 
     fun name(stop: Stop) = when (stop) {
         Stop.Table -> "La partie"
@@ -25,32 +82,29 @@ internal object JourneyWords {
     }
 
     /** Ce qu'on y gagne, en une phrase. */
-    fun about(stop: Stop) = when (stop) {
-        Stop.Table -> "La partie : bats le Valet et gagne ${Journey.REWARD} pièces. Perdre éteint une bougie."
+    fun about(stop: Stop, act: Act) = when (stop) {
+        Stop.Table -> "La partie : bats ${host(act).name} et gagne ${Journey.REWARD} pièces. Perdre éteint une bougie."
         Stop.Encounter -> "La rencontre : quelqu'un t'attend. Tu choisiras quoi en faire."
         Stop.Supper -> "Le souper : rallume une bougie."
         Stop.Painter -> "Le peintre : réveille une compétence, pour toujours."
         Stop.Merchant -> "Le marchand : dépense tes pièces."
-        Stop.Duel -> "Le duel : bats le Valet, qui jouera toutes les deux cartes, et l'acte est gagné."
+        Stop.Duel -> "Le duel : bats ${host(act).name}, qui jouera toutes les deux cartes, et l'acte est gagné."
     }
+
+    /** Au bal masqué, on ne sait pas ce qu'une étape cache avant d'y être. */
+    const val MASKED = "Le bal masqué"
+    const val MASKED_ABOUT = "Le bal masqué : un loup cache cette étape. Tu sauras ce que c'est en y arrivant."
 
     const val START = "Choisis une passerelle : clique sur une estrade éclairée."
     const val NEXT = "Où vas-tu ensuite ?"
     const val PLAY = "Jouer"
     const val RESUME = "Reprendre"
 
-    /** Le Valet passe la tête par le rideau, avant le lever. */
-    val peek = listOf(
-        "Déjà là ? Je n'ai pas fini de marquer les cartes.",
-        "Une minute ! Je range les as… quelque part.",
-        "C'est toi, le joueur ? On m'avait promis quelqu'un de plus riche.",
-    )
-    val welcome = listOf("Bienvenue ! Regarde bien où tu mets les pieds.", "Un invité ! Et il a l'air solvable.")
-    val taken = listOf("Une bougie de moins. On économise la cire !", "Oh, il fait sombre d'un coup. Quel dommage.")
-    val beaten = listOf("Un drapeau ? Dans MON gazon ?", "Vise un peu à côté, c'est du gazon anglais.")
-    const val CONCEDED = "Je t'ai laissé gagner. Presque exprès."
     const val TRAP = "Ah oui. Il y a une trappe."
-    const val DUEL_CALL = "Tu veux mon fauteuil ? Viens t'asseoir en face."
+
+    /** Au lever du rideau des salons, la Dame annonce sa surprise, sans tout dire. */
+    const val MASKS_WARNING = "Ce soir, c'est bal masqué. Certaines portes portent un loup… comme moi."
+    const val NOTEBOOK_WARNING = "J'ai jeté un œil à votre jeu, pendant l'entracte. Juste un œil."
 
     fun gift(gift: Gift): String = listOfNotNull(
         "${signed(gift.coins)} ${if (gift.coins in -1..1) "pièce" else "pièces"}".takeIf { gift.coins != 0 },
@@ -81,18 +135,24 @@ internal object JourneyWords {
         Tale.Trapdoor -> "Le fantôme coincé"
         Tale.WoodenLeg -> "La jambe à vendre"
         Tale.Topiary -> "La tante taillée"
+        Tale.Teapot -> "Le thé renversé"
+        Tale.Minuet -> "Le menuet"
     }
 
     fun story(tale: Tale) = when (tale) {
         Tale.Trapdoor -> "Un fantôme est coincé dans la trappe depuis 1682. « Surtout, prends ton temps ! J'ai une vue imprenable sur les chevilles. »"
         Tale.WoodenLeg -> "Un pirate vend sa jambe de bois. « Elle brûle à merveille ! J'ai testé pendant que je la portais. »"
         Tale.Topiary -> "Un dinosaure jardinier a taillé sa tante à la place du buisson. « Elle n'a jamais été aussi symétrique ! »"
+        Tale.Teapot -> "Un robot majordome a renversé le thé sur la robe de la Dame. « Il me faut un coupable avant qu'elle se retourne. Tu as une tête de coupable, c'est un compliment ! »"
+        Tale.Minuet -> "Une grand-mère fantôme attend son cavalier pour le menuet depuis 1661. « Il est sûrement en route. Il était déjà très lent de son vivant. »"
     }
 
     fun answer(tale: Tale, index: Int) = when (tale) {
         Tale.Trapdoor -> listOf("Le sortir de là", "Fouiller ses poches")
         Tale.WoodenLeg -> listOf("Acheter la jambe", "Applaudir le pirate")
         Tale.Topiary -> listOf("Admirer la tante", "Essayer la coupe")
+        Tale.Teapot -> listOf("Accuser le chat", "Porter le chapeau")
+        Tale.Minuet -> listOf("Danser avec elle", "Lui trouver un cavalier")
     }[index]
 
     fun note(answer: Answer) = answer.bad?.let { "Une chance sur deux : ${gift(answer.good)}, ou ${gift(it)}" } ?: gift(answer.good)
@@ -101,10 +161,12 @@ internal object JourneyWords {
         Tale.Trapdoor -> listOf("Il te remercie en traversant le mur. Il a oublié un passe-droit, et son boulet.", "Il n'en avait plus l'usage. Ça le chatouille, il est aux anges.")
         Tale.WoodenLeg -> listOf("Une bougie se rallume, avec une petite odeur de rhum. Le pirate repart à cloche-pied, ravi.", "Il salue, tombe, salue encore. Le public jette des pièces.")
         Tale.Topiary -> listOf("La tante est flattée. Elle te glisse des pièces, avec ce qu'il lui reste de bras.", if (lucky) "Coupe magnifique ! Deux passe-droits étaient cachés dans tes cheveux." else "Il a un peu raté la mèche. Celle de ta bougie.")
+        Tale.Teapot -> listOf("Il n'y a pas de chat. Le robot te paie quand même, pour la discrétion.", if (lucky) "La Dame te pardonne d'un coup d'éventail, et d'un passe-droit. Le robot pleure de l'huile." else "La Dame te fait payer la robe. Et le thé. Le robot, il te l'offre.")
+        Tale.Minuet -> listOf(if (lucky) "Elle danse comme en 1661. Elle te rend une bougie : elle la tenait pour s'éclairer." else "Tu lui marches sur les pieds. Elle n'en a plus, mais elle te fait payer quand même.", "Tu lui présentes le Valet. Elle le trouve « très transparent ». Elle te glisse un pourboire.")
     }[index]
 
-    const val WON = "Le Valet est vaincu"
-    const val WON_TEXT = "Il a quitté son fauteuil par la fenêtre. Il a salué pendant toute la chute."
+    const val WON = "La Dame est vaincue"
+    const val WON_TEXT = "Elle a refermé son éventail d'un coup sec. Puis elle a demandé ton nom, pour son carnet."
     const val LOST = "Rideau !"
     const val LOST_TEXT = "Il est tombé sur toi. Le public a trouvé la fin très réussie, et toi aussi."
     fun kept(count: Int) = if (count == 0) "Les compétences que le peintre réveille restent acquises pour toujours." else if (count == 1) "Tu gardes la compétence déjà réveillée." else "Tu gardes les $count compétences déjà réveillées."

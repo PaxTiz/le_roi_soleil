@@ -50,6 +50,9 @@ import solitaire.app.families.valet
 import solitaire.app.families.Speech
 import solitaire.app.families.Typing
 import solitaire.app.families.rememberTyping
+import solitaire.app.families.LadyLayers
+import solitaire.app.families.lady
+import solitaire.app.families.rememberLadyMotion
 import solitaire.app.families.rememberValetMotion
 import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyScreen
@@ -63,6 +66,7 @@ import solitaire.app.families.at
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.seal
+import solitaire.engine.families.Act
 import solitaire.engine.families.Place
 
 /** L'aventure : les jardins, la table quand on y est assis, et le rideau devant les deux. */
@@ -74,18 +78,29 @@ fun JourneyScreen(controller: JourneyController) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
         val show = controller.show
-        // Le Valet remue la bouche tant que sa réplique s'écrit.
-        val typing = rememberTyping(controller.says ?: "", Voice.Valet)
+        // Le maître des lieux remue la bouche tant que sa réplique s'écrit.
+        val salons = show.act == Act.Salons
+        val typing = rememberTyping(controller.says ?: "", if (salons) Voice.Lady else Voice.Valet)
         val valet = rememberValetMotion(show.mood, talking = controller.says != null && !typing.done)
         LaunchedEffect(show.gesture) { show.gesture?.let { valet.play(it.second) } }
-        // Le Valet qui passe la tête par le rideau : le même que dans les jardins, visage en (0, 0).
-        val peeker: (Pen) -> Unit = remember(valet) {
+        // Dans ses salons, c'est la Dame qui reçoit.
+        val lady = rememberLadyMotion(show.mood, talking = salons && controller.says != null && !typing.done)
+        LaunchedEffect(show.gesture) { show.gesture?.let { if (salons) lady.play(it.second) } }
+        // Celui qui passe la tête par le rideau : le même que sur la scène, visage en (0, 0).
+        val peeker: (Pen) -> Unit = remember(valet, lady) {
             { pen ->
-                val face = ValetLayers.spot(0f, 0f)
                 pen.canvas.save()
-                pen.canvas.scale(1 / 2.24f, 1 / 2.24f)
-                pen.canvas.translate(-face.x, -face.y)
-                pen.canvas.valet(show.mood, valet)
+                if (show.act == Act.Salons) {
+                    val face = LadyLayers.spot(0f, 0f)
+                    pen.canvas.scale(1 / 2.12f, 1 / 2.12f)
+                    pen.canvas.translate(-face.x, -face.y)
+                    pen.canvas.lady(show.mood, lady)
+                } else {
+                    val face = ValetLayers.spot(0f, 0f)
+                    pen.canvas.scale(1 / 2.24f, 1 / 2.24f)
+                    pen.canvas.translate(-face.x, -face.y)
+                    pen.canvas.valet(show.mood, valet)
+                }
                 pen.canvas.restore()
             }
         }
@@ -115,7 +130,7 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointerEvent(PointerEventType.Enter) { it.changes.first().position.let { at -> controller.point(at, placeAt(at)) } }
                         .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position)?.let(controller::choose) },
                 ) {
-                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value) }
+                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value, lady) }
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
                 }
@@ -178,7 +193,7 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
 private fun Prompt(controller: JourneyController, margin: Offset) {
     if (!controller.waiting) return
     val show = controller.show
-    val line = show.focus?.let { JourneyWords.about(it.stop) } ?: if (show.path.isEmpty()) JourneyWords.START else JourneyWords.NEXT.takeIf { controller.journey.settled }
+    val line = show.focus?.let { if (controller.journey.masked(it)) JourneyWords.MASKED_ABOUT else JourneyWords.about(it.stop, controller.journey.act) } ?: if (show.path.isEmpty()) JourneyWords.START else JourneyWords.NEXT.takeIf { controller.journey.settled }
     if (line != null) Box(Modifier.at(margin.x + 220, margin.y + 751).width(800.dp), contentAlignment = Alignment.Center) {
         Say(line, 18, color = Ink.Paper, align = TextAlign.Center)
     }

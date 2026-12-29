@@ -58,6 +58,15 @@ class LadyMotion internal constructor() {
     internal var talkPhase by mutableStateOf(0f)
 }
 
+/** Les mimiques qu'une mise en scène demande, traduites dans les manières de la Dame. */
+suspend fun LadyMotion.play(gesture: Gesture) = when (gesture) {
+    Gesture.Blink -> blinkOnce()
+    Gesture.LookAround -> sideways()
+    Gesture.Shuffle -> foldCards()
+    Gesture.Nod -> tapFan()
+    Gesture.Sly -> archBrow()
+}
+
 /**
  * Fait vivre la Dame : au repos, elle cligne des yeux, jette un regard de côté, resserre son jeu contre elle, tapote
  * son éventail ; maligne, elle hausse les sourcils. Comme pour le Valet, ses mimiques ne disent rien de ce qu'elle

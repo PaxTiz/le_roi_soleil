@@ -85,6 +85,9 @@ class FamilyLayout(val state: TableState, val width: Float, val height: Float) {
         state.hand.forEachIndexed { index, who -> put(who, CardPlace(inHand(index, state.hand.size), order++, Side.Back, HOSTAGE_SCALE)) }
     }
 
+    /** Les cartes cachées que la Dame a lues : elles portent son œil, et elle viendra les chercher. */
+    val spied: Set<Member> = state.spiedHidden.toSet()
+
     /** Cartes posées sur une autre sans suivre la règle, par un passe-droit ou une compétence : elles portent un cachet. */
     val sealed: Set<Member> = state.columns.flatMap { column ->
         column.zipWithNext().filter { (below, above) -> below.faceUp && above.faceUp && !above.who.follows(below.who) }.map { it.second.who }

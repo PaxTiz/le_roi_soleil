@@ -13,10 +13,12 @@ import solitaire.app.families.FamilyStore
 import solitaire.app.families.Gesture
 import solitaire.app.families.Mood
 import solitaire.app.families.Words
+import solitaire.engine.families.Act
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
 import solitaire.engine.families.Stop
+import solitaire.engine.families.Surprise
 import solitaire.engine.families.Ware
 import kotlin.math.PI
 import kotlin.math.abs
@@ -73,12 +75,17 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         persist()
         enter()
         show.curtain = 1f
-        bill = Bill(JourneyWords.ACT, JourneyWords.ACT_NAME)
+        bill = Bill(JourneyWords.act(journey.act), JourneyWords.place(journey.act))
         cue = Cue.Overture
     }
 
     /** Revient là où l'on s'était arrêté. */
     fun enter() {
+        // Parti pendant l'entracte : les décors ont eu le temps de changer.
+        if (journey.intermission) {
+            journey = journey.nextAct()
+            persist()
+        }
         show.settle(journey)
         seated = false
         ended = false
@@ -106,7 +113,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     val reachable: List<Place> get() = if (!waiting) emptyList() else if (atTable) listOfNotNull(journey.at) else journey.choices
     private val atTable get() = journey.pending == Stop.Table || journey.pending == Stop.Duel
     val label: (Place) -> String = { place ->
-        if (place != journey.at) JourneyWords.name(place.stop)
+        if (place != journey.at) if (journey.masked(place)) JourneyWords.MASKED else JourneyWords.name(place.stop)
         else if (table.isStarted(journey.tableSeed)) JourneyWords.RESUME else JourneyWords.PLAY
     }
 
@@ -258,7 +265,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     /** Le résultat d'une table compte dès qu'il est acquis : quitter le jeu ne l'efface pas. */
     private fun tableOver(won: Boolean) {
         journey = journey.endTable(won)
-        if (journey.won) saved = saved.copy(acts = saved.acts + 1)
+        if (journey.won || journey.intermission) saved = saved.copy(acts = saved.acts + 1)
         persist()
     }
 
@@ -301,9 +308,11 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         sound.play(Sfx.Knocks)
         pause(1.5f)
         peekThrough()
-        says = JourneyWords.welcome.random()
+        says = host.welcome.random()
         lift()
     }
+
+    private val host get() = JourneyWords.host(journey.act)
 
     /** Avant le lever du rideau, le Valet passe la tête pour voir à qui il a affaire. */
     private suspend fun peekThrough() {
@@ -312,7 +321,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         show.gesture(Gesture.LookAround)
         pause(1.35f)
         show.gesture(Gesture.Sly)
-        says = JourneyWords.peek.random()
+        says = host.peek.random()
         pause(2.6f)
         says = null
         sound.play(Sfx.Undo)
@@ -378,9 +387,9 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     private suspend fun duel() {
         show.focus = null
-        says = JourneyWords.DUEL_CALL
+        says = host.duelCall
         pause(1.2f)
-        bill = Bill(JourneyWords.DUEL, JourneyWords.DUEL_NAME)
+        bill = Bill(JourneyWords.DUEL, host.duelName)
         drop()
         says = null
         pause(1.5f)
@@ -391,6 +400,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     private suspend fun standUp() {
         if (journey.won) return finish()
+        if (journey.intermission) return intermission()
         show.fall = 0f
         show.dive = 1f
         show.plant = 0f
@@ -407,15 +417,15 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         val won = journey.coins > show.coins
         if (lost) {
             show.mood = Mood.Laughing
-            says = JourneyWords.taken.random()
+            says = host.taken.random()
             show.smoke = 0f
             show.candles--
             sound.play(Sfx.Blow)
             run(1.2f) { show.smoke = it }
         } else if (won) {
-            says = JourneyWords.CONCEDED
+            says = host.conceded
             if (journey.at?.stop == Stop.Table) {
-                says = JourneyWords.beaten.random()
+                says = host.beaten.random()
                 sound.play(Sfx.Place)
                 run(.7f) { show.plant = it }
             }
@@ -431,6 +441,38 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             }
             journey.choices.isNotEmpty() -> run(.4f) { show.open = it }
         }
+    }
+
+    /**
+     * L'entracte : le rideau tombe sur le fauteuil perdu du Valet, on change les décors pendant qu'il est fermé, puis
+     * les trois coups, et la Dame passe la tête à son tour avant le lever.
+     */
+    private suspend fun intermission() {
+        seated = false
+        show.dive = 0f
+        bill = Bill(JourneyWords.INTERMISSION, JourneyWords.INTERMISSION_NAME)
+        drop()
+        sound.play(Sfx.Victory)
+        pause(2.2f)
+        journey = journey.nextAct()
+        persist()
+        show.settle(journey)
+        show.curtain = 1f
+        bill = Bill(JourneyWords.act(journey.act), JourneyWords.place(journey.act))
+        pause(1.2f)
+        overture()
+        warn()
+    }
+
+    /** Dans ses salons, la Dame annonce sa surprise à demi-mot. */
+    private suspend fun warn() {
+        if (journey.act != Act.Salons) return
+        pause(2.4f)
+        says = when (journey.surprise) {
+            Surprise.Masks -> JourneyWords.MASKS_WARNING
+            Surprise.Notebook -> JourneyWords.NOTEBOOK_WARNING
+        }
+        show.gesture(Gesture.Sly)
     }
 
     /** Fin de l'aventure. Si elle est perdue, le rideau tombe sur le villageois. */

@@ -180,6 +180,16 @@ fun DrawScope.bolt(center: Offset, radius: Float, lit: Boolean = false) {
 }
 
 /** Un cachet de cire : la marque des passe-droits. */
+/** L'œil de la Dame, sur le haut d'une carte cachée qu'elle a lue : la seule partie qui dépasse dans une colonne. */
+fun DrawScope.eye(center: Offset, unit: Float) {
+    val violet = Color(0xFF9A3F86)
+    drawRoundRect(violet, Offset(center.x - 30 * unit, center.y - 9 * unit), androidx.compose.ui.geometry.Size(60 * unit, 18 * unit), CornerRadius(9 * unit))
+    drawRoundRect(Ink.Line, Offset(center.x - 30 * unit, center.y - 9 * unit), androidx.compose.ui.geometry.Size(60 * unit, 18 * unit), CornerRadius(9 * unit), style = Stroke(2.5f * unit))
+    drawOval(Color.White, Offset(center.x - 13 * unit, center.y - 5.5f * unit), androidx.compose.ui.geometry.Size(26 * unit, 11 * unit))
+    drawOval(Ink.Line, Offset(center.x - 13 * unit, center.y - 5.5f * unit), androidx.compose.ui.geometry.Size(26 * unit, 11 * unit), style = Stroke(2f * unit))
+    drawCircle(Ink.Line, 3.6f * unit, center)
+}
+
 fun DrawScope.seal(center: Offset, radius: Float) {
     val wax = listOf(0f to 0.86f, 60f to 0.8f, 130f to 0.88f, 190f to 0.8f, 250f to 0.87f, 310f to 0.82f)
         .map { (angle, reach) -> center + Offset(cos(angle * PI.toFloat() / 180), sin(angle * PI.toFloat() / 180)) * (radius * reach * 0.42f) }

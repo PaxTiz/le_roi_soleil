@@ -107,6 +107,9 @@ object LadyWords {
     val took = listOf("Merci !", "Je la garde.", "À moi !")
     val missed = listOf("Pas là ? Pioche !", "Tant pis, pioche !")
     val silenced = listOf("L'ancêtre a raison, je me tais. Pour une fois.", "Bon, bon. Je garde mes questions.")
+    /** Le carnet : elle a lu deux de nos cartes cachées, et viendra les chercher. */
+    const val SPIED = "Deux cartes cachées portent mon œil. Je viendrai les chercher."
+    val reached = listOf("Et celle-ci, je la prends sous votre nez.", "Je savais exactement où elle était.", "Mon carnet ne ment jamais.")
     const val EMPTIED = "Je n'ai plus rien en main, ni rien à dire. C'est bien la première fois."
     const val LOST = "Huit cartes ! La famille est au complet. Vous pouvez disposer."
     const val PICK = "Dans la famille…, je voudrais… Clique sur la carte à lui demander."
@@ -119,4 +122,5 @@ object LadyWords {
         "Sinon, « Pioche ! » : elle prend le dessus de ta pioche. Puis elle te demande une carte : celles du dessus des colonnes et de la défausse ne sont pas à l'abri.",
         "Le carnet note tout ce qui s'est dit. Vide sa main pour gagner ; à huit cartes, elle a gagné.",
     )
+    const val SPIED_RULE = "Ce soir, elle a lu deux de tes cartes cachées (son œil est dessus) : à chacun de ses tours, elle en prend une, en plus de sa demande. Découvre-les avant elle."
 }

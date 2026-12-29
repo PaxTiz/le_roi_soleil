@@ -255,6 +255,28 @@ class LadyTest {
     }
 
     @Test
+    fun `her notebook tells her where two hidden cards are, and she reaches under ours to take them`() {
+        var reached = 0
+        for (seed in 1L..40L) {
+            val game = FamilyGame(seed, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady, spied = 2)
+            val start = game.deal()
+            assertEquals(2, start.spied.size)
+            assertTrue(start.spied.all { it in start.spiedHidden }, "elle n'a lu que des cartes cachées")
+            assertTrue(start.spied.none { it in start.known }, "nous, on ne sait toujours pas ce que c'est")
+            val session = playOut(game)
+            val first = FamilySession(game)
+            while (first.state.turns == 0) first.play(Action.Draw)
+            while (first.state.asking) first.play(Action.Ask(game.questions(first.state).first()))
+            assertTrue(first.state.over || start.spied.any { it in first.state.hand } || first.state.spiedHidden.size < 2, "elle se sert dès son premier tour")
+            reached += session.state.questions.count { it.byLady && it.granted && it.card in start.spied }
+            assertEquals(24, allCards(session.state).toSet().size)
+            assertEquals(session.state, assertNotNull(FamilySession.restore(game, session.encode())).state)
+        }
+        assertTrue(reached > 0, "le carnet doit servir")
+        assertTrue(FamilyGame(1, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady).deal().spied.isEmpty())
+    }
+
+    @Test
     fun `whole tables against the Lady keep every card, replay, and end`() {
         for (seed in 1L..60L) {
             val game = FamilyGame(seed, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady)
@@ -300,6 +322,19 @@ class SimulationTest {
                     "sans fin ${(games - done.size) * 100 / games} % | coups ${done.map { it.state.moves }.median()}, " +
                     "manches ${done.map { it.state.turns }.median()}, demandes réussies ${done.map { s -> s.state.questions.count { !it.byLady && it.granted } }.median()}, " +
                     "prises par elle ${done.map { s -> s.state.questions.count { it.byLady && it.granted } }.median()}",
+            )
+        }
+    }
+
+    /** Les tables des salons : ordinaires, le duel (elle joue toutes les deux cartes), et le carnet. */
+    @Test
+    fun salons() {
+        val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
+        for (patience in listOf(3, 2)) for (spied in listOf(0, 2)) for (skills in listOf(FamilyGame.FIRST_SKILLS, FamilyGame.ALL_SKILLS)) for (careful in listOf(true, false)) {
+            val ends = (1L..games).map { playOut(FamilyGame(it, skills, FamilyGame.LADY_COLUMNS, patience, rival = Rival.Lady, spied = spied), careful) }
+            println(
+                "SALON patience $patience, carnet $spied, ${skills.size} compétences, ${if (careful) "attentif" else "au hasard"} : " +
+                    "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %",
             )
         }
     }

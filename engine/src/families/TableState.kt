@@ -58,6 +58,8 @@ data class TableState(
     val questions: List<Question> = emptyList(),
     /** La Dame n'a plus rien en main : la table est gagnée. */
     val emptied: Boolean = false,
+    /** Le carnet de la Dame : des cartes de nos colonnes qu'elle a lues avant la donne. */
+    val spied: Set<Member> = emptySet(),
     val turns: Int = 0,
     val moves: Int = 0,
     val victories: Int = 0,
@@ -77,6 +79,9 @@ data class TableState(
 
     /** Ce que le joueur sait déjà où trouver : les cartes visibles, devinées, rangées ou passées par la défausse. */
     val known: Set<Member> get() = (columns.flatten().filter { it.faceUp || it.known }.map { it.who } + waste + homes.values.flatten()).toSet()
+
+    /** Les cartes du carnet encore cachées dans les colonnes : elle sait où elles sont, nous non. */
+    val spiedHidden: List<Member> get() = columns.flatten().filter { !it.faceUp && it.who in spied }.map { it.who }
 
     /** Le dessus des colonnes et de la défausse : ce que la Dame peut prendre. */
     val free: List<Member> get() = fighters + listOfNotNull(waste.lastOrNull())
@@ -167,6 +172,9 @@ sealed interface Happening {
 
     /** Un ancêtre a parlé : la Dame ne demande rien cette fois. */
     data object LadySilenced : Happening
+
+    /** Avec son carnet, la Dame a tiré [card] de sous nos cartes, sans la demander. */
+    data class LadyReached(val card: Member) : Happening
 
     /** La Dame n'a plus une carte en main. */
     data object Emptied : Happening

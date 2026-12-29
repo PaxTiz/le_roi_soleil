@@ -17,6 +17,10 @@ import solitaire.app.journey.site
 import solitaire.app.journey.Spot3
 import solitaire.app.families.LocalLively
 import solitaire.app.ui.App
+import solitaire.app.journey.JourneyWords
+import solitaire.engine.families.Surprise
+import solitaire.engine.families.Rival
+import solitaire.engine.families.Act
 import solitaire.engine.families.Advisor
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.FamilySession
@@ -284,7 +288,7 @@ class JourneyPlayTest {
     }
 
     @Test
-    fun `the duel ends the act`() {
+    fun `the valet's duel ends the first act, and the curtain rises on the salons`() {
         Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight)).use { on ->
             on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.shot("d01-avant")
@@ -293,11 +297,91 @@ class JourneyPlayTest {
             assertEquals(Journey.DUEL_PATIENCE, on.play.table.state.patience)
             on.finishTable(win = true)
             assertEquals(1, store.load().acts)
+            on.play.table.confirm()
+            on.perform(
+                "d05-entracte" to { on.play.bill?.title == JourneyWords.INTERMISSION && on.play.show.curtain == 1f && on.play.show.shake == 0f },
+                "d06-acte-2" to { on.play.bill?.title == "Acte II" },
+                "d07-la-dame" to { on.play.show.peek > .9f && on.play.says != null },
+                "d08-lever" to { on.play.show.curtain in .3f..<.6f },
+            )
+            on.wait(3f); on.shot("d09-salons")
+            assertEquals(Act.Salons, on.play.journey.act)
+            assertEquals(Act.Salons, store.load().journey?.act)
+            assertFalse(on.play.journey.over)
+            assertEquals(Place.first.toSet(), on.play.reachable.toSet())
+        }
+    }
+
+    @Test
+    fun `the Lady's duel ends the adventure`() {
+        Screenplay(saved(Place.FrontRight, Place.MiddleRight, Place.BackRight) { copy(act = Act.Salons) }).use { on ->
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.click(Place.Throne)
+            on.perform()
+            assertEquals(Rival.Lady, on.play.table.rival)
+            assertEquals(Journey.DUEL_PATIENCE, on.play.table.state.patience)
+            val table = on.play.table
+            if (table.rulesOpen) table.closeRules()
+            // Elle ne garde que les cartes qu'on lui demande : on gagne en devinant juste à chaque manche.
+            var guard = 0
+            while (!table.state.over && guard++ < 400) {
+                if (table.state.asking) table.ask(table.state.hand.firstOrNull { table.game.canAsk(table.state, it) } ?: table.game.questions(table.state).first())
+                else table.draw()
+            }
+            if (!table.state.won) return@use
+            on.wait(.2f)
+            assertEquals(1, store.load().acts, "un acte de plus de terminé")
             on.play.table.confirm(); on.perform()
-            on.shot("d05-victoire")
+            on.shot("d10-victoire")
             assertTrue(on.play.journey.won)
             on.play.pick(1); on.wait(.1f)
             assertEquals(Screen.Menu, on.app.screen)
+        }
+    }
+
+    @Test
+    fun `at the masked ball, the next stops wear a domino`() {
+        // La graine 7 tire le bal masqué, au deuxième rang.
+        Screenplay(saved(Place.FrontLeft, seed = 7) { copy(act = Act.Salons) }).use { on ->
+            assertEquals(Surprise.Masks, on.play.journey.surprise)
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.perform()
+            on.hover(Place.Middle); on.wait(.3f)
+            on.shot("s02-bal-masque")
+            assertTrue(on.play.reachable.all { on.play.journey.masked(it) })
+            assertEquals(JourneyWords.MASKED, on.play.label(Place.Middle))
+            on.click(Place.Middle)
+            on.perform()
+            assertFalse(on.play.journey.masked(Place.Middle))
+        }
+    }
+
+    @Test
+    fun `her notebook marks two of our hidden cards`() {
+        // La graine 8 tire le carnet : à la première table des salons, elle a lu deux de nos cartes.
+        Screenplay(saved(seed = 8) { copy(act = Act.Salons) }).use { on ->
+            assertEquals(Surprise.Notebook, on.play.journey.surprise)
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.click(Place.FrontLeft)
+            on.perform()
+            val table = on.play.table
+            if (table.rulesOpen) { on.shot("s03-regles-carnet"); table.closeRules() }
+            on.wait(1.5f); on.shot("s04-carnet")
+            assertEquals(Journey.SPIED, table.state.spied.size)
+            assertEquals(FamilyGame.HAND - 1, table.state.hand.size)
+            while (!table.state.asking && !table.state.over) table.draw()
+            while (table.state.asking) table.ask(table.game.questions(table.state).first())
+            on.wait(1f); on.shot("s05-elle-se-sert")
+        }
+    }
+
+    @Test
+    fun `the salons of the Lady`() {
+        Screenplay(saved(Place.FrontLeft) { copy(act = Act.Salons) }).use { on ->
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.perform()
+            on.wait(.5f); on.shot("s01-salons")
+            assertEquals(Act.Salons, on.play.show.act)
         }
     }
 

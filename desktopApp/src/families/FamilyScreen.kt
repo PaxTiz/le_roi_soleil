@@ -254,6 +254,7 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
     val ready = live && place.side == Side.Face && controller.canResume && controller.game.skillReady(state, who)
     val lit = controller.tip?.cards?.contains(who) == true || controller.armed == who
     val sealed = !state.over && who in layout.sealed
+    val spied = !state.over && place.side == Side.Back && who in layout.spied
     val hovered = controller.hovered == who
     // Dans une pile, seule la carte du dessus porte une ombre.
     val casts = layout.state.columns.any { column -> column.any { it.who == who } } || hand != null ||
@@ -283,6 +284,7 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
             picture(if (flip.value > 0.5f) FamilyArt.face(who) else FamilyArt.back, dim)
             if (ready) bolt(FamilyLayout.BADGE * density, FamilyLayout.BADGE_RADIUS * density, lit = controller.hoveredSkill == who)
             if (sealed) seal(Offset(CARD_WIDTH * 0.35f, 4f) * density, 13f * density)
+            if (spied) eye(Offset(CARD_WIDTH * 0.5f, 7f) * density, density)
         }
         if (asleep) Say("zzz", 17, Modifier.at(CARD_WIDTH * 0.41f, 12f))
         if (place.side == Side.Guessed) Say("cachée", 13, Modifier.at(CARD_WIDTH * 0.33f, 16f))
@@ -370,7 +372,7 @@ private fun Rules(controller: FamilyController) {
         Column(Modifier.width(760.dp).panel().padding(34.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             val lady = controller.rival == Rival.Lady
             Say(if (lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line)
-            for (rule in if (lady) LadyWords.rules(controller.game.patience) else Words.rules(controller.game.patience)) Say(rule, 19, color = Ink.Line)
+            for (rule in if (lady) LadyWords.rules(controller.game.patience) + listOfNotNull(LadyWords.SPIED_RULE.takeIf { controller.game.spied > 0 }) else Words.rules(controller.game.patience)) Say(rule, 19, color = Ink.Line)
             InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
         }
     }

@@ -82,7 +82,7 @@ internal fun LadyRail(controller: FamilyController, height: Float) {
             InkButton("Indice", Modifier.fillMaxWidth().height(41.dp), "H") { controller.hint() }
             InkButton("Annuler", Modifier.fillMaxWidth().height(41.dp), "Z", enabled = controller.canUndo) { controller.undo() }
             InkButton("Règles", Modifier.fillMaxWidth().height(41.dp), "R") { controller.openRules() }
-            InkButton(if (controller.inJourney) "Les jardins" else "Menu", Modifier.fillMaxWidth().height(41.dp), "Échap") { controller.back() }
+            InkButton(if (controller.inJourney) "Les salons" else "Menu", Modifier.fillMaxWidth().height(41.dp), "Échap") { controller.back() }
         }
     }
 }

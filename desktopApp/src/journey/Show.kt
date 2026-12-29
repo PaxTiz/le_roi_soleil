@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import solitaire.app.families.Gesture
 import solitaire.app.families.Mood
+import solitaire.engine.families.Act
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
 import solitaire.engine.families.Stop
@@ -17,6 +18,13 @@ import solitaire.engine.families.Stop
  */
 class Show {
     var path: List<Place> by mutableStateOf(emptyList())
+
+    /** Le décor planté : les jardins du Valet, puis les salons de la Dame. */
+    var act by mutableStateOf(Act.Gardens)
+
+    /** Au bal masqué, le rang dont les étapes portent un domino. */
+    var maskedRow: Int? by mutableStateOf(null)
+    internal fun masked(place: Place) = place.row == maskedRow && place !in path
 
     /** Avancée sur la dernière passerelle empruntée. */
     var walk by mutableFloatStateOf(1f)
@@ -74,6 +82,8 @@ class Show {
     /** Recale tout sur l'aventure, sans animation. */
     fun settle(journey: Journey) {
         path = journey.path
+        act = journey.act
+        maskedRow = journey.maskedRow
         walk = 1f
         reveal = 1f
         open = if (journey.choices.isEmpty()) 0f else 1f

@@ -2,6 +2,7 @@ package solitaire.app.journey
 
 import solitaire.app.families.readProperties
 import solitaire.app.families.writeProperties
+import solitaire.engine.families.Act
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
@@ -28,7 +29,8 @@ class JourneyStore(private val file: Path) {
         val path = value("path").orEmpty().split(' ').filter { it.isNotEmpty() }.map { name -> Place.entries.find { it.name == name } ?: return null }
         if (path.isNotEmpty() && path.first() !in Place.first || path.zipWithNext().any { (a, b) -> b !in a.next }) return null
         fun number(name: String) = value(name)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        return Journey(seed, skills, path, value("settled") != "false", number("candles").coerceAtMost(Journey.CANDLES), number("coins"), number("passes"), value("sprung") == "true").takeIf { !it.over }
+        val act = Act.entries.find { it.name == value("act") } ?: Act.Gardens
+        return Journey(seed, skills, path, value("settled") != "false", number("candles").coerceAtMost(Journey.CANDLES), number("coins"), number("passes"), value("sprung") == "true", act).takeIf { !it.over }
     }
 
     fun store(saved: SavedJourney) = writeProperties(
@@ -44,6 +46,7 @@ class JourneyStore(private val file: Path) {
                 put("coins", it.coins.toString())
                 put("passes", it.passes.toString())
                 put("sprung", it.sprung.toString())
+                put("act", it.act.name)
             }
         },
     )

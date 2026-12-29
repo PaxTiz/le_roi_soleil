@@ -8,12 +8,16 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.Point
 import org.jetbrains.skia.Shader
+import solitaire.app.families.LadyLayers
+import solitaire.app.families.LadyMotion
 import solitaire.app.families.ValetLayers
 import solitaire.app.families.ValetMotion
+import solitaire.app.families.lady
 import solitaire.app.families.valet
 import solitaire.app.journey.Pen.Companion.INK
 import solitaire.app.journey.Pen.Companion.NIGHT
 import solitaire.app.journey.Pen.Companion.ring
+import solitaire.engine.families.Act
 import solitaire.engine.families.Place
 import solitaire.engine.families.Stop
 import kotlin.math.PI
@@ -46,7 +50,7 @@ private val backRight = Site(1.16f, 9.2f, 1.60f, 1.14f)
 private val throne = Site(4.03f, 11.3f, 2.75f, 1.48f)
 
 /** Fond de la scène. */
-private const val BACK = 12.3f
+internal const val BACK = 12.3f
 
 /** Une passerelle. [from] est nul quand elle part de l'avant-scène. */
 internal data class Bridge(val from: Place?, val to: Place) {
@@ -82,7 +86,10 @@ internal data class Bridge(val from: Place?, val to: Place) {
     }
 }
 
-/** Le premier acte : des jardins de théâtre. Tout est dessiné à partir de l'état du [Show]. */
+/**
+ * La scène des deux actes : les jardins du Valet, puis les salons de la Dame. Les estrades et les passerelles ne
+ * bougent pas ; seuls les décors changent. Tout est dessiné à partir de l'état du [Show].
+ */
 internal object Garden {
     /** Où se tient le joueur à cette étape. */
     fun standAt(place: Place?): Spot3 = when (place) {
@@ -141,12 +148,16 @@ internal object Garden {
 
     // --- La scène entière ---
 
-    /** Le Valet animé, et le trépignement du villageois : posés par l'écran le temps d'un dessin. */
+    /** Le Valet et la Dame animés, le décor, et le trépignement du villageois : posés par l'écran le temps d'un dessin. */
     private var valet: ValetMotion? = null
+    private var lady: LadyMotion? = null
+    private var salons = false
     private var stamp = 0f
 
-    fun draw(pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f) {
+    fun draw(pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f, lady: LadyMotion? = null) {
         this.valet = valet
+        this.lady = lady
+        this.salons = show.act == Act.Salons
         this.stamp = stamp
         pen.camera = camera(show)
         val calm = 1 - smooth(show.dive * 2.2f)
@@ -178,6 +189,7 @@ internal object Garden {
         val sheet = listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK))
         if (sheet.any { camera.depth(it.y, it.z) < 2f }) return
         val path = outline(sheet)
+        if (salons) return gallery(path, SUN_X).also { path.close() }
         val top = at(sheet[3]).y
         val bottom = at(sheet[0]).y
         canvas.drawPath(path, Paint().apply {
@@ -218,8 +230,9 @@ internal object Garden {
         for (i in -19 until 20) trace(listOf(Spot3(i * .5f, 0f, -.5f), Spot3(i * .5f, 0f, BACK))).use { line(it, 1.8f, 0xFF6F4526.toInt()) }
     }
 
-    /** Un parterre de broderie, peint sur une toile clouée au plancher. */
+    /** Un parterre de broderie, peint sur une toile clouée au plancher. Dans les salons, un parquet de Versailles. */
     private fun Pen.cloth() {
+        if (salons) return parquet()
         floor(-6.9f, 6.9f, 1.75f, 12.1f, .01f, 0xFF47743F.toInt(), 3f)
         fun stroke(points: List<Spot3>, width: Float, color: Int, alpha: Float = 1f) = trace(points).use { line(it, width, color, alpha) }
         for ((d, w) in listOf(.16f to 5f, .34f to 2f)) stroke(
@@ -277,6 +290,11 @@ internal object Garden {
             if (royal) {
                 panel(0f, 1f, 0f, h, cream, 2.8f)
                 for ((low, high) in listOf(.2f to 1.15f, 1.32f to 2.3f)) panel(.14f, .86f, low, high, if (dark) Tint.RED_DARK else Tint.RED, 2.4f)
+            } else if (salons) {
+                // Des boiseries : un panneau crème, un filet doré à coins rentrants.
+                panel(0f, 1f, 0f, h, if (dark) 0xFFC9B48A.toInt() else 0xFFEBD9B4.toInt(), 2.4f)
+                panel(.16f, .84f, .14f, h - .4f, if (dark) 0xFFB9A272.toInt() else 0xFFE0CBA0.toInt(), 1.6f)
+                trace(listOf(on(.2f, .2f), on(.8f, .2f), on(.8f, h - .46f), on(.2f, h - .46f), on(.2f, .2f))).use { line(it, 1.8f, Tint.GOLD) }
             } else {
                 fun beam(p: Spot3, q: Spot3, size: Float) = rod(listOf(p, q), size, wood)
                 panel(0f, 1f, 0f, h, 0xFF2A1A1C.toInt(), 2f)
@@ -289,7 +307,7 @@ internal object Garden {
             trace(listOf(on(.04f, h - .13f), on(.96f, h - .13f))).use { line(it, 2.2f, Tint.GOLD) }
         }
         face(deck(site, 1f, h), Tint.STONE, 3f)
-        face(deck(site, .9f, h + .01f), if (royal) 0xFF7D6AA8.toInt() else 0xFF83AD55.toInt(), 2f)
+        face(deck(site, .9f, h + .01f), if (royal) 0xFF7D6AA8.toInt() else if (salons) VELVET else 0xFF83AD55.toInt(), 2f)
         face(deck(site, .74f, h + .01f), -1, 0f, .12f)
     }
 
@@ -299,8 +317,12 @@ internal object Garden {
         if (place == Place.Throne) return throne(site.x, h, site.z + .1f, show)
         val lift = show.lifted(place)
         val prop = propAt(place)
-        BUSHES[place]?.let { (x, z) -> bush(site.x + x, h, site.z + z) }
-        if (lift > 0f || place.row <= show.row + 1) {
+        BUSHES[place]?.let { (x, z) -> if (salons) candelabra(site.x + x, h, site.z + z) else bush(site.x + x, h, site.z + z) }
+        val masked = show.masked(place)
+        if (masked && (lift > 0f || place.row <= show.row + 1)) {
+            pedestal(prop, .8f, DOMINO)
+            sheet(prop.x, h + .08f, prop.z, 1f, masked = true)
+        } else if (lift > 0f || place.row <= show.row + 1) {
             pedestal(prop, .8f, Tint.of(place.stop))
             shadow(prop.x, h + .08f, prop.z, .45f)
             prop(place.stop, prop.x, h + .08f, prop.z)
@@ -318,18 +340,23 @@ internal object Garden {
         disc(p.x, y, p.z, .64f, 0xFFF7E6BF.toInt(), 2f)
     }
 
-    /** Ce qu'on ne connaît pas encore reste sous un drap. */
-    private fun Pen.sheet(x: Float, y: Float, z: Float, alpha: Float) {
+    /** Ce qu'on ne connaît pas encore reste sous un drap ; au bal masqué, sous un domino noir et son loup doré. */
+    private fun Pen.sheet(x: Float, y: Float, z: Float, alpha: Float, masked: Boolean = false) {
         val low = List(56) { val a = 2 * PI.toFloat() * it / 56; val r = .56f + .05f * cos(7 * a); Spot3(x + r * cos(a), y, z + r * sin(a)) }
         val dome = listOf(0f, .4f, .8f, 1.2f).flatMap { p -> ring(x, y + .72f + .3f * sin(p), z, .36f * cos(p), 20) }
         if (alpha < 1f) canvas.saveLayer(null, Paint().apply { setAlphaf(alpha) })
         shadow(x, y, z, .6f)
         val a = at(Spot3(x + .16f, y + 1.1f, z))
         val b = at(Spot3(x + .3f, y, z - .5f))
-        shaded(hull(low + dome), 0xFFEFE6D6.toInt(), 0xFFB9A9BD.toInt(), polygonOf(a.x to a.y - 20, b.x to b.y + 30, b.x + 200 to b.y + 30, b.x + 200 to a.y - 20), 3f)
-        for (u in listOf(-.36f, -.12f, .14f, .36f)) trace(listOf(Spot3(x + u * .8f, y + .5f, z - .42f), Spot3(x + u * 1.15f, y + .02f, z - .52f))).use { line(it, 2.2f, 0xFF9D8CA6.toInt()) }
+        val (cloth, fold) = if (masked) 0xFF3E2F58.toInt() to 0xFF261B3A.toInt() else 0xFFEFE6D6.toInt() to 0xFFB9A9BD.toInt()
+        shaded(hull(low + dome), cloth, fold, polygonOf(a.x to a.y - 20, b.x to b.y + 30, b.x + 200 to b.y + 30, b.x + 200 to a.y - 20), 3f)
+        for (u in listOf(-.36f, -.12f, .14f, .36f)) trace(listOf(Spot3(x + u * .8f, y + .5f, z - .42f), Spot3(x + u * 1.15f, y + .02f, z - .52f))).use { line(it, 2.2f, if (masked) 0xFF5E4A80.toInt() else 0xFF9D8CA6.toInt()) }
         val mark = at(Spot3(x, y + .72f, z - .34f))
-        at(mark.x, mark.y) { line(QUESTION, 5.5f, 0xFF5A3F78.toInt()); dot(0f, 12f, 3.4f, 0xFF5A3F78.toInt()) }
+        if (masked) at(mark.x, mark.y) {
+            shape(LOUP, Tint.GOLD, 3f)
+            for (s in listOf(-1, 1)) oval(s * 10f, -1f, 4.5f, 3f, 0xFF261B3A.toInt())
+            line(svg("M20,-6 Q30,-12 34,-24"), 3f, Tint.GOLD)
+        } else at(mark.x, mark.y) { line(QUESTION, 5.5f, 0xFF5A3F78.toInt()); dot(0f, 12f, 3.4f, 0xFF5A3F78.toInt()) }
         if (alpha < 1f) canvas.restore()
     }
 
@@ -399,8 +426,18 @@ internal object Garden {
         face(hole, 0xFF0B0612.toInt(), 3f)
     }
 
-    /** Le Valet en buste, dans la case de 240 × 270 unités d'un personnage de la carte, les pieds en (0, 0). */
+    /** Le maître des lieux en buste, dans la case de 240 × 270 unités d'un personnage de la carte, les pieds en (0, 0). */
     private fun Pen.bust(show: Show) {
+        if (salons) {
+            val motion = lady ?: return
+            canvas.save()
+            canvas.translate(-3f, -112f)
+            canvas.scale(.58f / 2.12f, .58f / 2.12f)
+            canvas.translate(-LadyLayers.spot(0f, 0f).x, -LadyLayers.spot(0f, 0f).y)
+            canvas.lady(show.mood, motion)
+            canvas.restore()
+            return
+        }
         val motion = valet ?: return
         canvas.save()
         canvas.translate(-3f, -124f)
@@ -524,6 +561,9 @@ internal object Garden {
 
     private const val SUN_X = 4f
 
+    /** Le velours qui couvre les estrades des salons. */
+    private const val VELVET = 0xFFA24C7C.toInt()
+
     /** Le noir de la salle, tout autour. */
     private const val HALL = 0xFF1D1226.toInt()
 
@@ -542,6 +582,8 @@ internal object Garden {
     private val LONG_POINT = svg("M-9,-40 L0,-74 L9,-40Z")
     private val SHORT_POINT = svg("M-9,-40 L0,-60 L9,-40Z")
     private val CLOUD = svg("M-90,0 Q-86,-26 -52,-24 Q-40,-52 -4,-42 Q30,-62 50,-28 Q88,-28 90,0Z")
+    private val LOUP = svg("M-20,-8 Q-10,-14 0,-7 Q10,-14 20,-8 Q20,10 9,10 Q3,10 0,3 Q-3,10 -9,10 Q-20,10 -20,-8Z")
+    private const val DOMINO = 0xFF3E2F58.toInt()
     private val QUESTION = svg("M-8,-10 Q-8,-19 0,-19 Q9,-19 9,-10 Q9,-4 3,-1 Q0,1 0,4")
 
     private val SOFT = arrayOf(0f to 1f, .3f to .93f, .5f to .72f, .68f to .42f, .84f to .16f, 1f to 0f)

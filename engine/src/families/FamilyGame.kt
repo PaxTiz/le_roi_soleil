@@ -19,6 +19,8 @@ class FamilyGame(
     val rival: Rival = Rival.Valet,
     /** Cartes que la Dame prend en main à la donne. */
     val hand: Int = HAND,
+    /** Le carnet : cartes cachées de nos colonnes que la Dame a lues avant la donne, et qu'elle peut prendre. */
+    val spied: Int = 0,
 ) {
 
     fun deal(): TableState {
@@ -26,8 +28,13 @@ class FamilyGame(
         var next = 0
         val columns = List(columns) { column -> List(column + 1) { row -> Placed(cards[next++], faceUp = row == column) } }
         val rest = cards.drop(next)
-        val held = if (rival == Rival.Lady) rest.take(hand) else emptyList()
-        return TableState(columns, stock = rest.drop(held.size), patience = patience, passes = passes, hand = held)
+        // Avec son carnet, elle s'assoit avec une carte de moins : elle compte sur celles qu'elle viendra chercher.
+        val held = if (rival == Rival.Lady) rest.take(if (spied > 0) hand - 1 else hand) else emptyList()
+        // Elle a lu de préférence les cartes des familles qu'elle tient : ce sont celles qu'elle viendra chercher.
+        val families = held.map { it.family }.toSet()
+        val read = if (rival == Rival.Lady) columns.flatten().filter { !it.faceUp }.map { it.who }.sortedBy { it.id }.shuffledWith(seed + 7)
+            .sortedBy { it.family !in families }.take(spied).toSet() else emptySet()
+        return TableState(columns, stock = rest.drop(held.size), patience = patience, passes = passes, hand = held, spied = read)
     }
 
     // --- Ce qui est permis ---
@@ -360,6 +367,13 @@ class FamilyGame(
                 state = state.copy(imposed = false)
                 happenings += Happening.LadySilenced
                 return
+            }
+            // Ce que son carnet lui a appris, elle vient le chercher sous nos cartes, en plus de sa demande.
+            state.spiedHidden.firstOrNull()?.let { card ->
+                happenings += Happening.LadyReached(card)
+                take(listOf(card))
+                state = state.copy(hand = state.hand + card, questions = state.questions + Question(card, byLady = true, granted = true))
+                if (state.lost) return
             }
             val families = state.hand.map { it.family }.toSet()
             val luck = seed * 1_000_003 + state.turns * 31L + state.questions.size

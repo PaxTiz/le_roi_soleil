@@ -147,6 +147,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         mood = Mood.Sly
         state = checkNotNull(session).state
         say(when {
+            rival == Rival.Lady && state.spiedHidden.isNotEmpty() && state.turns == 0 -> listOf(LadyWords.SPIED)
             rival == Rival.Lady -> if (state.asking) LadyWords.round else LadyWords.welcome
             state.battle != null -> Words.challenge
             else -> Words.welcome
@@ -455,6 +456,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
                 parts += pick(if (happening.granted) LadyWords.took else LadyWords.missed)
                 if (happening.granted) mood = Mood.Laughing
             }
+            is Happening.LadyReached -> { mood = Mood.Laughing; parts += pick(LadyWords.reached) }
             Happening.LadySilenced -> { mood = Mood.Angry; parts += pick(LadyWords.silenced) }
             Happening.Emptied -> { mood = Mood.Angry; parts.clear(); parts += LadyWords.EMPTIED }
             Happening.Lost -> { mood = Mood.Laughing; parts.clear(); parts += LadyWords.LOST }

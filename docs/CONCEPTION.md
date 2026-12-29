@@ -248,10 +248,22 @@ règle.
 - **La trappe** est la première surprise : le villageois a le temps de regarder le joueur avant de tomber.
 - Plus tard : la canne qui tire le villageois hors de scène, et le noir complet.
 
-**Proposé**
+**Un acte par adversaire** (décidé)
 
-- **Un acte par adversaire** : ensuite les salons de la Dame, puis la chambre du Roi.
-  Le rideau tombe entre deux actes et les décors changent.
+- **Deuxième acte, les salons de la Dame**, sur le même plan à quatre rangs. Une galerie des glaces au plafond à
+  caissons, des lustres, un parquet de Versailles, des boiseries, des velours roses et des candélabres. La Dame trône
+  dans l'arche du fond.
+- **L'entracte** : après le duel du Valet, le rideau tombe (« Le Valet est vaincu, on change les décors… »), puis
+  l'affiche de l'acte II, et la Dame passe la tête par le rideau avant le lever. Bougies, pièces, compétences et
+  passe-droits passent d'un acte à l'autre. Le duel de la Dame termine l'aventure.
+- Ensuite viendra la chambre du Roi.
+- **Une surprise par aventure, tirée au hasard**, à la place de la trappe. La Dame l'annonce à demi-mot au lever du
+  rideau :
+  - **le bal masqué** : les étapes d'un rang (le deuxième ou le troisième) portent un domino noir et un loup doré.
+    On ne sait pas ce qu'elles cachent avant d'y arriver ;
+  - **le carnet** : à la première table des salons et au duel, elle a lu deux de nos cartes cachées, marquées de son
+    œil. Elle garde une carte de moins en main, mais à chacun de ses tours, elle vient en prendre une sous nos
+    colonnes, en plus de sa demande. Il faut les découvrir avant elle.
 
 | Socle | Étape |
 |---|---|
@@ -274,10 +286,15 @@ Maquette dessinée par `art/carte/carte.py`.
 - On commence avec deux compétences, enfant et parent. **Celles que le peintre réveille sont acquises pour toujours**,
   même si l'aventure est perdue. C'est le seul déblocage permanent pour l'instant.
 - Le souper donne 6 pièces si les trois bougies brûlent déjà.
-- Trois rencontres : le fantôme coincé, la jambe à vendre, la tante taillée.
+- Trois rencontres dans les jardins : le fantôme coincé, la jambe à vendre, la tante taillée. Deux dans les salons :
+  le thé renversé et le menuet.
 - **La trappe s'ouvre une fois par aventure**, à la deuxième ou à la troisième étape, sauf sur une table. On tombe à une
   table contre le Valet, puis on remonte et on retrouve l'étape prévue.
-- **Le duel** : le Valet joue toutes les deux cartes au lieu de trois.
+- **Le duel** : l'adversaire joue toutes les deux cartes au lieu de trois.
+- **La trappe** n'existe que dans les jardins.
+- Avec le carnet, en simulation (300 tables, deux compétences) : 89 % gagnées en jouant bien, 33 % au hasard, contre
+  79 % et 36 % sans lui. Elle garde une carte de moins, mais elle sait où chercher. Le duel de la Dame : 60 à 73 %
+  gagnés en jouant bien.
 
 La disposition des estrades est toujours la même ; la donne, les rencontres et la trappe changent.
 
@@ -388,7 +405,9 @@ dessinés. Le solitaire classique est intact.
 
 **Ajouté ensuite** : [les jardins](#la-carte), avec leurs étapes et les compétences à débloquer.
 
-**Hors du prototype** : la place de la Dame dans l'aventure, le Roi, et les événements à table.
+**Ajouté ensuite** : [les salons de la Dame](#la-carte), deuxième acte de l'aventure.
+
+**Hors du prototype** : le Roi, et les événements à table.
 
 ### Règles ajoutées en le construisant (à confirmer en jouant)
 
