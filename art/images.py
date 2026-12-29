@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 from dessin import *
-from portraits import SYM, pirate, dino, fantome, robot
+from portraits import *
 from valet import valet
 FONT=Path(__file__).resolve().parent.parent/"desktopApp/resources/fonts/Lexend.ttf"
 FAMILLES=("pirate","dino","fantome","robot")   # meme ordre que Family dans le moteur
@@ -10,7 +10,8 @@ COULEUR={"pirate":"#c8402f","dino":"#4c8a3f","fantome":"#6a58b8","robot":"#cf7f1
 FOND={"pirate":("#e8b765",OR),"dino":("#b9cf7c","#fff3c0"),"fantome":("#35386b","#a9b0ff"),"robot":("#54475f","#d9b8f0")}
 AGES=("BÉBÉ","ENFANT","ADO","PARENT","GRAND-PARENT","ANCÊTRE")
 # portraits deja dessines : dessin, titre, et de combien le remonter sous le bandeau
-FAITS={("pirate",1):(pirate,"LE NAUFRAGE",-26),("dino",3):(dino,"LE SELFIE",-22),("fantome",5):(fantome,"LE REPOS",-18),("robot",6):(robot,"LA SÉCURITÉ",-6)}
+FAITS={("pirate",1):(pirate,"LE NAUFRAGE",-26),("pirate",2):(pirate_enfant,"LA PLANCHE",-20),("pirate",3):(pirate_ado,"LE TATOUAGE",-20),("pirate",4):(pirate_parent,"LE BUTIN",-20),("pirate",5):(pirate_grand,"LA LONGUE-VUE",-20),("pirate",6):(pirate_ancetre,"LES TERMITES",-14),
+       ("dino",3):(dino,"LE SELFIE",-22),("fantome",5):(fantome,"LE REPOS",-18),("robot",6):(robot,"LA SÉCURITÉ",-6)}
 LW,LH=332,452
 DEFS=f'''<style>@font-face{{font-family:Lx;src:url("file://{FONT}");font-weight:100 900}}text{{font-family:Lx}}</style>
 <filter id="main" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
