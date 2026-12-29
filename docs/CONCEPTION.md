@@ -303,24 +303,24 @@ histoires de famille. Quelques pistes :
 **Les portraits** (décidé)
 
 Chaque gag fait un clin d'œil au verbe de l'âge, pour aider à retenir les compétences. Dans la collection, chaque carte
-a aussi une courte histoire qui raconte son gag et glisse ce verbe (`CollectionWords.kt`). Les cartes marquées ✅ sont
-dessinées (`art/portraits.py`) ; les autres portent encore le blason de leur famille.
+a aussi une courte histoire qui raconte son gag et glisse ce verbe (`CollectionWords.kt`). Les 24 portraits sont
+dessinés dans `art/portraits.py`.
 
 | Âge | Pirates | Dinosaures | Fantômes | Robots |
 |---|---|---|---|---|
-| 1. Bébé | ✅ Le naufrage | ✅ Le nid : il sort de l'œuf au bord d'un volcan en éruption | ✅ La veilleuse : sous son mouchoir, il tient une bougie, et le mouchoir prend feu | Le bain : un grille-pain dans sa baignoire, avec un canard |
-| 2. Enfant | ✅ La planche : il saute en brassards, au-dessus d'un aileron | ✅ Cache-cache : il s'est faufilé dans un arbre creux, la queue dépasse, une patte géante à côté | ✅ Le raccourci : coincé à mi-corps dans un mur, cartable au dos | Le cerf-volant : sous l'orage, la foudre tombe sur la ficelle |
-| 3. Ado | ✅ Le tatouage : « MAMAM », de travers | ✅ Le selfie | ✅ La séance : il pousse le verre vers « NON » | La mise à jour : bloquée à 99 %, l'écran dit « NON », il fume |
-| 4. Parent | ✅ Le butin : le coffre sur le dos, le sabre entre les dents, le navire explose | ✅ Le barbecue : en tablier « MEILLEUR PAPA », sur la lave qui monte | ✅ La lessive : les draps sous l'orage, la foudre sur le fil | Les courses : bras aimantés, des couteaux volent vers lui |
-| 5. Grand-parent | ✅ La longue-vue : par le mauvais bout, le kraken derrière | ✅ Le tricot : prise dans la glace, elle tricote une écharpe | ✅ Le repos | La météo : le baromètre dit « BEAU », une tornade arrive |
-| 6. Ancêtre | ✅ Les termites : deux jambes de bois grignotées, chope levée | ✅ Le musée : un squelette sous « NE PAS TOUCHER », qui perd un os | ✅ La pétanque : il lance son boulet, toujours enchaîné, vers le vide | ✅ La sécurité |
+| 1. Bébé | Le naufrage | Le nid : il sort de l'œuf au bord d'un volcan en éruption | La veilleuse : sous son mouchoir, il tient une bougie, et le mouchoir prend feu | Le bain : un grille-pain dans sa baignoire, avec un canard |
+| 2. Enfant | La planche : il saute en brassards, au-dessus d'un aileron | Cache-cache : il s'est faufilé dans un arbre creux, la queue dépasse, une patte géante à côté | Le raccourci : coincé à mi-corps dans un mur, cartable au dos | Le cerf-volant : sous l'orage, la foudre tombe sur la ficelle |
+| 3. Ado | Le tatouage : « MAMAM », de travers | Le selfie | La séance : il pousse le verre vers « NON » | La mise à jour : bloquée à 99 %, l'écran dit « NON », il fume |
+| 4. Parent | Le butin : le coffre sur le dos, le sabre entre les dents, le navire explose | Le barbecue : en tablier « MEILLEUR PAPA », sur la lave qui monte | La lessive : les draps sous l'orage, la foudre sur le fil | Les courses : bras aimantés, des couteaux volent vers lui |
+| 5. Grand-parent | La longue-vue : par le mauvais bout, le kraken derrière | Le tricot : prise dans la glace, elle tricote une écharpe | Le repos | La météo : le baromètre dit « BEAU », une tornade arrive |
+| 6. Ancêtre | Les termites : deux jambes de bois grignotées, chope levée | Le musée : un squelette sous « NE PAS TOUCHER », qui perd un os | La pétanque : il lance son boulet, toujours enchaîné, vers le vide | La sécurité |
 
 Pour rester lisible en petit, un portrait est un **plan serré** : la tête occupe la moitié de la largeur de la carte, et
 l'âge se reconnaît à la silhouette (brassards, appareil dentaire, tricorne, barbe blanche…).
 
 **À faire**
 
-- 4 portraits restants, plus la Dame et le Roi.
+- Les portraits de la Dame et du Roi.
 - Les chiffres des cartes assombries (endormies ou devinées) se lisent mal quand la vue est floue.
 
 ## Premier prototype
@@ -328,8 +328,8 @@ l'âge se reconnaît à la silhouette (brassards, appareil dentaire, tricorne, b
 **But** : savoir si « l'âge change ma façon de jouer » est amusant, avant de construire quoi que ce soit autour. Si
 cinq minutes ne donnent pas envie de relancer, une carte du monde n'y changera rien.
 
-**Ce qu'il contient** : la table à 24 cartes, les six compétences, le Valet et sa bataille. Vingt portraits sont
-dessinés ; les quatre robots qui manquent portent encore le blason de leur famille. Le solitaire classique est intact.
+**Ce qu'il contient** : la table à 24 cartes, les six compétences, le Valet et sa bataille. Les 24 portraits sont
+dessinés. Le solitaire classique est intact.
 
 **Ajouté ensuite** : [les jardins](#la-carte), avec leurs étapes et les compétences à débloquer.
 
