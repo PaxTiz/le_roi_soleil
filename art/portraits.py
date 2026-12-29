@@ -353,6 +353,109 @@ def fantome():
     o+=P("M196,372 l24,-6 5,26 -25,5Z","#79a8c9",4)+L("M192,376 l8,2 M216,362 l2,8 M221,388 l8,2",3.5)
     return o
 
+DRAP,DRAP2="#f1eefa","#bdb5dc"
+NUIT='<rect y="80" width="300" height="340" fill="#35386b"/>'
+def drap(d,ombre_d): return ombre(d,DRAP,DRAP2,ombre_d)
+def chaine(d,w=5): # des maillons, en pointilles epais
+    return f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{w+5}" stroke-linecap="round" stroke-dasharray="1 {w*2.2}"/><path d="{d}" fill="none" stroke="#a9aebb" stroke-width="{w}" stroke-linecap="round" stroke-dasharray="1 {w*2.2}"/>'
+
+def fantome_bebe(): # sous son mouchoir, il tient sa bougie ; le mouchoir, lui, prend feu
+    o=NUIT+rayons(150,250,16,"#a9b0ff")+P("M196,104 h80 v74 h-80Z","#1f2147",4.5)+L("M236,104 v74 M196,141 h80",3.5)+C(222,124,13,"#efe2a6",3)
+    o+=nimbe(150,250,108)+P("M-10,352 H310 V430 H-10Z","#4a3a5a",4.5)+L("M20,352 V300 M50,352 V300 M250,352 V300 M280,352 V300 M10,300 H60 M240,300 H290",6,"#8a5a3c")
+    b="M58,384 L72,252 Q80,168 150,164 Q222,168 230,252 L244,384 L212,358 L182,386 L150,358 L118,386 L88,358Z"
+    grille="".join(f'<path d="M{x},150 V400" stroke="#6a8fd8" stroke-width="7" opacity=".55"/>' for x in range(62,250,26))+"".join(f'<path d="M50,{y} H260" stroke="#6a8fd8" stroke-width="7" opacity=".55"/>' for y in range(176,400,26))
+    o+=F(b,"#e6edff")+clip(b,grille+F("M250,160 V400 H160 Q214,350 206,260 Q200,190 176,160Z","#9fb2e6",.6))+P(b,"none")
+    o+=P("M140,168 Q142,140 160,146 Q154,158 162,168Z","#e6edff",4)
+    o+=fire(198,186,.6,18)+F("M206,150 q-12,-12 0,-24 q10,-10 0,-22","none")+L("M210,146 q-10,-12 0,-24 q8,-10 0,-20",3.5,"#8a8ca8")
+    o+=E(122,238,21,25,"#fff",5)+dot(130,246,8)+dot(133,242,2.6,"#fff")+E(174,234,22,26,"#fff",5)+dot(182,242,8.5)+dot(185,238,2.6,"#fff")
+    o+=P("M116,278 Q150,304 186,276 Q180,306 150,308 Q122,306 116,278Z","#43183a",4.5)+F("M132,300 Q150,290 170,300 Q150,310 132,300Z","#d4574f")+E(100,272,9,6,"#f0a0b4",0)+E(200,270,9,6,"#f0a0b4",0)
+    # la bougie, tenue a deux mains
+    o+='<circle cx="224" cy="246" r="34" fill="#ffd65a" opacity=".25"/>'+E(224,316,26,8,"#e6a92f",4)+P("M214,268 h20 v46 h-20Z","#f4ead3",4)+L("M224,268 v-8",3)+P("M224,232 Q234,246 230,256 Q224,264 218,256 Q214,246 224,232Z","#ffd65a",3.5)
+    o+=E(206,300,12,9,"#e6edff",4)+E(242,302,12,9,"#e6edff",4)
+    return o
+
+def fantome_enfant(): # le raccourci par le mur de l'ecole ; celui-la etait en beton arme
+    o='<rect y="80" width="300" height="340" fill="#a8503a"/>'
+    o+="".join(f'<path d="M-10,{y} H310" stroke="#7a3428" stroke-width="4"/>' for y in range(100,430,28))+"".join(f'<path d="M{x+(14 if (y//28)%2 else 0)},{y} v28" stroke="#7a3428" stroke-width="4"/>' for y in range(100,430,28) for x in range(-10,310,56))
+    o+=P("M20,116 h104 v38 h-104Z","#34508f",4.5)+T(72,143,22,"ÉCOLE","#fff6e0")
+    o+=nimbe(160,240,104)
+    # les fissures autour de la taille, la poussiere, les briques tombees
+    o+=E(160,350,104,26,"#5e2a20",0)+L("M58,350 l-26,-14 l-14,10 M64,362 l-30,18 M262,350 l26,-16 l16,8 M256,364 l30,20 M110,372 l-6,20 M210,372 l8,22",4)
+    o+=''.join(P(f"M{x},{y} h30 v16 h-30Z","#a8503a",4) for x,y in((22,378),(240,382)))+''.join(C(x,y,r,"#d9b8a8",0) for x,y,r in((40,320,8),(278,316,9),(60,300,5),(262,296,6)))
+    # bras qui s'agitent, bretelles du cartable
+    o+=P("M76,300 Q40,286 30,240 L50,232 Q62,268 86,276Z",DRAP)+P("M244,300 Q280,286 290,240 L270,232 Q258,268 234,276Z",DRAP)+C(38,232,12,DRAP,4.5)+C(282,232,12,DRAP,4.5)
+    b="M60,352 Q56,280 72,240 Q90,168 160,166 Q230,168 248,240 Q264,280 260,352Z"
+    o+=drap(b,"M276,160 V360 H180 Q234,320 226,250 Q218,190 190,164Z")+L("M60,352 Q160,374 260,352",5)
+    o+=L("M104,196 Q96,270 112,350 M216,196 Q226,270 210,350",10,"#c8402f")+L("M104,196 Q96,270 112,350 M216,196 Q226,270 210,350",3,"#7a2219")
+    # la tete : yeux qui tournent, langue tiree ; une casquette a helice
+    o+=E(132,236,19,23,"#fff",5)+dot(126,230,7.5)+E(184,232,20,24,"#fff",5)+dot(192,240,8)
+    o+=P("M120,270 Q160,300 204,268 Q198,302 160,304 Q126,302 120,270Z","#43183a",4.5)+P("M156,290 Q170,316 184,292 Q170,300 156,290Z","#e07a86",3.5)
+    o+=P("M112,182 Q116,150 160,148 Q204,150 208,182 Q160,168 112,182Z","#3f8f97",4.5)+P("M154,150 v-14 h12 v14Z","#e6a92f",3)+P("M124,132 Q160,120 196,132 Q160,144 124,132Z","#ffd65a",3.5)
+    o+=''.join(f'<path transform="translate({x},{y}) rotate({r})" d="M0,-12 L3,-3 L12,-3 L5,3 L8,12 L0,6 L-8,12 L-5,3 L-12,-3 L-3,-3Z" fill="#ffd65a" stroke="{INK}" stroke-width="2.5"/>' for x,y,r in((72,196,10),(246,192,-20),(266,150,30)))
+    return o
+
+def fantome_ado(): # a la seance de spiritisme, il pousse le verre vers NON
+    o='<rect y="80" width="300" height="340" fill="#3a2a52"/>'+rayons(150,240,16,"#d9b8f0",.12)+nimbe(150,236,106)
+    o+=''.join(L(f"M{x},300 V{y}",14)+L(f"M{x},300 V{y}",9,"#f4ead3")+P(f"M{x},{y-22} Q{x+8},{y-10} {x+5},{y-4} Q{x},{y+2} {x-5},{y-4} Q{x-8},{y-10} {x},{y-22}Z","#ffd65a",3) for x,y in((30,200),(270,190)))
+    # le drap, et le casque autour du cou
+    b="M54,430 Q46,330 64,262 Q78,180 150,178 Q222,180 236,262 Q254,330 246,430Z"
+    o+=drap(b,"M262,170 V430 H170 Q224,350 214,264 Q208,206 182,178Z")
+    o+=L("M86,300 Q150,346 214,300",8)+L("M86,300 Q150,346 214,300",4,"#6a58b8")+P("M70,286 h26 v34 h-26Z","#2c2a3a",4)+P("M204,286 h26 v34 h-26Z","#2c2a3a",4)
+    # le visage blase, la bulle de chewing-gum
+    o+=E(118,238,20,22,"#fff",5)+dot(124,244,7.5)+P("M96,234 Q118,222 140,234 V228 Q118,214 96,228Z",INK,2)+L("M96,234 Q118,224 140,234",5)
+    o+=E(176,234,21,23,"#fff",5)+dot(182,240,8)+P("M154,230 Q176,218 198,230 V224 Q176,210 154,224Z",INK,2)+L("M154,230 Q176,220 198,230",5)
+    o+=L("M124,280 Q146,290 172,276",5)+C(200,276,26,"#f08fb4",4.5)+F("M188,262 q8,-6 16,-2","none")+L("M188,264 q8,-6 16,-2",3.5,"#fff")
+    o+='<circle cx="142" cy="258" r="5" fill="none" stroke="#e6a92f" stroke-width="3"/>'
+    # la planche, le verre pousse jusqu'au NON
+    o+=P("M-10,396 L20,334 H280 L310,396Z","#c9a26a",5)+T(70,368,18,"OUI","#5e3823")+T(150,352,11,"A B C D E F G","#5e3823")
+    o+='<path d="M200,380 Q200,346 228,346 Q256,346 256,380Z" fill="#e6f4f8" fill-opacity=".35" stroke="#1c1826" stroke-width="4"/>'+T(228,374,20,"NON","#c8402f")+L("M208,356 q5,-5 10,0",3,"#fff")
+    o+=P("M160,330 Q196,328 206,350 L194,362 Q184,346 156,350Z",DRAP,4.5)
+    return o
+
+def fantome_parent(): # la lessive de toute la famille, sous l'orage
+    o='<rect y="80" width="300" height="340" fill="#4a4f7a"/>'+''.join(C(x,y,r,"#2e3256",0) for x,y,r in((30,110,40),(90,96,36),(160,104,42),(230,96,40),(290,112,36)))
+    o+=''.join(L(f"M{x},{y} l-8,18",3,"#8d92c8") for x,y in((20,180),(70,220),(120,190),(250,230),(280,190),(40,280),(270,300),(200,186)))
+    o+=nimbe(150,262,100)+P("M-10,350 Q150,336 310,350 V430 H-10Z","#3b4a3e",4.5)
+    # l'eclair tombe sur le fil
+    o+=P("M300,96 L262,134 L280,138 L248,170 L262,172 L236,196 L270,160 L254,158 L290,124 L272,122Z","#ffd65a",3.5)
+    o+=L("M-10,176 Q150,196 310,166",4.5)+''.join(L(f"M240,{y} l{dx},{dy}",3,"#ffd65a") for y,dx,dy in((180,-12,-10),(182,14,-12),(186,-10,12),(186,14,10)))
+    # les draps deja pendus (on reconnait la famille)
+    o+=P("M6,180 L4,252 L18,244 L30,254 L44,244 L58,254 L60,186Z",DRAP,4)+E(22,214,6,8,"#2e3256",0)+E(42,214,6,8,"#2e3256",0)+L("M20,178 v10 M48,182 v10",5,"#a8743f")
+    o+=P("M200,190 L204,262 L218,254 L230,262 L234,188Z","#e07a86",4)+L("M206,188 v10 M228,188 v10",5,"#a8743f")
+    # elle, bras leves vers le fil, chaines aux poignets
+    o+=P("M84,300 Q50,260 62,196 L82,198 Q78,250 100,280Z",DRAP)+P("M216,300 Q250,260 238,196 L218,198 Q222,250 200,280Z",DRAP)+C(72,192,12,DRAP,4.5)+C(228,192,12,DRAP,4.5)
+    o+=chaine("M70,206 Q56,250 70,290",4)+chaine("M230,206 Q246,250 230,290",4)
+    b="M60,430 Q52,340 70,276 Q84,208 150,206 Q216,208 230,276 Q248,340 240,430Z"
+    o+=drap(b,"M256,200 V430 H170 Q222,360 212,280 Q206,230 180,206Z")
+    o+=P("M96,330 Q150,316 204,330 L210,430 H90Z","#8fd0ea",4.5)+P("M124,350 h52 v30 h-52Z","#6fb6d2",3.5)+L("M136,352 v-10 M150,352 v-12 M164,352 v-10",5,"#a8743f")
+    # le visage : deux pinces a linge dans la bouche
+    o+=E(122,256,19,22,"#fff",5)+dot(118,248,7.5)+E(178,252,20,23,"#fff",5)+dot(174,244,8)+L("M104,232 Q122,224 138,234 M162,230 Q178,222 194,230",5)
+    o+=P("M118,290 Q150,312 184,288 Q178,316 150,318 Q124,316 118,290Z","#43183a",4.5)+F("M126,296 Q150,308 176,294 L174,300 Q150,312 128,302Z","#fff")
+    o+=P("M136,300 l-12,24 l7,4 l12,-24Z","#c99a5b",3)+P("M164,300 l12,24 l-7,4 l-12,-24Z","#c99a5b",3)
+    return o
+
+def fantome_ancetre(): # la petanque au bord du vide : il lance son propre boulet
+    o=NUIT+rayons(110,250,16,"#a9b0ff",.14)+''.join(dot(x,y,2.5,"#efe2a6") for x,y in((40,120),(180,110),(210,160),(290,200),(20,200)))
+    o+=nimbe(110,250,104)
+    # la falaise, le cochonnet tout au bord, le vide
+    o+=F("M196,330 H310 V430 H196Z","#1f2147")+''.join(dot(x,y,2,"#a9b0ff") for x,y in((230,370),(272,346),(290,396),(250,410)))
+    o+=P("M-10,336 H190 L202,352 L192,374 L204,430 H-10Z","#5b5f7a",5)+L("M20,356 l30,10 M90,370 l40,-6 M150,360 l26,12",3,"#3f4260")
+    o+=C(182,328,8,"#c8402f",3.5)
+    # le boulet en l'air, au bout de sa chaine
+    o+=chaine("M96,384 Q220,360 252,196",5)+C(262,184,22,"#2c2a3a",5)+L("M252,174 q6,-8 16,-6",3.5,"#6b6880")+L("M214,172 q10,-4 18,4 M208,196 q10,-2 16,6 M218,148 q10,-6 18,0",3.5,"#a9b0ff")
+    o+='<g transform="translate(-22,40) scale(.84)">'
+    # le vieux drap rapiece, le bras tendu
+    o+=P("M176,262 Q214,244 232,218 L246,232 Q226,264 184,286Z",DRAP)+C(240,224,11,DRAP,4.5)
+    b="M30,430 Q22,340 40,276 Q54,198 120,196 Q186,198 200,276 Q216,340 210,430Z"
+    o+=drap(b,"M224,190 V430 H140 Q190,350 180,280 Q176,224 150,196Z")
+    o+=''.join(P(f"M{x},{y} h{w} v{h} h-{w}Z",c,3.5)+L(f"M{x+4},{y-3} v6 M{x+w-4},{y+h-3} v6 M{x-3},{y+h/2} h6",2.5) for x,y,w,h,c in((52,320,34,30,"#d9c79a"),(136,340,40,28,"#b8c8e6"),(150,238,26,24,"#e6c2c8")))
+    # le visage : moustache, sourcils, beret
+    o+=E(92,246,17,19,"#fff",5)+dot(100,244,7)+E(140,242,18,20,"#fff",5)+dot(148,240,7.5)+L("M76,224 Q92,218 106,226 M126,222 Q142,214 156,222",6)
+    o+=P("M84,282 Q116,300 150,278 Q146,306 116,308 Q88,306 84,282Z","#43183a",4.5)
+    o+=P("M116,270 Q96,258 76,274 Q66,282 54,272 Q58,296 84,288 Q104,284 116,276 Q128,284 148,288 Q174,296 178,272 Q166,282 156,274 Q136,258 116,270Z","#f4f0e6",4.5)
+    o+=L("M74,226 l-6,-4 M150,222 l6,-4",3)+P("M62,198 Q66,170 118,168 Q168,170 170,196 Q118,184 62,198Z","#2c2a3a",4.5)+L("M116,168 v-10",5)
+    return o+'</g>'
+
 def robot():
     o='<rect y="80" width="300" height="340" fill="#4a3f56"/>'+F("M0,80 H300 V250 L250,210 L200,250 L140,190 L70,250 L0,200Z","#5b4d68")
     # panneau de sécurité
