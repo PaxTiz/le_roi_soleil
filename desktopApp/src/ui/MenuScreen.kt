@@ -245,7 +245,7 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
     }
     Box(Modifier.at(10f, 10f).size((WIDTH - 20).dp, 32.dp), contentAlignment = Alignment.Center) { Say(if (rival == Rival.Lady) "D" else "V", 22, color = Ink.Paper) }
     Box(Modifier.at(10f, 46f).size((WIDTH - 20).dp, 160.dp).clipToBounds()) {
-        if (rival == Rival.Lady) Lady(Mood.Sly, 136f, 174f, Modifier.at(17f, -6f))
+        if (rival == Rival.Lady) Lady(Mood.Sly, 190f, 231f, Modifier.at(-12f, 4f))
         else Valet(Mood.Sly, 214f, 260f, Modifier.at(-22f, 2f))
     }
     Box(Modifier.at(0f, 210f).size(WIDTH.dp, (HEIGHT - 214).dp), contentAlignment = Alignment.Center) { Say(label, 22, color = Ink.Line) }

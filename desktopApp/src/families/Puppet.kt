@@ -46,13 +46,16 @@ import kotlin.random.Random
  */
 val LocalLively = staticCompositionLocalOf { true }
 
-/** Les calques dessinés par art/exporter.sh, chacun à sa place dans un cadre de 920 × 1120. */
-internal object ValetLayers {
-    const val WIDTH = 920f
-    const val HEIGHT = 1120f
+/**
+ * Les calques d'une marionnette, dessinés par art/exporter.sh dans [folder], chacun à sa place dans un cadre de
+ * 920 × 1120. [face] est le milieu du visage dans ce cadre, et [unit] la taille d'une unité du dessin d'origine.
+ */
+internal class PuppetLayers(private val folder: String, private val face: Offset, private val unit: Float) {
+    val WIDTH = 920f
+    val HEIGHT = 1120f
 
     private val places: Map<String, IntOffset> by lazy {
-        String(ValetLayers::class.java.getResourceAsStream("/valet/calques.txt")!!.readBytes()).lines().filter { it.isNotBlank() }.associate { line ->
+        String(PuppetLayers::class.java.getResourceAsStream("/$folder/calques.txt")!!.readBytes()).lines().filter { it.isNotBlank() }.associate { line ->
             val (name, x, y) = line.split(' ')
             name to IntOffset(x.toInt(), y.toInt())
         }
@@ -63,15 +66,26 @@ internal object ValetLayers {
     fun at(name: String) = places.getValue(name)
     fun image(name: String): Image = images.computeIfAbsent(name) {
         // Décodée tout de suite, et non au premier affichage.
-        val encoded = Image.makeFromEncoded(ValetLayers::class.java.getResourceAsStream("/valet/$name.webp")!!.readBytes())
+        val encoded = Image.makeFromEncoded(PuppetLayers::class.java.getResourceAsStream("/$folder/$name.webp")!!.readBytes())
         Image.makeFromBitmap(Bitmap.makeFromImage(encoded).apply { setImmutable() })
     }
 
     fun warmUp() = places.keys.forEach(::image)
 
-    /** Un point du dessin d'origine (art/valet.py, origine au milieu du visage), dans le cadre. */
-    fun spot(x: Float, y: Float) = Offset(468 + 2.24f * x, 434 + 2.24f * y)
+    /** Un point du dessin d'origine (origine au milieu du visage), dans le cadre. */
+    fun spot(x: Float, y: Float) = Offset(face.x + unit * x, face.y + unit * y)
+
+    /** Pose le calque [name] à sa place, décalé de [shift]. */
+    fun draw(sheet: Sheet, name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) {
+        val image = image(name)
+        val at = at(name)
+        val paint = if (alpha < 1f) faded.apply { setAlphaf(alpha) } else null
+        sheet.drawImageRect(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeXYWH(at.x + shift.x, at.y + shift.y, image.width.toFloat(), image.height.toFloat()), sampling, paint, false)
+    }
 }
+
+/** Le Valet : art/valet.py. */
+internal val ValetLayers = PuppetLayers("valet", Offset(468f, 434f), 2.24f)
 
 /** Où ça pivote : le cou pour la tête, les pieds pour le corps. */
 private val NECK = ValetLayers.spot(8f, 75f)
@@ -179,7 +193,7 @@ private suspend fun Motion.idle(mood: Mood) = coroutineScope {
 }
 
 /** Une courte attente comptée en images : une mimique se déroule au même rythme que son dessin. */
-private suspend fun hold(ms: Int) {
+internal suspend fun hold(ms: Int) {
     val start = withFrameNanos { it }
     while (withFrameNanos { it } - start < ms * 1_000_000L) continue
 }
@@ -282,7 +296,7 @@ internal fun Sheet.valet(mood: Mood, motion: ValetMotion) {
 }
 
 /** Décale de [shift], puis tourne de [turn] degrés et grandit de [scale] autour de [pivot]. */
-private inline fun Sheet.moved(shift: Offset, turn: Float = 0f, scale: Float = 1f, pivot: Offset = Offset.Zero, draw: () -> Unit) {
+internal inline fun Sheet.moved(shift: Offset, turn: Float = 0f, scale: Float = 1f, pivot: Offset = Offset.Zero, draw: () -> Unit) {
     save()
     translate(shift.x + pivot.x, shift.y + pivot.y)
     if (turn != 0f) rotate(turn)
@@ -307,12 +321,7 @@ private fun Sheet.extras(mood: Mood, name: String, motion: Motion) {
 private val sampling = FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR)
 private val faded = Paint()
 
-private fun Sheet.layer(name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) {
-    val image = ValetLayers.image(name)
-    val at = ValetLayers.at(name)
-    val paint = if (alpha < 1f) faded.apply { setAlphaf(alpha) } else null
-    drawImageRect(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeXYWH(at.x + shift.x, at.y + shift.y, image.width.toFloat(), image.height.toFloat()), sampling, paint, false)
-}
+private fun Sheet.layer(name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) = ValetLayers.draw(this, name, shift, alpha)
 
 /** Toutes les mimiques à la suite, pour les regarder : les captures des tests et la mise au point. */
 @Composable

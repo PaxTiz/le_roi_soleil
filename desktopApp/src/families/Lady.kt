@@ -1,99 +1,257 @@
 package solitaire.app.families
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.unit.dp
-import org.jetbrains.skia.PathBuilder
-import org.jetbrains.skia.Rect
-import solitaire.app.journey.Pen
-import solitaire.app.journey.stage
-import solitaire.app.journey.svg
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.jetbrains.skia.Canvas as Sheet
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.random.Random
 
-private const val CAMEO = 0xFFF3DCC8.toInt()
-private const val CAMEO_DARK = 0xFFD9B49C.toInt()
-private const val SHADOW = 0xFF3B2638.toInt()
-private const val GOLD = 0xFFE6A92F.toInt()
-private const val GOLD_DARK = 0xFFB97D1C.toInt()
-private const val PEARL = 0xFFFFF6E0.toInt()
-private const val RIBBON = 0xFFC8402F.toInt()
+/** La Dame : art/dame.py. Sa Fontange monte haut, son visage est donc plus bas dans le cadre que celui du Valet. */
+internal val LadyLayers = PuppetLayers("dame", Offset(468f, 524f), 2.12f)
+
+/** Où ça pivote : le cou pour la tête, la taille pour le corps, les poings pour les cartes et l'éventail. */
+private val NECK = LadyLayers.spot(8f, 70f)
+private val WAIST = LadyLayers.spot(0f, 300f)
+private val HAND = LadyLayers.spot(-128f, 214f)
+private val FAN_HAND = LadyLayers.spot(168f, 230f)
+private val LACE = LadyLayers.spot(8f, -134f)
+
+/** L'angle de chaque carte de son éventail, comme art/dame.py les dessine. */
+private val CARD_TURNS = listOf(-36f, -18f, 0f, 18f, 36f)
+
+/** Tout ce qui bouge chez la Dame, de 0 au repos à 1 au plus fort. */
+class LadyMotion internal constructor() {
+    internal val blink = Animatable(0f)
+    internal val glance = Animatable(0f)
+    internal val brow = Animatable(0f)
+    internal val tilt = Animatable(0f)
+    internal val fold = Animatable(0f)
+    internal val flutter = Animatable(0f)
+    internal val pop = Animatable(1f)
+    internal val shake = Animatable(0f)
+    internal val laugh = Animatable(0f)
+    internal val steam = Animatable(0f)
+    internal var mouthOpen by mutableStateOf(false)
+    internal var talkPhase by mutableStateOf(0f)
+}
 
 /**
- * La Dame, en attendant son portrait : un camée, son profil en ombre chinoise dans un médaillon doré. Elle se redresse
- * quand elle parle, cache son rire derrière son éventail et lève le menton quand on la vexe.
+ * Fait vivre la Dame : au repos, elle cligne des yeux, jette un regard de côté, resserre son jeu contre elle, tapote
+ * son éventail ; maligne, elle hausse les sourcils. Comme pour le Valet, ses mimiques ne disent rien de ce qu'elle
+ * cache. Elle sursaute quand son humeur change, et remue les lèvres tant que [talking].
  */
 @Composable
-fun Lady(mood: Mood, width: Float, height: Float, modifier: Modifier = Modifier, talking: Boolean = false) {
-    val pop = remember { Animatable(1f) }
-    var shown by remember { mutableFloatStateOf(0f) }
+fun rememberLadyMotion(mood: Mood, talking: Boolean): LadyMotion {
+    val motion = remember { LadyMotion() }
+    val lively = LocalLively.current
+    if (lively) LaunchedEffect(mood) { motion.idle(mood) }
+    var shown by remember { mutableStateOf(mood) }
     LaunchedEffect(mood) {
-        pop.snapTo(1.06f)
-        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
+        if (mood == shown) return@LaunchedEffect
+        shown = mood
+        motion.react(mood)
     }
-    LaunchedEffect(talking) {
-        if (!talking) { shown = 0f; return@LaunchedEffect }
-        val start = withFrameNanos { it }
-        while (true) withFrameNanos { shown = (it - start) / 1e9f }
+    LaunchedEffect(talking) { motion.talk(talking) }
+    return motion
+}
+
+/** La Dame en marionnette, dans un cadre de [width] × [height]. */
+@Composable
+fun Lady(mood: Mood, width: Float, height: Float, modifier: Modifier = Modifier, talking: Boolean = false) {
+    val motion = rememberLadyMotion(mood, talking)
+    Canvas(modifier.size(width.dp, height.dp)) { lady(mood, motion) }
+}
+
+private fun DrawScope.lady(mood: Mood, motion: LadyMotion) = drawIntoCanvas {
+    val canvas = it.skiaCanvas
+    canvas.save()
+    canvas.scale(size.width / LadyLayers.WIDTH, size.width / LadyLayers.WIDTH)
+    canvas.lady(mood, motion)
+    canvas.restore()
+}
+
+private suspend fun LadyMotion.talk(talking: Boolean) {
+    if (!talking) {
+        mouthOpen = false
+        talkPhase = 0f
+        return
     }
-    Canvas(modifier.size(width.dp, height.dp)) {
-        stage(Offset.Zero) { pen -> pen.at(0f, 0f, width / 200f) { pen.cameo(mood, pop.value, shown) } }
+    val start = withFrameNanos { it }
+    while (true) withFrameNanos { now ->
+        val ms = (now - start) / 1_000_000f
+        // Elle parle un peu plus vite que le Valet, d'une voix plus haute.
+        mouthOpen = (ms / 95).toInt() % 2 == 0
+        talkPhase = ms / 1000f
     }
 }
 
-private fun Pen.cameo(mood: Mood, pop: Float, talk: Float) {
-    val frame = PathBuilder().addOval(Rect(14f, 18f, 186f, 238f)).detach()
-    val inside = PathBuilder().addOval(Rect(26f, 30f, 174f, 226f)).detach()
-    shape(frame, GOLD, 5f)
-    for (i in 0 until 28) {
-        val a = i * 2 * Math.PI.toFloat() / 28
-        dot(100 + 80 * kotlin.math.cos(a), 128 + 104 * sin(a), 3.2f, GOLD_DARK)
-    }
-    shape(inside, CAMEO, 4f)
-    clip(inside) {
-        fill(svg("M26,150 Q100,120 174,150 V230 H26Z"), CAMEO_DARK, .55f)
-        val bob = if (talk > 0f) -abs(sin(talk * 9f)) * 2.5f else 0f
-        val chin = when (mood) { Mood.Angry -> -7f; Mood.Laughing -> 4f; Mood.Sly -> 0f }
-        at(100f, 238f + bob, pop) {
-            at(0f, 0f, turn = chin) { profile() }
-            if (mood == Mood.Laughing) fan()
+private suspend fun LadyMotion.idle(mood: Mood) = coroutineScope {
+    launch {
+        while (true) {
+            delay(Random.nextLong(1800, 4800))
+            blinkOnce()
+            if (Random.nextInt(4) == 0) { hold(120); blinkOnce() }
         }
     }
-    line(inside, 4f)
-}
-
-/** Son profil, tourné vers la gauche : la haute coiffure, le nez fier, le collier de perles. */
-private fun Pen.profile() {
-    at(-100f, -238f) {
-        // La fontange : un éventail de dentelle planté sur le chignon.
-        shape(svg("M90,40 L96,6 Q112,-2 128,6 L140,36 Q116,44 90,40Z"), PEARL, 3f)
-        line(svg("M100,38 L104,8 M112,40 L114,4 M124,38 L126,8"), 2f, CAMEO_DARK)
-        for ((x, y, r) in listOf(Triple(96f, 60f, 17f), Triple(114f, 48f, 19f), Triple(133f, 54f, 18f), Triple(146f, 74f, 16f), Triple(150f, 96f, 14f), Triple(146f, 118f, 13f))) dot(x, y, r, SHADOW)
-        fill(svg("M86,66 Q120,52 142,80 Q156,104 146,130 Q140,146 132,160 L134,190 Q150,200 174,208 L180,240 H26 L32,214 Q76,206 86,192 L88,170 Q80,168 76,160 Q72,154 73,148 Q66,146 68,141 Q64,137 70,133 Q64,131 66,126 Q57,123 60,117 L70,104 Q72,92 76,84 Q80,72 86,66Z"), SHADOW)
-        // Une boucle d'oreille et un nœud dans le chignon : les seules couleurs qu'elle s'autorise.
-        dot(122f, 150f, 4.5f, PEARL)
-        fill(svg("M150,108 Q164,98 168,110 Q164,120 150,114 Q160,126 152,132 Q144,124 150,114Z"), RIBBON)
-        for (i in 0..7) dot(92f + i * 6.5f, 188f + (i - 3.5f) * (i - 3.5f) * .5f, 3.2f, PEARL)
+    while (true) {
+        delay(Random.nextLong(4000, 9000))
+        when (Random.nextInt(if (mood == Mood.Sly) 4 else 3)) {
+            0 -> sideways()
+            1 -> foldCards()
+            2 -> tapFan()
+            else -> archBrow()
+        }
     }
 }
 
-/** L'éventail déplié devant la bouche : elle rit, mais il ne faut pas que ça se voie. */
-private fun Pen.fan() {
-    at(-38f, -96f, turn = -14f) {
-        shape(svg("M0,0 L-46,-34 Q-30,-56 -4,-60 Q22,-56 34,-36Z"), GOLD, 3.5f)
-        line(svg("M0,0 L-40,-40 M0,0 L-24,-54 M0,0 L-4,-60 M0,0 L16,-52 M0,0 L30,-40"), 1.8f, GOLD_DARK)
-        dot(0f, 0f, 4f, RIBBON)
+private suspend fun LadyMotion.blinkOnce() {
+    blink.animateTo(1f, tween(60))
+    hold(50)
+    blink.animateTo(0f, tween(90))
+}
+
+/** Un regard de côté, lent, puis l'autre : elle observe tout. */
+private suspend fun LadyMotion.sideways() {
+    glance.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+    hold(650)
+    glance.animateTo(-1f, tween(320, easing = FastOutSlowInEasing))
+    hold(500)
+    glance.animateTo(0f, tween(260))
+}
+
+/** Elle resserre son jeu contre elle, puis le rouvre en éventail. */
+private suspend fun LadyMotion.foldCards() {
+    fold.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+    hold(380)
+    fold.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 260f))
+}
+
+/** Deux petits coups d'éventail, et un hochement de tête gracieux. */
+private suspend fun LadyMotion.tapFan() = coroutineScope {
+    launch {
+        tilt.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+        hold(300)
+        tilt.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 160f))
     }
+    repeat(2) {
+        flutter.animateTo(1f, tween(110))
+        flutter.animateTo(0f, tween(150))
+    }
+}
+
+/** Un sourcil qui se hausse, deux fois : elle sait quelque chose. */
+private suspend fun LadyMotion.archBrow() {
+    repeat(2) {
+        brow.animateTo(1f, tween(120))
+        brow.animateTo(0f, tween(150))
+    }
+}
+
+/** Un changement d'humeur se voit : elle sursaute, puis trépigne de colère ou se tord de rire. */
+private suspend fun LadyMotion.react(mood: Mood) = coroutineScope {
+    launch {
+        pop.snapTo(1.07f)
+        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
+    }
+    when (mood) {
+        Mood.Angry -> {
+            launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
+            launch { steam.snapTo(0f); steam.animateTo(3f, tween(2400, easing = LinearEasing)); steam.snapTo(0f) }
+        }
+        Mood.Laughing -> {
+            launch { laugh.snapTo(1f); laugh.animateTo(0f, tween(1800, easing = LinearEasing)) }
+            launch { repeat(4) { flutter.animateTo(1f, tween(90)); flutter.animateTo(0f, tween(110)) } }
+        }
+        Mood.Sly -> launch { archBrow() }
+    }
+}
+
+/** Dessine la Dame dans son cadre de 920 × 1120 : à l'appelant de la mettre à l'échelle. */
+internal fun Sheet.lady(mood: Mood, motion: LadyMotion) {
+    val m = mood.file
+    val shakeX = sin(motion.shake.value * 46f) * motion.shake.value * 14f
+    val hop = -abs(sin(motion.laugh.value * 30f)) * motion.laugh.value * 22f
+    val talkBob = if (motion.talkPhase > 0f) -abs(sin(motion.talkPhase * 10f)) * 4f else 0f
+    moved(Offset(shakeX, hop), scale = motion.pop.value, pivot = WAIST) {
+        // La tête, ses boucles et sa Fontange pivotent ensemble sur le cou ; la dentelle tremble quand elle s'emporte.
+        val head: (() -> Unit) -> Unit = { draw -> moved(Offset(0f, talkBob + hop * 0.35f), turn = motion.tilt.value * 4f, pivot = NECK, draw = draw) }
+        head { layer("cheveux") }
+        layer("corps")
+        head {
+            layer("$m-visage")
+            moved(Offset.Zero, turn = shakeX * 0.4f, pivot = LACE) { layer("coiffe") }
+            val closed = motion.blink.value > 0.5f && LadyLayers.has("$m-fermes")
+            if (closed) layer("$m-fermes") else {
+                layer("$m-yeux")
+                if (LadyLayers.has("$m-pupilles")) layer("$m-pupilles", Offset(motion.glance.value * 9f, 0f))
+            }
+            layer("$m-paupieres", Offset(0f, -motion.brow.value * 12f))
+            if (!closed) layer("$m-cils")
+            layer("$m-nez")
+            layer(if (motion.mouthOpen) "$m-parle" else "$m-bouche")
+            if (LadyLayers.has("$m-extras")) extras(mood, "$m-extras", motion)
+        }
+        // Ses cartes se resserrent autour du poing, la plus à l'extérieur d'abord.
+        for (i in CARD_TURNS.indices) moved(Offset.Zero, turn = -CARD_TURNS[i] * motion.fold.value * 0.85f, pivot = HAND) { layer("carte-$i") }
+        layer("main")
+        moved(Offset.Zero, turn = motion.flutter.value * -9f, pivot = FAN_HAND) { layer("eventail") }
+    }
+}
+
+/** La vapeur de colère monte et se renouvelle ; les larmes de rire tremblent. */
+private fun Sheet.extras(mood: Mood, name: String, motion: LadyMotion) {
+    when (mood) {
+        Mood.Angry -> {
+            val rise = if (motion.steam.value > 0f) motion.steam.value % 1f else 0f
+            layer(name, Offset(0f, -rise * 40f), alpha = 1f - rise * 0.7f)
+        }
+        Mood.Laughing -> layer(name, Offset(0f, sin(motion.laugh.value * 60f) * motion.laugh.value * 6f))
+        Mood.Sly -> layer(name)
+    }
+}
+
+private fun Sheet.layer(name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) = LadyLayers.draw(this, name, shift, alpha)
+
+/** Toutes les mimiques à la suite, pour les regarder : les captures des tests et la mise au point. */
+@Composable
+internal fun LadyDemo(width: Float, height: Float) {
+    val motion = remember { LadyMotion() }
+    var mood by remember { mutableStateOf(Mood.Sly) }
+    var talking by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        hold(400); motion.blinkOnce()
+        hold(500); motion.sideways()
+        hold(400); motion.foldCards()
+        hold(300); motion.tapFan()
+        hold(300); motion.archBrow()
+        hold(300); talking = true; hold(1600); talking = false
+        hold(400); mood = Mood.Angry; motion.react(Mood.Angry)
+        hold(300); mood = Mood.Laughing; motion.react(Mood.Laughing)
+        hold(300)
+    }
+    LaunchedEffect(talking) { motion.talk(talking) }
+    Canvas(Modifier.size(width.dp, height.dp)) { lady(mood, motion) }
 }

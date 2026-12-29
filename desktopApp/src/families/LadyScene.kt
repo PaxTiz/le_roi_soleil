@@ -47,7 +47,7 @@ internal fun LadyRail(controller: FamilyController, height: Float) {
     val state = controller.state
     Box(Modifier.width(RAIL.dp).height(height.dp)) {
         val typing = rememberTyping(controller.speech, Voice.Lady)
-        Lady(controller.mood, 196f, 252f, Modifier.at(27f, 2f), talking = !typing.done)
+        Lady(controller.mood, 184f, 224f, Modifier.at(33f, 26f), talking = !typing.done)
         Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it) } }
         Speech(typing, 16, Modifier.at(18f, 272f).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
         val cards = state.patience

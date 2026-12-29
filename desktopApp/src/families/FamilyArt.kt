@@ -50,6 +50,7 @@ object FamilyArt {
     fun warmUp() {
         Member.all.forEach(::face)
         ValetLayers.warmUp()
+        LadyLayers.warmUp()
         back
     }
 

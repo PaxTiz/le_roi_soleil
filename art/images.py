@@ -4,6 +4,7 @@ from pathlib import Path
 from dessin import *
 from portraits import *
 from valet import valet, calques, commun, COMMUNS
+import dame
 FONT=Path(__file__).resolve().parent.parent/"desktopApp/resources/fonts/Lexend.ttf"
 FAMILLES=("pirate","dino","fantome","robot")   # meme ordre que Family dans le moteur
 COULEUR={"pirate":"#c8402f","dino":"#4c8a3f","fantome":"#6a58b8","robot":"#cf7f1f"}
@@ -63,3 +64,9 @@ liste=[(n,commun(n)) for n in COMMUNS]+[(f"{h}-{n}",c) for h in ("malin","furieu
 sortie.joinpath("calques.txt").write_text("\n".join(n for n,_ in liste)+"\n")
 rangs=-(-len(liste)//6)
 sortie.joinpath("calques.html").write_text(page(6*460,rangs*560,CALQUE+"".join(f'<svg x="{i%6*460}" y="{i//6*560}" width="460" height="560"><g transform="translate(234,217) scale(1.12)" filter="url(#calque)">{c}</g></svg>' for i,(n,c) in enumerate(liste))))
+# La Dame, pareil. Sa Fontange monte plus haut que la perruque du Valet : son visage est plus bas dans le cadre.
+CALQUE_DAME='<filter id="calque-dame" filterUnits="userSpaceOnUse" x="-260" y="-260" width="520" height="620"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>'
+liste=[(n,dame.commun(n)) for n in dame.COMMUNS]+[(f"{h}-{n}",c) for h in ("malin","furieux","hilare") for n,c in dame.calques(h).items() if n not in dame.COMMUNS]
+sortie.joinpath("calques-dame.txt").write_text("\n".join(n for n,_ in liste)+"\n")
+rangs=-(-len(liste)//6)
+sortie.joinpath("calques-dame.html").write_text(page(6*460,rangs*560,CALQUE_DAME+"".join(f'<svg x="{i%6*460}" y="{i//6*560}" width="460" height="560"><g transform="translate(234,262) scale(1.06)" filter="url(#calque-dame)">{c}</g></svg>' for i,(n,c) in enumerate(liste))))

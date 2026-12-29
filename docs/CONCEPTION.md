@@ -165,8 +165,11 @@ qu'on en a besoin. On choisit donc entre la carte utile et une question plus dis
 
 À l'écran, sa main est un éventail de dos de cartes dans la marge, et une grille des 24 cartes sert à la fois à
 demander et de **carnet** : un cachet sur les cartes qu'elle nous a prises, du gris sur celles qu'elle n'avait pas
-depuis sa dernière pioche, « elle en a » sur les familles où elle a demandé. En attendant son portrait, elle est un
-camée : son profil en ombre chinoise dans un médaillon.
+depuis sa dernière pioche, « elle en a » sur les familles où elle a demandé.
+
+La Dame est une marionnette, comme le Valet (`art/dame.py`). Elle a une coiffure à la Fontange, des boucles rousses,
+une robe violette et une mouche, ses cinq cartes serrées dans une main et son éventail fermé dans l'autre. Elle reste
+séduisante dans ses trois humeurs, même vexée. Au repos, elle regarde de côté, resserre son jeu et tapote son éventail.
 
 Simulé sur 300 tables : 87 % de victoires en déduisant de ses demandes, 56 % en demandant au hasard (79 % et 36 %
 avec deux compétences). Si elle redemandait comme nous, elle raflerait tout ce qui dépasse : moins de 10 % de
@@ -372,7 +375,7 @@ l'âge se reconnaît à la silhouette (brassards, appareil dentaire, tricorne, b
 
 **À faire**
 
-- Les portraits de la Dame et du Roi.
+- Le portrait du Roi.
 - Les chiffres des cartes assombries (endormies ou devinées) se lisent mal quand la vue est floue.
 
 ## Premier prototype
@@ -385,7 +388,7 @@ dessinés. Le solitaire classique est intact.
 
 **Ajouté ensuite** : [les jardins](#la-carte), avec leurs étapes et les compétences à débloquer.
 
-**Hors du prototype** : le portrait de la Dame et sa place dans l'aventure, le Roi, et les événements à table.
+**Hors du prototype** : la place de la Dame dans l'aventure, le Roi, et les événements à table.
 
 ### Règles ajoutées en le construisant (à confirmer en jouant)
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Redessine les images du jeu dans desktopApp/resources (families, collection, valet, journey et menu). Sur macOS, avec ImageMagick.
+# Redessine les images du jeu dans desktopApp/resources (families, collection, valet, dame, journey et menu). Sur macOS, avec ImageMagick.
 set -eu
 cd "$(dirname "$0")"
 sortie=../desktopApp/resources/families
@@ -30,6 +30,16 @@ i=0; while read -r n; do
   echo "$n $(magick "$k" -trim -format "%X %Y" info:)" >> "$valet/calques.txt"
   magick "$k" -trim +repage -quality 90 "$valet/$n.webp"; i=$((i + 1))
 done < "$tmp/calques.txt"
+# La marionnette de la Dame, pareil.
+rangs=$(( ($(wc -l < "$tmp/calques-dame.txt") + 5) / 6 ))
+swift rendu.swift "$tmp/calques-dame.html" "$tmp/calques-dame.png" 2760 $((rangs * 560)) 5520
+magick "$tmp/calques-dame.png" -crop 920x1120 +repage "$tmp/d%02d.png"
+lady=../desktopApp/resources/dame; mkdir -p "$lady"; : > "$lady/calques.txt"
+i=0; while read -r n; do
+  k="$tmp/$(printf d%02d $i).png"
+  echo "$n $(magick "$k" -trim -format "%X %Y" info:)" >> "$lady/calques.txt"
+  magick "$k" -trim +repage -quality 90 "$lady/$n.webp"; i=$((i + 1))
+done < "$tmp/calques-dame.txt"
 # Les personnages de la carte : une rangee de six cases.
 (cd carte && python3 personnages.py "$tmp/carte.html")
 swift rendu.swift "$tmp/carte.html" "$tmp/carte.png" 1440 270

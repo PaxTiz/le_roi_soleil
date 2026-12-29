@@ -388,7 +388,7 @@ private fun TheEnd(controller: FamilyController) {
     Veil(alpha = if (won) 0.3f else 0.6f) {
         Row(Modifier.panel().padding(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             val lady = controller.rival == Rival.Lady
-            if (lady) Lady(if (won) Mood.Angry else Mood.Laughing, 200f, 256f) else Valet(if (won) Mood.Angry else Mood.Laughing, 200f, 243f)
+            if (lady) Lady(if (won) Mood.Angry else Mood.Laughing, 200f, 243f) else Valet(if (won) Mood.Angry else Mood.Laughing, 200f, 243f)
             Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Say(if (won) (if (lady) "Plus une carte !" else "Démasqué !") else "Table perdue", 36, color = Ink.Line)
                 Say(if (lady) (if (won) LadyWords.EMPTIED else LadyWords.LOST) else if (won) Words.unmasked else Words.lost, 19, color = Ink.Line)
