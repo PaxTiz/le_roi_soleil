@@ -284,6 +284,13 @@ histoires de famille. Quelques pistes :
   d'époque, les gags peuvent être anachroniques.
 - **Le Valet est un domestique de grande maison**, soigné et sobre : livrée, cravate de dentelle, gants, plateau.
   Le comique vient de son sourire et de la carte dans sa manche, pas du costume.
+- **Les personnages sont des marionnettes** (dans le prototype) : leur portrait est découpé en calques, que le jeu
+  anime. Au repos, le Valet cligne des yeux, regarde en coin, bat les cartes de son plateau, salue de la tête et, quand
+  il est malin, hausse les sourcils en faisant briller sa dent en or. Il sursaute quand son humeur change, tremble de
+  colère ou se tord de rire. Son regard en coin ne trahit pas ses bluffs : il en fait autant quand il dit vrai. Dans
+  les jardins, le villageois trépigne en attendant qu'on choisisse.
+- **Les répliques s'écrivent à la machine** (dans le prototype), avec un babil synthétisé à la voix de chacun ; un clic
+  termine la phrase.
 
 `art/exporter.sh` redessine toutes les images du jeu.
 

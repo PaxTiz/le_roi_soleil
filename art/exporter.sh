@@ -1,5 +1,5 @@
 #!/bin/sh
-# Redessine les images du jeu dans desktopApp/resources (families, collection, journey et menu). Sur macOS, avec ImageMagick.
+# Redessine les images du jeu dans desktopApp/resources (families, collection, valet, journey et menu). Sur macOS, avec ImageMagick.
 set -eu
 cd "$(dirname "$0")"
 sortie=../desktopApp/resources/families
@@ -7,7 +7,6 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp" __pycache__ carte/__pycache__' EXIT
 mkdir -p "$sortie"
 python3 images.py "$tmp"
 swift rendu.swift "$tmp/cartes.html" "$tmp/cartes.png" 1992 2260
-swift rendu.swift "$tmp/valet.html" "$tmp/valet.png" 1380 560
 # Rendu Retina (x2), reduit a une taille suffisante pour les grands ecrans.
 magick "$tmp/cartes.png" -resize 3984x -crop 664x904 +repage -resize 464x "$tmp/c%02d.png"
 i=0; for f in 0 1 2 3; do for a in 1 2 3 4 5 6; do
@@ -22,14 +21,21 @@ i=0; for f in 0 1 2 3; do for a in 1 2 3 4 5 6; do
   magick "$tmp/$(printf h%02d $i).png" -quality 88 "$collection/$f-$a.webp"; i=$((i + 1))
 done; done
 magick "$tmp/h24.png" -quality 88 "$collection/dos.webp"
-magick "$tmp/valet.png" -resize 2760x -crop 920x1120 +repage "$tmp/v%d.png"
-i=0; for h in malin furieux hilare; do magick "$tmp/v$i.png" -quality 90 "$sortie/valet-$h.webp"; i=$((i + 1)); done
-# Les personnages de la carte : une rangee de neuf cases.
+# La marionnette du Valet : chaque calque rogne au plus juste, et sa place dans le cadre de 920 x 1120.
+swift rendu.swift "$tmp/calques.html" "$tmp/calques.png" 2760 3360 5520
+magick "$tmp/calques.png" -crop 920x1120 +repage "$tmp/k%02d.png"
+valet=../desktopApp/resources/valet; mkdir -p "$valet"; : > "$valet/calques.txt"
+i=0; while read -r n; do
+  k="$tmp/$(printf k%02d $i).png"
+  echo "$n $(magick "$k" -trim -format "%X %Y" info:)" >> "$valet/calques.txt"
+  magick "$k" -trim +repage -quality 90 "$valet/$n.webp"; i=$((i + 1))
+done < "$tmp/calques.txt"
+# Les personnages de la carte : une rangee de six cases.
 (cd carte && python3 personnages.py "$tmp/carte.html")
-swift rendu.swift "$tmp/carte.html" "$tmp/carte.png" 2160 270
-magick "$tmp/carte.png" -resize 4320x -crop 480x540 +repage "$tmp/p%d.png"
+swift rendu.swift "$tmp/carte.html" "$tmp/carte.png" 1440 270
+magick "$tmp/carte.png" -resize 2880x -crop 480x540 +repage "$tmp/p%d.png"
 carte=../desktopApp/resources/journey; mkdir -p "$carte"
-i=0; for n in face pas-0 pas-1 pas-2 pas-3 pas-4 valet-malin valet-furieux valet-hilare; do
+i=0; for n in face pas-0 pas-1 pas-2 pas-3 pas-4; do
   magick "$tmp/p$i.png" -quality 90 "$carte/$n.webp"; i=$((i + 1))
 done
 # Les cartes du menu.

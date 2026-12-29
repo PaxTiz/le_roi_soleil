@@ -43,6 +43,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import solitaire.app.Voice
 import solitaire.app.journey.stage
 import solitaire.engine.families.Battle
 import solitaire.engine.families.Family
@@ -79,13 +80,14 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = arrival.value }.clickable(interactionSource = null, indication = null) {}) {
         Wall()
         val valetY = EDGE - 300 + (1 - arrival.value) * 180
-        Picture(FamilyArt.valet(controller.mood), 246f, 300f, Modifier.at(center - 123, valetY))
+        val typing = rememberTyping(if (controller.unveiled > LANES) controller.speech else "${Words.claims(battle.claims)} ${controller.speech}", Voice.Valet)
+        Valet(controller.mood, 246f, 300f, Modifier.at(center - 123, valetY), talking = !typing.done)
         Box(Modifier.at(0f, EDGE).fillMaxSize().drawBehind {
             drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width / 2, 120.dp.toPx()), radius = size.width * 0.6f))
             stage(Offset.Zero) { TableTop.edge(it, width, -10f) }
         })
 
-        Bubble(if (controller.unveiled > LANES) controller.speech else "${Words.claims(battle.claims)} ${controller.speech}", center)
+        Bubble(typing, center)
         Known(controller, width)
 
         for (lane in 0 until LANES) {
@@ -139,13 +141,13 @@ private fun Wall() {
 }
 
 @Composable
-private fun Bubble(text: String, center: Float) {
+private fun Bubble(typing: Typing, center: Float) {
     Box(Modifier.at(36f, 52f).width((center - 36 - 150).dp).drawBehind {
         val y = minOf(44.dp.toPx(), size.height / 2 - 13.dp.toPx())
         val tail = Path().apply { moveTo(size.width - 4.dp.toPx(), y); lineTo(size.width + 26.dp.toPx(), y + 14.dp.toPx()); lineTo(size.width - 4.dp.toPx(), y + 26.dp.toPx()); close() }
         drawPath(tail, Ink.Paper)
         drawPath(tail, Ink.Line, style = Stroke(3.dp.toPx()))
-    }.paper(radius = 18).padding(horizontal = 20.dp, vertical = 14.dp)) { Speech(text, 21) }
+    }.paper(radius = 18).padding(horizontal = 20.dp, vertical = 14.dp)) { Speech(typing, 21) }
 }
 
 /** Aide-mémoire : les 24 cartes, en couleur quand on sait où elles sont. Une annonce en couleur est donc un mensonge. */

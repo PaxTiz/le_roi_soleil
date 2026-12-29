@@ -1,5 +1,6 @@
 package solitaire.app
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -12,6 +13,7 @@ import solitaire.app.families.FamilyStore
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
 import solitaire.app.families.SavedTable
+import solitaire.app.families.LocalLively
 import solitaire.app.ui.App
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
@@ -46,7 +48,10 @@ class FamilyPlayTest {
             GameController(SaveStore(folder.resolve("save.properties")), Sound(available = false))
         }
         val table: FamilyController get() = app.families
-        private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) { App(app) }
+        private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {
+            // Les mimiques au repos tombent au hasard : coupées ici, où l'on vérifie que rien ne bouge au repos.
+            CompositionLocalProvider(LocalLively provides false) { App(app) }
+        }
         private var time = 0L
 
         init {

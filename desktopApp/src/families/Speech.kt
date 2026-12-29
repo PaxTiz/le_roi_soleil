@@ -80,7 +80,12 @@ fun rememberTyping(text: String, voice: Voice?): Typing {
 
 /** Une réplique : elle s'écrit à la machine, et un clic la termine. */
 @Composable
-fun Speech(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Line, align: TextAlign = TextAlign.Start, voice: Voice? = Voice.Valet) {
-    val typing = rememberTyping(text, voice)
+fun Speech(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Line, align: TextAlign = TextAlign.Start, voice: Voice? = Voice.Valet) =
+    Speech(rememberTyping(text, voice), size, modifier, color, align)
+
+/** La même, quand celui qui parle doit savoir s'il a fini : sa bouche bouge pendant qu'elle s'écrit. */
+@Composable
+fun Speech(typing: Typing, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Line, align: TextAlign = TextAlign.Start) {
+    val text = typing.text
     Say(text, size, modifier.clickable(interactionSource = null, indication = null, enabled = !typing.done) { typing.finish() }, color, align, typing.shown)
 }

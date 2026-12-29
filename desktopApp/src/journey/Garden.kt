@@ -8,6 +8,9 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.Point
 import org.jetbrains.skia.Shader
+import solitaire.app.families.ValetLayers
+import solitaire.app.families.ValetMotion
+import solitaire.app.families.valet
 import solitaire.app.journey.Pen.Companion.INK
 import solitaire.app.journey.Pen.Companion.NIGHT
 import solitaire.app.journey.Pen.Companion.ring
@@ -138,7 +141,13 @@ internal object Garden {
 
     // --- La scène entière ---
 
-    fun draw(pen: Pen, show: Show) {
+    /** Le Valet animé, et le trépignement du villageois : posés par l'écran le temps d'un dessin. */
+    private var valet: ValetMotion? = null
+    private var stamp = 0f
+
+    fun draw(pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f) {
+        this.valet = valet
+        this.stamp = stamp
         pen.camera = camera(show)
         val calm = 1 - smooth(show.dive * 2.2f)
         pen.canvas.drawPaint(Paint().apply { color = HALL })
@@ -313,10 +322,9 @@ internal object Garden {
     /** Pendant la plongée, le Valet surgit de derrière la table. */
     private fun Pen.host(prop: Spot3, show: Show) {
         val up = smooth((show.dive - .02f) / .3f)
-        val image = Cast.valet(show.mood)
         val base = Spot3(prop.x, prop.y + .1f, prop.z + .55f)
         standing(base.copy(y = base.y - 1.7f * (1 - up) + .3f * sin(PI.toFloat() * up)), .9f) {
-            clip(BUST) { picture(image, -120f, -250f, 240f, 270f) }
+            clip(BUST) { bust(show) }
             line(SHOULDERS, 5f)
         }
     }
@@ -351,7 +359,7 @@ internal object Garden {
         face(inside, 0xFF7D1F22.toInt(), 3f)
         val foot = at(Spot3(x, y + .22f, z))
         val opening = outline(inside)
-        clip(opening) { at(foot.x, foot.y, camera.scale(y + 1.5f, z) / 100) { picture(Cast.valet(show.mood), -120f, -250f, 240f, 270f) } }
+        clip(opening) { at(foot.x, foot.y, camera.scale(y + 1.5f, z) / 100) { bust(show) } }
         opening.close()
     }
 
@@ -402,6 +410,17 @@ internal object Garden {
         face(hole, 0xFF0B0612.toInt(), 3f)
     }
 
+    /** Le Valet en buste, dans la case de 240 × 270 unités d'un personnage de la carte, les pieds en (0, 0). */
+    private fun Pen.bust(show: Show) {
+        val motion = valet ?: return
+        canvas.save()
+        canvas.translate(-3f, -124f)
+        canvas.scale(.62f / 2.24f, .62f / 2.24f)
+        canvas.translate(-ValetLayers.spot(0f, 0f).x, -ValetLayers.spot(0f, 0f).y)
+        canvas.valet(show.mood, motion)
+        canvas.restore()
+    }
+
     private fun Pen.villager(show: Show, p: Spot3) {
         val walking = show.walking
         val step = if (walking) sin(show.walk * 52) else 0f
@@ -411,7 +430,13 @@ internal object Garden {
             val alpha = 1 - smooth((show.dive - .08f) / .3f)
             if (alpha <= 0f) return
             if (alpha == 1f) shadow(p.x, p.y, p.z)
-            return standing(p.copy(y = p.y + .07f * abs(step)), .92f) { canvas.rotate(3 * step); picture(image, -120f, -250f, 240f, 270f, alpha) }
+            // Quand il attend, il trépigne : un petit saut, tassé à l'atterrissage.
+            val jump = sin(PI.toFloat() * stamp)
+            return standing(p.copy(y = p.y + .07f * abs(step) + .16f * jump), .92f) {
+                canvas.rotate(3 * step)
+                if (stamp > 0f) canvas.scale(1 - .05f * jump, 1 + .06f * jump)
+                picture(image, -120f, -250f, 240f, 270f, alpha)
+            }
         }
         // Le sol s'ouvre. Il reste en l'air le temps de comprendre, ravi, puis il tombe.
         val drop = ((show.fall - .62f) / .3f).coerceAtLeast(0f)

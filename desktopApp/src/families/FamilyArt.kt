@@ -49,13 +49,12 @@ object FamilyArt {
     /** Décode tout d'avance, pendant que le joueur est au menu : la première table s'ouvre sans à-coup. */
     fun warmUp() {
         Member.all.forEach(::face)
-        Mood.entries.forEach(::valet)
+        ValetLayers.warmUp()
         back
     }
 
     fun face(who: Member) = image("${who.family.ordinal}-${who.age}")
     val back get() = image("dos")
-    fun valet(mood: Mood) = image("valet-${mood.file}")
 
     /** Où se trouve le symbole de la famille dans l'image d'une carte. */
     val symbolAt = IntOffset(319, 34)

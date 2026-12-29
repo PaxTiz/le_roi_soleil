@@ -33,11 +33,21 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlin.random.Random
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 import solitaire.app.families.Choice
+import solitaire.app.Voice
+import solitaire.app.families.LocalLively
 import solitaire.app.families.Speech
+import solitaire.app.families.Typing
+import solitaire.app.families.rememberTyping
+import solitaire.app.families.rememberValetMotion
 import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.Ink
@@ -61,6 +71,16 @@ fun JourneyScreen(controller: JourneyController) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
         val show = controller.show
+        // Le Valet remue la bouche tant que sa réplique s'écrit.
+        val typing = rememberTyping(controller.says ?: "", Voice.Valet)
+        val valet = rememberValetMotion(show.mood, talking = controller.says != null && !typing.done)
+        val stamp = remember { Animatable(0f) }
+        if (LocalLively.current && controller.waiting) LaunchedEffect(Unit) {
+            while (true) {
+                delay(Random.nextLong(5000, 11000))
+                repeat(2) { stamp.animateTo(1f, tween(320, easing = LinearEasing)); stamp.snapTo(0f) }
+            }
+        }
         val size = Offset(MIN_WIDTH + 2 * margin.x, MIN_HEIGHT + 2 * margin.y)
         val tabletop by produceState<Image?>(null, scale, size) {
             val layout = FamilyLayout(controller.table.shown, size.x, size.y)
@@ -80,11 +100,11 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointerEvent(PointerEventType.Enter) { it.changes.first().position.let { at -> controller.point(at, placeAt(at)) } }
                         .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position)?.let(controller::choose) },
                 ) {
-                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show) }
+                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value) }
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
                 }
-                Overlay(controller, margin)
+                Overlay(controller, margin, typing)
             }
             Canvas(Modifier.fillMaxSize()) {
                 val frame = if (controller.seated) show.curtain else 1 - smooth(show.dive * 1.7f)
@@ -114,7 +134,7 @@ internal fun DrawScope.stage(margin: Offset, draw: (Pen) -> Unit) = drawIntoCanv
 
 /** Les noms des étapes, les répliques du Valet et l'aide : du texte net par-dessus le dessin. */
 @Composable
-private fun Overlay(controller: JourneyController, margin: Offset) {
+private fun Overlay(controller: JourneyController, margin: Offset, typing: Typing) {
     val show = controller.show
     if (controller.waiting) {
         val camera = Garden.camera(show)
@@ -130,7 +150,7 @@ private fun Overlay(controller: JourneyController, margin: Offset) {
     val says = controller.says
     if (says != null && show.dive < .05f) {
         val seat by remember(controller) { derivedStateOf { Garden.camera(show).project(Place.Throne.site.let { Spot3(it.x - 1.1f, it.height + 2.65f, it.z) }) } }
-        Speech(says, 18, Modifier.at(margin.x + seat.x - 262, margin.y + seat.y).width(250.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        Speech(typing, 18, Modifier.at(margin.x + seat.x - 262, margin.y + seat.y).width(250.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
     }
 }
 

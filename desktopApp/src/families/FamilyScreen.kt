@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import solitaire.app.Voice
 import solitaire.app.journey.stage
 import solitaire.engine.families.Action
 import solitaire.engine.families.BABY
@@ -291,15 +292,17 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
 private fun Rail(controller: FamilyController, layout: FamilyLayout, height: Float) {
     val state = controller.state
     Box(Modifier.width(RAIL.dp).height(height.dp)) {
+        // Sa bouche bouge tant que sa réplique s'écrit.
+        val typing = rememberTyping(controller.speech, Voice.Valet)
         // À chaque donne, il surgit derrière le bord de la table.
         val rise = remember { Animatable(0f) }
         LaunchedEffect(controller.dealNumber) {
             rise.snapTo(0f)
             rise.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
         }
-        Box(Modifier.at(32f, 0f).size(186.dp, 256.dp).clipToBounds()) { Picture(FamilyArt.valet(controller.mood), 186f, 226f, Modifier.at(0f, 34f + 240 * (1 - rise.value))) }
+        Box(Modifier.at(32f, 0f).size(186.dp, 256.dp).clipToBounds()) { Valet(controller.mood, 186f, 226f, Modifier.at(0f, 34f + 240 * (1 - rise.value)), talking = !typing.done) }
         Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it); TableTop.bars(it, layout) } }
-        Speech(controller.speech, 16, Modifier.at(18f, 276f).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        Speech(typing, 16, Modifier.at(18f, 276f).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
         // Tant que la cage est vide, un écriteau dit à quoi elle sert.
         if (state.hostages.isEmpty()) Box(Modifier.at(14f, 442f).width(222.dp), contentAlignment = Alignment.Center) { Say("Otages", 16, Modifier.paper(Ink.PaperSoft, 7).padding(horizontal = 11.dp, vertical = 3.dp), Ink.Line) }
         val cards = state.patience
@@ -380,7 +383,7 @@ private fun TheEnd(controller: FamilyController) {
     if (!ready) return
     Veil(alpha = if (won) 0.3f else 0.6f) {
         Row(Modifier.panel().padding(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Picture(FamilyArt.valet(if (won) Mood.Angry else Mood.Laughing), 200f, 243f)
+            Valet(if (won) Mood.Angry else Mood.Laughing, 200f, 243f)
             Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Say(if (won) "Démasqué !" else "Table perdue", 36, color = Ink.Line)
                 Say(if (won) Words.unmasked else Words.lost, 19, color = Ink.Line)

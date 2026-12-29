@@ -1,9 +1,9 @@
-# Compose les images du jeu : appele par exporter.sh. Ecrit cartes.html et valet.html dans le dossier donne.
+# Compose les images du jeu : appele par exporter.sh. Ecrit cartes.html et calques.html dans le dossier donne.
 import sys
 from pathlib import Path
 from dessin import *
 from portraits import *
-from valet import valet
+from valet import valet, calques, commun, COMMUNS
 FONT=Path(__file__).resolve().parent.parent/"desktopApp/resources/fonts/Lexend.ttf"
 FAMILLES=("pirate","dino","fantome","robot")   # meme ordre que Family dans le moteur
 COULEUR={"pirate":"#c8402f","dino":"#4c8a3f","fantome":"#6a58b8","robot":"#cf7f1f"}
@@ -56,4 +56,10 @@ def page(w,h,o): return f'<!doctype html><meta charset="utf-8"><body style="marg
 sortie=Path(sys.argv[1])
 tuiles=[carte(f,a) for f in FAMILLES for a in range(1,7)]+[dos()]
 sortie.joinpath("cartes.html").write_text(page(6*LW,5*LH,"".join(f'<g transform="translate({i%6*LW+16},{i//6*LH+16})">{t}</g>' for i,t in enumerate(tuiles))))
-sortie.joinpath("valet.html").write_text(page(3*460,560,"".join(f'<svg x="{i*460}" width="460" height="560"><g transform="translate(234,217) scale(1.12)" filter="url(#main)">{valet(h)}</g></svg>' for i,h in enumerate(("malin","furieux","hilare")))))
+# La marionnette du Valet : un calque par case, tous cadres pareil, pour qu'ils se superposent au pixel pres.
+# La meme ondulation que filter#main, mais sur une zone fixe : les petits calques ne sont pas rognes.
+CALQUE='<filter id="calque" filterUnits="userSpaceOnUse" x="-260" y="-230" width="520" height="580"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>'
+liste=[(n,commun(n)) for n in COMMUNS]+[(f"{h}-{n}",c) for h in ("malin","furieux","hilare") for n,c in calques(h).items() if n not in COMMUNS]
+sortie.joinpath("calques.txt").write_text("\n".join(n for n,_ in liste)+"\n")
+rangs=-(-len(liste)//6)
+sortie.joinpath("calques.html").write_text(page(6*460,rangs*560,CALQUE+"".join(f'<svg x="{i%6*460}" y="{i//6*560}" width="460" height="560"><g transform="translate(234,217) scale(1.12)" filter="url(#calque)">{c}</g></svg>' for i,(n,c) in enumerate(liste))))
