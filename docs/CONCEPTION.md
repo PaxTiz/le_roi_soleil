@@ -148,7 +148,7 @@ Au solitaire, il manque toujours une carte : ici, c'est elle qui l'a en main.
 **Proposé** : une bonne réponse donne le droit de rejouer, et la Dame retient tout. Demander une carte lui apprend
 qu'on en a besoin. On choisit donc entre la carte utile et une question plus discrète.
 
-**Dans le moteur** (pas encore à l'écran) :
+**Dans le prototype** (menu « Une table », puis « Table de la Dame ») :
 
 1. La table n'a que **quatre colonnes**. À la donne, la Dame prend **cinq cartes** en main : ce sont elles qui
    manquent au solitaire.
@@ -162,6 +162,11 @@ qu'on en a besoin. On choisit donc entre la carte utile et une question plus dis
    dans ses familles, et pioche.
 5. On gagne quand **sa main est vide**, on perd quand elle tient **huit cartes**. L'ancêtre la fait taire une manche ;
    le grand-parent, en devinant des cartes cachées, réduit les endroits où elle peut cacher les siennes.
+
+À l'écran, sa main est un éventail de dos de cartes dans la marge, et une grille des 24 cartes sert à la fois à
+demander et de **carnet** : un cachet sur les cartes qu'elle nous a prises, du gris sur celles qu'elle n'avait pas
+depuis sa dernière pioche, « elle en a » sur les familles où elle a demandé. En attendant son portrait, elle est un
+camée : son profil en ombre chinoise dans un médaillon.
 
 Simulé sur 300 tables : 87 % de victoires en déduisant de ses demandes, 56 % en demandant au hasard (79 % et 36 %
 avec deux compétences). Si elle redemandait comme nous, elle raflerait tout ce qui dépasse : moins de 10 % de
@@ -380,7 +385,7 @@ dessinés. Le solitaire classique est intact.
 
 **Ajouté ensuite** : [les jardins](#la-carte), avec leurs étapes et les compétences à débloquer.
 
-**Hors du prototype** : la Dame, le Roi, la collection et les événements à table.
+**Hors du prototype** : le portrait de la Dame et sa place dans l'aventure, le Roi, et les événements à table.
 
 ### Règles ajoutées en le construisant (à confirmer en jouant)
 

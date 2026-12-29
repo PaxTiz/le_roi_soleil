@@ -18,6 +18,7 @@ import solitaire.engine.families.GRANDPARENT
 import solitaire.engine.families.Happening
 import solitaire.engine.families.Member
 import solitaire.engine.families.Outcome
+import solitaire.engine.families.Rival
 import solitaire.engine.families.Spot
 import solitaire.engine.families.TableRules
 import solitaire.engine.families.TableState
@@ -98,7 +99,14 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     val canResume: Boolean get() = session != null && !state.over
     val tablesWon: Int get() = save.won
     val inBattle: Boolean get() = state.battle != null || verdict != null
-    private val idle get() = session != null && !state.over && !inBattle && !rulesOpen && held == null
+    private val idle get() = session != null && !state.over && !inBattle && !state.asking && !rulesOpen && held == null
+
+    /** Qui est assis en face. */
+    val rival: Rival get() = session?.game?.rival ?: save.rules.rival
+
+    /** Aux 7 familles, la carte que l'indice conseille de demander. */
+    var suggested: Member? by mutableStateOf(null)
+        private set
 
     /** Quand la table est gagnée, l'affichage range toutes les cartes à leur place. */
     val shown: TableState
@@ -106,7 +114,8 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     val inJourney: Boolean get() = onOver != null
 
-    fun start(allSkills: Boolean) = begin(Random.nextLong(), TableRules(if (allSkills) FamilyGame.ALL_SKILLS else FamilyGame.FIRST_SKILLS))
+    fun start(allSkills: Boolean, rival: Rival = Rival.Valet) =
+        begin(Random.nextLong(), TableRules(if (allSkills) FamilyGame.ALL_SKILLS else FamilyGame.FIRST_SKILLS, rival = rival))
     fun startSame() = begin(Random.nextLong(), save.rules)
     fun again() = begin(game.seed, save.rules)
 
@@ -137,7 +146,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         settleHands()
         mood = Mood.Sly
         state = checkNotNull(session).state
-        say(if (state.battle != null) Words.challenge else Words.welcome)
+        say(when {
+            rival == Rival.Lady -> if (state.asking) LadyWords.round else LadyWords.welcome
+            state.battle != null -> Words.challenge
+            else -> Words.welcome
+        })
         dealNumber++
         sound.play(Sfx.Deal)
     }
@@ -267,6 +280,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     }
 
     fun hint() {
+        if (state.asking && !state.over) {
+            suggested = Advisor(game).ask(state).card
+            sound.play(Sfx.Hint)
+            return
+        }
         if (!idle) return
         settleHands()
         when (val action = Advisor(game).suggest(state)) {
@@ -318,6 +336,15 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             state.over && inJourney -> leave()
             else -> draw()
         }
+    }
+
+    // --- 7 familles ---
+
+    /** « Dans la famille…, je voudrais… » */
+    fun ask(card: Member) {
+        if (!state.asking || !game.canAsk(state, card)) return sound.play(Sfx.Refused)
+        suggested = null
+        play(Action.Ask(card))
     }
 
     // --- Bataille ---
@@ -413,8 +440,31 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         settleHands()
         refresh()
         happenings.forEach(::react)
+        if (rival == Rival.Lady) tell(happenings)
         return true
     }
+
+    /** La Dame commente en une seule phrase tout ce qui vient de se passer : réponse, puis sa propre demande. */
+    private fun tell(happenings: List<Happening>) {
+        val parts = mutableListOf<String>()
+        for (happening in happenings) when (happening) {
+            Happening.RoundStarted -> { mood = Mood.Sly; parts += pick(LadyWords.round) }
+            is Happening.Answered -> if (happening.granted) { mood = Mood.Angry; parts += pick(LadyWords.given) } else { mood = Mood.Laughing; parts += pick(LadyWords.refused) }
+            is Happening.LadyAsked -> {
+                parts += LadyWords.ask(happening.card)
+                parts += pick(if (happening.granted) LadyWords.took else LadyWords.missed)
+                if (happening.granted) mood = Mood.Laughing
+            }
+            Happening.LadySilenced -> { mood = Mood.Angry; parts += pick(LadyWords.silenced) }
+            Happening.Emptied -> { mood = Mood.Angry; parts.clear(); parts += LadyWords.EMPTIED }
+            Happening.Lost -> { mood = Mood.Laughing; parts.clear(); parts += LadyWords.LOST }
+            else -> Unit
+        }
+        if (parts.isNotEmpty()) speech = parts.joinToString(" ")
+        happenings.forEach { if (it is Happening.Answered || it is Happening.LadyAsked) sound.play(if ((it as? Happening.Answered)?.granted == true) Sfx.Hint else Sfx.Place) }
+    }
+
+    private fun pick(lines: List<String>) = lines.random()
 
     private fun settleHands() {
         held = null
@@ -450,7 +500,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             is Happening.Moved -> if (happening.to == Spot.Home) sound.playFoundation(happening.cards.last().age * 2) else sound.play(Sfx.Place)
             is Happening.SkillUsed -> {
                 sound.play(Sfx.Hint)
-                if (happening.who.age == ELDER) {
+                if (happening.who.age == ELDER && rival == Rival.Valet) {
                     mood = Mood.Angry
                     say(Words.skipped)
                 }

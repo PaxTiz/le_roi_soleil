@@ -41,6 +41,9 @@ class Voice(val pitch: Float, val fall: Float = 0.85f, val volume: Float = 0.45f
     companion object {
         /** Médium et pincé : un domestique qui se retient de rire. */
         val Valet = Voice(330f, fall = 0.8f)
+
+        /** Haut perché et chantant : une précieuse qui se croit à l'opéra. */
+        val Lady = Voice(560f, fall = 0.92f, volume = 0.38f)
     }
 }
 

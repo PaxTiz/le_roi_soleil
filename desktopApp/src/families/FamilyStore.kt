@@ -2,6 +2,7 @@ package solitaire.app.families
 
 import solitaire.app.journey.toAges
 import solitaire.engine.families.FamilyGame
+import solitaire.engine.families.Rival
 import solitaire.engine.families.TableRules
 import java.io.IOException
 import java.nio.file.Files
@@ -22,7 +23,7 @@ data class SavedTable(
     val rulesSeen: Boolean = false,
 )
 
-/** Une table contre le Valet, dans son propre fichier : elle ne peut pas abîmer le solitaire classique. */
+/** Une table contre le Valet ou la Dame, dans son propre fichier : elle ne peut pas abîmer le solitaire classique. */
 class FamilyStore(private val file: Path) {
     fun load(): SavedTable {
         val values = readProperties(file)
@@ -30,7 +31,10 @@ class FamilyStore(private val file: Path) {
         val skills = values.getProperty("skills")?.toAges() ?: if (values.getProperty("allSkills") == "false") FamilyGame.FIRST_SKILLS else FamilyGame.ALL_SKILLS
         return SavedTable(
             values.getProperty("seed")?.toLongOrNull(),
-            TableRules(skills, values.getProperty("patience")?.toIntOrNull() ?: FamilyGame.PATIENCE, values.getProperty("passes")?.toIntOrNull() ?: 0),
+            TableRules(
+                skills, values.getProperty("patience")?.toIntOrNull() ?: FamilyGame.PATIENCE, values.getProperty("passes")?.toIntOrNull() ?: 0,
+                Rival.entries.firstOrNull { it.name == values.getProperty("rival") } ?: Rival.Valet,
+            ),
             values.getProperty("actions").orEmpty(),
             values.getProperty("won")?.toIntOrNull() ?: 0,
             values.getProperty("lost")?.toIntOrNull() ?: 0,
@@ -45,6 +49,7 @@ class FamilyStore(private val file: Path) {
             put("skills", table.rules.skills.sorted().joinToString(","))
             put("patience", table.rules.patience.toString())
             put("passes", table.rules.passes.toString())
+            put("rival", table.rules.rival.name)
             put("actions", table.actions)
             put("won", table.won.toString())
             put("lost", table.lost.toString())

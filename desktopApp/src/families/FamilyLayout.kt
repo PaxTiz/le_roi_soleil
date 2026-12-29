@@ -50,6 +50,14 @@ class FamilyLayout(val state: TableState, val width: Float, val height: Float) {
     val lanes = state.columns.indices.map { column(it).x }
     fun hostage(index: Int) = Offset(41f + index * 92f, 410f)
 
+    /** La main de la Dame, en éventail dans la marge : plus elle a de cartes, plus elles se serrent. */
+    fun inHand(index: Int, count: Int): Offset {
+        val step = if (count <= 1) 0f else ((236f - 20 - CARD_WIDTH * HOSTAGE_SCALE) / (count - 1)).coerceAtMost(44f)
+        val width = step * (count - 1) + CARD_WIDTH * HOSTAGE_SCALE
+        val middle = (count - 1) / 2f
+        return Offset(125f - width / 2 + index * step, 418f + 2.2f * (index - middle) * (index - middle))
+    }
+
     private val steps: List<Pair<Float, Float>> = state.columns.map { column ->
         val covered = column.dropLast(1)
         val down = covered.count { !it.faceUp && !it.known }
@@ -73,6 +81,8 @@ class FamilyLayout(val state: TableState, val width: Float, val height: Float) {
             }
         }
         state.hostages.forEachIndexed { index, who -> put(who, CardPlace(hostage(index), order++, Side.Face, HOSTAGE_SCALE)) }
+        // Dans l'ordre où elle les a reçues : triées, leur place trahirait ce qu'elle tient.
+        state.hand.forEachIndexed { index, who -> put(who, CardPlace(inHand(index, state.hand.size), order++, Side.Back, HOSTAGE_SCALE)) }
     }
 
     /** Cartes posées sur une autre sans suivre la règle, par un passe-droit ou une compétence : elles portent un cachet. */

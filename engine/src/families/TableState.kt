@@ -23,6 +23,13 @@ enum class Rival { Valet, Lady }
  */
 data class Question(val card: Member, val byLady: Boolean, val granted: Boolean, val drew: Boolean = false)
 
+/**
+ * Ce qu'on peut savoir de la main de la Dame en écoutant : [held], les cartes qu'elle nous a prises et pas rendues ;
+ * [lacking], celles qu'elle n'avait pas, ou qu'elle a demandées, depuis sa dernière pioche ; [betrayed], les familles
+ * dans lesquelles elle a demandé, donc qu'elle tenait.
+ */
+class Notebook(val held: Set<Member>, val lacking: Set<Member>, val betrayed: Set<Family>)
+
 /** État immuable d'une table. Dans chaque pile, la dernière carte est celle du dessus. */
 data class TableState(
     val columns: List<List<Placed>>,
@@ -73,6 +80,23 @@ data class TableState(
 
     /** Le dessus des colonnes et de la défausse : ce que la Dame peut prendre. */
     val free: List<Member> get() = fighters + listOfNotNull(waste.lastOrNull())
+
+    val notebook: Notebook get() {
+        val held = mutableSetOf<Member>()
+        val lacking = mutableSetOf<Member>()
+        val betrayed = mutableSetOf<Family>()
+        for (q in questions) {
+            when {
+                q.byLady && q.granted -> held += q.card
+                !q.byLady && q.granted -> held -= q.card
+                else -> lacking += q.card
+            }
+            if (q.byLady) betrayed += q.card.family
+            // Une pioche peut lui avoir apporté n'importe quelle carte : ce qu'on croyait absent ne l'est plus forcément.
+            if (q.drew) lacking.clear()
+        }
+        return Notebook(held, lacking - held, betrayed)
+    }
 
     /** Âge attendu à la maison : le plus petit qui manque, car un passe-droit peut avoir laissé un trou. */
     fun expected(family: Family): Int? = (BABY..ELDER).firstOrNull { age -> homes.getValue(family).none { it.age == age } }

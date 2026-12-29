@@ -60,6 +60,7 @@ import solitaire.engine.families.BABY
 import solitaire.engine.families.Camp
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
+import solitaire.engine.families.Rival
 import solitaire.engine.families.TableState
 import kotlin.math.PI
 import kotlin.math.abs
@@ -84,6 +85,7 @@ fun FamilyScreen(controller: FamilyController) {
                 Rail(controller, layout, height)
                 InfoLine(controller, layout, width, height)
                 if (controller.inBattle) BattleScene(controller, width, height)
+                if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, height)
                 if (controller.state.over && !controller.inBattle) TheEnd(controller)
                 if (controller.rulesOpen) Rules(controller)
             }
@@ -150,7 +152,7 @@ private fun Slots(controller: FamilyController, layout: FamilyLayout) {
     val draw = when {
         state.stock.isNotEmpty() || state.over -> ""
         state.waste.isNotEmpty() -> "Retourner la défausse"
-        controller.canResume && controller.game.isLegal(state, Action.Draw) -> "Défier le Valet"
+        controller.canResume && controller.game.isLegal(state, Action.Draw) -> if (controller.rival == Rival.Lady) "Défier la Dame" else "Défier le Valet"
         else -> ""
     }
     Slot(layout.stock, draw, Ink.Line, 19)
@@ -287,9 +289,10 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
     }
 }
 
-/** La marge : le Valet, ses menaces, et les commandes. */
+/** La marge : l'adversaire, ses menaces, et les commandes. */
 @Composable
 private fun Rail(controller: FamilyController, layout: FamilyLayout, height: Float) {
+    if (controller.rival == Rival.Lady) return LadyRail(controller, height)
     val state = controller.state
     Box(Modifier.width(RAIL.dp).height(height.dp)) {
         // Sa bouche bouge tant que sa réplique s'écrit.
@@ -365,8 +368,9 @@ internal fun Veil(alpha: Float = 0.6f, onClick: () -> Unit = {}, content: @Compo
 private fun Rules(controller: FamilyController) {
     Veil(onClick = controller::closeRules) {
         Column(Modifier.width(760.dp).panel().padding(34.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            Say("Contre le Valet", 32, color = Ink.Line)
-            for (rule in Words.rules(controller.game.patience)) Say(rule, 19, color = Ink.Line)
+            val lady = controller.rival == Rival.Lady
+            Say(if (lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line)
+            for (rule in if (lady) LadyWords.rules(controller.game.patience) else Words.rules(controller.game.patience)) Say(rule, 19, color = Ink.Line)
             InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
         }
     }
@@ -383,10 +387,11 @@ private fun TheEnd(controller: FamilyController) {
     if (!ready) return
     Veil(alpha = if (won) 0.3f else 0.6f) {
         Row(Modifier.panel().padding(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Valet(if (won) Mood.Angry else Mood.Laughing, 200f, 243f)
+            val lady = controller.rival == Rival.Lady
+            if (lady) Lady(if (won) Mood.Angry else Mood.Laughing, 200f, 256f) else Valet(if (won) Mood.Angry else Mood.Laughing, 200f, 243f)
             Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Say(if (won) "Démasqué !" else "Table perdue", 36, color = Ink.Line)
-                Say(if (won) Words.unmasked else Words.lost, 19, color = Ink.Line)
+                Say(if (won) (if (lady) "Plus une carte !" else "Démasqué !") else "Table perdue", 36, color = Ink.Line)
+                Say(if (lady) (if (won) LadyWords.EMPTIED else LadyWords.LOST) else if (won) Words.unmasked else Words.lost, 19, color = Ink.Line)
                 val tables = controller.tablesWon
                 if (won) Say("En ${controller.state.moves} coups. ${if (tables == 1) "Première table gagnée !" else "$tables tables gagnées."}", 17, color = Ink.Line.copy(alpha = 0.75f))
                 if (controller.inJourney) InkButton(if (won) "Continuer" else "Remonter", Modifier.fillMaxWidth().height(50.dp), primary = true, size = 19) { controller.back() }

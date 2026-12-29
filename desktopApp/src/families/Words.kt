@@ -21,7 +21,7 @@ object Words {
         else -> "ancêtre"
     }
 
-    private fun family(family: Family) = when (family) {
+    fun family(family: Family) = when (family) {
         Family.Pirate -> "pirate"
         Family.Dino -> "dinosaure"
         Family.Ghost -> "fantôme"
@@ -50,7 +50,7 @@ object Words {
         TEEN -> "Ado : désobéit. Il se pose sur un parent du même camp."
         PARENT -> "Parent : porte. Il s'installe dans une colonne vide avec sa pile."
         GRANDPARENT -> "Grand-parent : devine. Il révèle deux cartes cachées."
-        else -> "Ancêtre : impose. Le Valet passera son prochain tour."
+        else -> "Ancêtre : impose. Ton adversaire passera son prochain tour."
     }
 
     fun fightingSkill(age: Int) = when (age) {
@@ -86,4 +86,37 @@ object Words {
     val lost = "Deux otages ! Il va falloir agrandir le château."
 
     fun claims(cards: List<Member>) = "J'ai posé un ${name(cards[0])}, un ${name(cards[1])} et un ${name(cards[2])}."
+}
+
+/** Les mots de la Dame et de ses 7 familles. */
+object LadyWords {
+    /** « le bébé », « l'enfant »… */
+    fun the(age: Int) = Words.age(age).let { if (it.first() in "aeéio") "l'$it" else "le $it" }
+
+    /** La phrase rituelle : « Dans la famille pirate, je voudrais l'enfant. » */
+    fun ask(card: Member) = "Dans la famille ${Words.family(card.family)}, je voudrais ${the(card.age)}."
+
+    val welcome = listOf(
+        "Asseyez-vous. Je ne joue pas pour gagner, je joue pour que vous perdiez.",
+        "Encore un admirateur ? Mettez-vous là, on va causer.",
+        "Je retiens tout, vous savez. Surtout ce qui ne me regarde pas.",
+    )
+    val round = listOf("À vous, très cher. Demandez-moi une carte.", "Les 7 familles ! Mon moment préféré de la conversation.", "Une petite question ? Je suis tout ouïe.")
+    val given = listOf("Oh. Vous avez de la chance, ou des oreilles.", "La voilà. Prenez-en soin, elle m'est chère.", "Tsss. Qui vous l'a dit ?", "Bien vu. Je vous déteste un peu.")
+    val refused = listOf("Pioche ! Dans la vôtre.", "Que nenni ! Je me sers.", "Absolument pas. Pioche !")
+    val took = listOf("Merci !", "Je la garde.", "À moi !")
+    val missed = listOf("Pas là ? Pioche !", "Tant pis, pioche !")
+    val silenced = listOf("L'ancêtre a raison, je me tais. Pour une fois.", "Bon, bon. Je garde mes questions.")
+    const val EMPTIED = "Je n'ai plus rien en main, ni rien à dire. C'est bien la première fois."
+    const val LOST = "Huit cartes ! La famille est au complet. Vous pouvez disposer."
+    const val PICK = "Dans la famille…, je voudrais… Clique sur la carte à lui demander."
+
+    fun rules(patience: Int) = listOf(
+        "Pose chaque carte sur l'âge juste au-dessus, en alternant les cadres. Une colonne vide attend un 6.",
+        "Range chaque famille en haut, du plus jeune (1) au plus vieux (6).",
+        "La Dame cache cinq cartes en main. Toutes les ${if (patience == 2) "deux" else "trois"} cartes piochées, on joue aux 7 familles.",
+        "Demande-lui une carte, dans une famille dont tu montres une carte, ou dans laquelle elle a demandé. Si elle l'a, elle te la donne et tu redemandes.",
+        "Sinon, « Pioche ! » : elle prend le dessus de ta pioche. Puis elle te demande une carte : celles du dessus des colonnes et de la défausse ne sont pas à l'abri.",
+        "Le carnet note tout ce qui s'est dit. Vide sa main pour gagner ; à huit cartes, elle a gagné.",
+    )
 }

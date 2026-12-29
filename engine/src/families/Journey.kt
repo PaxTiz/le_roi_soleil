@@ -17,8 +17,9 @@ data class TableRules(
     val patience: Int = FamilyGame.PATIENCE,
     /** Passe-droits déjà en poche en s'asseyant. */
     val passes: Int = 0,
+    val rival: Rival = Rival.Valet,
 ) {
-    fun game(seed: Long) = FamilyGame(seed, skills, patience = patience, passes = passes)
+    fun game(seed: Long) = FamilyGame(seed, skills, if (rival == Rival.Lady) FamilyGame.LADY_COLUMNS else FamilyGame.COLUMNS, patience, passes, rival)
 }
 
 /** Ce qu'on fait à une étape. */

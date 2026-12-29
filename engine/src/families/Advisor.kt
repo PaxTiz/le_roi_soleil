@@ -47,24 +47,14 @@ class Advisor(private val game: FamilyGame) {
      */
     fun ask(state: TableState): Action.Ask {
         val choices = game.questions(state)
-        val held = mutableSetOf<Member>()
-        val lacking = mutableSetOf<Member>()
-        val families = mutableMapOf<Family, Int>()
-        for ((i, q) in state.questions.withIndex()) {
-            when {
-                q.byLady && q.granted -> held += q.card
-                !q.byLady && q.granted -> held -= q.card
-                else -> lacking += q.card
-            }
-            if (q.byLady) families[q.card.family] = i
-            // Une pioche peut lui avoir apporté n'importe quelle carte : ce qu'on croyait absent ne l'est plus forcément.
-            if (q.drew) lacking.clear()
-        }
+        val notes = state.notebook
+        // Les familles trahies le plus récemment comptent le plus.
+        val families = state.questions.withIndex().filter { it.value.byLady }.associate { it.value.card.family to it.index }
         val needed = state.free.flatMap { top -> Member.all.filter { it.follows(top) } } + Family.entries.mapNotNull { f -> state.expected(f)?.let { Member(f, it) } }
         val best = choices.maxBy { card ->
             when {
-                card in held -> 1000
-                card in lacking -> -1000
+                card in notes.held -> 1000
+                card in notes.lacking -> -1000
                 else -> 0
             } + (families[card.family]?.let { 10 + it } ?: 0) + if (card in needed) 1 else 0
         }
