@@ -18,6 +18,7 @@ object CollectionWords {
     const val NEXT = "Suivante"
     const val STRAIGHTEN = "Redresser"
     const val CLOSE = "Fermer"
+    const val BACK = "Retour"
 
     fun tab(family: Family?) = family?.let(::family) ?: "Tous"
 

@@ -147,8 +147,9 @@ fun CollectionScreen(controller: CollectionController) {
                 }
                 for (who in Member.all) key(who) { GridCard(controller, who) }
                 Note(controller)
-                if (controller.opened == null) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
-                    Say(CollectionWords.KEYS, 18)
+                if (controller.opened == null) {
+                    Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
+                    InkButton(CollectionWords.BACK, Modifier.at(24f, 722f).size(150.dp, 42.dp), "Échap") { controller.back() }
                 }
             }
             controller.opened?.let { Viewer(controller, it, margin) }

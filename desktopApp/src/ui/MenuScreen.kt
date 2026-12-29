@@ -46,6 +46,7 @@ import solitaire.app.GameController
 import solitaire.app.MenuItem
 import solitaire.app.Screen
 import solitaire.app.families.Choice
+import solitaire.app.families.InkButton
 import solitaire.app.families.Lady
 import solitaire.app.families.Mood
 import solitaire.app.families.Valet
@@ -123,6 +124,8 @@ fun MenuScreen(controller: GameController) {
                     MenuCard(controller, item, index, pose, chosen)
                 }
                 if (table) Rivals(controller)
+                // L'éventail des adversaires n'a pas de ligne « Retour » : un bouton en tient lieu.
+                if (controller.screen == Screen.Table) InkButton("Retour", Modifier.at(24f, 722f).size(150.dp, 42.dp), "Échap") { controller.back() }
                 if (opened < 0 || controller.screen == Screen.Table) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
                     Box(Modifier.at(150f, 598f).width(940.dp), contentAlignment = Alignment.Center) {
                         Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
