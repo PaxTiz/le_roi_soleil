@@ -11,7 +11,9 @@ L'application contient deux jeux :
   aventure (carte « L'aventure », les jardins) ou à une table seule (« Une table »).
 - **Le classique**, un Klondike en pixel art : le point de départ du projet, gardé en souvenir.
 
-Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md).
+Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md), ce qu'il reste à faire dans
+[docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md), et le catalogue des mini-jeux dans
+[docs/MINI-JEUX.md](docs/MINI-JEUX.md).
 
 ```sh
 ./kotlin run -m desktopApp   # jouer

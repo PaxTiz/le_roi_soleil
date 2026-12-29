@@ -6,7 +6,8 @@ Le style est choisi ; les règles se précisent en jouant.
 
 Chaque partie sépare ce qui est **décidé**, ce qui est **dans le prototype** (jouable, à confirmer en jouant) et ce
 qui est seulement **proposé** (évoqué, mais ni validé ni développé).
-Les trous connus sont listés dans [Questions ouvertes](#questions-ouvertes).
+Les trous connus sont listés dans [Questions ouvertes](#questions-ouvertes), et la suite des travaux dans la
+[feuille de route](FEUILLE-DE-ROUTE.md).
 
 ## L'idée en une phrase
 
@@ -20,6 +21,7 @@ seul à la table : des adversaires tricheurs et drôles y imposent leurs propres
 - Ni une copie de [solitaire(ish)](https://apps.apple.com/fr/app/solitaire-ish/id6746262752), le point de
   départ, ni un solitaire de plus sans âme.
 - Un jeu **incrémental** : ce qu'on débloque reste acquis.
+- **La rejouabilité avant tout** : deux aventures ne doivent pas se ressembler (pas encore atteint).
 - Un **mélange** du solitaire avec d'autres jeux de société.
 - Un rythme en partie donné par des **événements aléatoires**.
 - Une structure inspirée d'[Inscryption](https://fr.wikipedia.org/wiki/Inscryption) : on avance sur une
@@ -31,7 +33,14 @@ seul à la table : des adversaires tricheurs et drôles y imposent leurs propres
 1. Ça s'explique en une phrase, et n'importe qui peut y jouer.
 2. Ça reste dans l'esprit jeu de plateau ou jeu de cartes : ni réflexes, ni adresse à la souris.
 3. Ça laisse un vrai choix au joueur. Le hasard propose, il ne punit pas sans recours.
-4. Ça agit sur le solitaire en cours. Ce n'est pas un mini-jeu à côté.
+4. Un **combat** contre un adversaire agit sur le solitaire en cours. Les **mini-jeux** de l'aventure, eux, sont libres,
+   tant qu'ils restent des jeux de table.
+
+**La boucle de l'aventure** (décidée, pas encore dans le jeu) : les mini-jeux rapportent des pièces, le marchand les
+échange contre des améliorations, et elles aident à battre des boss difficiles, au solitaire. Une aventure doit durer
+beaucoup plus que les dix minutes actuelles. Perdre contre un boss coûte une bougie ; le battre en rallume une, s'il en
+manque. Détail dans la [feuille de route](FEUILLE-DE-ROUTE.md#2-la-boucle-du-jeu) et le
+[catalogue des mini-jeux](MINI-JEUX.md).
 
 ## Les cartes
 
@@ -221,6 +230,10 @@ règle.
 - **Décidé** : son jeu est un **plateau avec des pièces à déplacer**, comme les dames ou les échecs, mais avec une
   mécanique entièrement inventée et bien plus simple. Il se complique à mesure qu'on avance : le Joker du Valet se bat
   facilement, celui du Roi demande du savoir-faire, et le dernier Joker a tout.
+- **La table devient le spectacle** : face à lui, l'espace de jeu se transforme. Un public apparaît, comme sur une scène
+  de théâtre, et la partie fait partie intégrante de la représentation. Voir les pistes dans la
+  [feuille de route](FEUILLE-DE-ROUTE.md#6-le-joker).
+- À trancher : les boss se jouent désormais au solitaire. Le Joker est-il l'exception ?
 - À creuser : nos propres cartes comme pièces, chacune bougeant selon le verbe de son âge, pour que les règles
   s'apprennent déjà au solitaire ; un signe qui le trahit dans les jardins (un grelot), pour qu'il ne tombe pas sans
   prévenir ; une rencontre garantie avant la fin ; et ce que la fin dit de lui.
@@ -230,7 +243,7 @@ règle.
 **Décidé**
 
 - On avance sur une carte du monde à chaque table gagnée. Les rencontres apportent bonus, malus et surprises.
-- Après une défaite, on **recommence depuis le début**, en conservant **tout ce qui a été débloqué**.
+- Quand toutes les bougies sont éteintes, on **recommence depuis le début**, en conservant **tout ce qui a été débloqué**.
 
 **Proposé**
 
@@ -317,7 +330,7 @@ règle.
 | Cloche, vert | Un souper : on rallume une bougie |
 | Chevalet, bleu | Le peintre : il réveille une compétence |
 | Étal, jaune | Le marchand : on dépense ses pièces |
-| Puits, turquoise | Le puits aux vœux : un pari (pas encore dans le jeu) |
+| Puits, turquoise | Un mini-jeu, à choisir ou à piocher (pas encore dans le jeu, voir [le catalogue](MINI-JEUX.md)) |
 
 Maquette dessinée par `art/carte/carte.py`.
 
@@ -340,7 +353,8 @@ Maquette dessinée par `art/carte/carte.py`.
 - Quitter le jeu pendant l'entracte le reprend directement dans les salons.
 
 La disposition des estrades est toujours la même ; la donne, les rencontres, la trappe et la surprise de la Dame
-changent.
+changent. C'est trop peu : les parties se ressemblent. Ce qui sera tiré au hasard est décrit dans la
+[feuille de route](FEUILLE-DE-ROUTE.md#ce-qui-doit-changer-à-chaque-partie).
 
 ### Pourquoi des tables courtes
 
@@ -504,8 +518,7 @@ Cinq colonnes, le Valet joue toutes les trois cartes, 300 tables simulées
 Une table dure un peu moins de 35 coups, avec environ deux tours du Valet. Avec deux compétences, le robot n'a pas
 terminé 3 % des tables. C'est un premier adversaire, volontairement facile.
 
-**Ordre ensuite** : le Roi, son portrait et sa chambre. Le Mikado est le plus gros morceau, car le jeu ne connaît que
-des colonnes, pas des tas en vrac. Puis le Joker.
+**La suite** : voir la [feuille de route](FEUILLE-DE-ROUTE.md).
 
 ### Dans le code
 
@@ -552,7 +565,7 @@ des colonnes, pas des tas en vrac. Puis le Joker.
 |---|---|
 | Dames et échecs | Règles trop compliquées à apprendre et à programmer |
 | 1, 2, 3, soleil | Pas un jeu de plateau |
-| Pouilleux, Memory | Remplacés par la bataille et les 7 familles |
+| Pouilleux, Memory, comme jeux d'un adversaire | Remplacés par la bataille et les 7 familles |
 | Familles Boulanger et Jardinier | Des métiers, pas des univers |
 | Trois tempéraments par tranche d'âge | Trop peu : chaque âge a maintenant sa compétence |
 | Un pouvoir par famille dès le départ | Trop à retenir en plus des âges |
