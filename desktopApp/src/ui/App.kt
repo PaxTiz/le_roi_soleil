@@ -44,6 +44,7 @@ import solitaire.app.board.AnimationLoop
 import solitaire.app.board.Backdrop
 import solitaire.app.board.BoardLayout
 import solitaire.app.board.BoardView
+import solitaire.app.collection.CollectionScreen
 import solitaire.app.families.FamilyScreen
 import solitaire.app.journey.JourneyScreen
 
@@ -53,6 +54,7 @@ const val RAIL_WIDTH = 124
 fun App(controller: GameController) {
     if (controller.screen == Screen.Families) return FamilyScreen(controller.families)
     if (controller.screen == Screen.Journey) return JourneyScreen(controller.journey)
+    if (controller.screen == Screen.Collection) return CollectionScreen(controller.collection)
     if (controller.screen != Screen.Game) return MenuScreen(controller)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth

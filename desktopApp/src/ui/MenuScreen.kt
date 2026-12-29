@@ -67,12 +67,15 @@ private const val GAME_NAME = "La Roi Soleil"
 
 private const val WIDTH = 190f
 private const val HEIGHT = WIDTH * 904 / 664
-private val ART = listOf("aventure", "table", "classique", "reglages", "quitter")
+/** L'éventail des cartes : leur écart, et la place du milieu. */
+private const val SPREAD = 190f
+private const val MIDDLE = 2.5f
+private val ART = listOf("aventure", "table", "classique", "collection", "reglages", "quitter")
 
 /** Où se trouve une carte du menu : son centre, son inclinaison et sa taille. */
 private class Pose(val x: Float, val y: Float, val turn: Float = 0f, val scale: Float = 1f, val alpha: Float = 1f)
 
-/** Le menu : le théâtre avant le lever du rideau. Cinq cartes à choisir ; celle qu'on prend montre ce qu'elle propose. */
+/** Le menu : le théâtre avant le lever du rideau. Six cartes à choisir ; celle qu'on prend montre ce qu'elle propose. */
 @Composable
 fun MenuScreen(controller: GameController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -103,9 +106,9 @@ fun MenuScreen(controller: GameController) {
                     val pose = when {
                         !dealt -> Pose(620f, 1000f)
                         opened == index -> Pose(330f, 440f, -3f, 1.42f)
-                        opened >= 0 -> Pose(620f + (index - 2) * 200, 900f, alpha = 0f)
-                        chosen -> Pose(620f + (index - 2) * 202, 392f, 0f, 1.14f)
-                        else -> Pose(620f + (index - 2) * 202, 408f + (index - 2) * (index - 2) * 6, (index - 2) * 2.4f)
+                        opened >= 0 -> Pose(620f + (index - MIDDLE) * 180, 900f, alpha = 0f)
+                        chosen -> Pose(620f + (index - MIDDLE) * SPREAD, 392f, 0f, 1.14f)
+                        else -> Pose(620f + (index - MIDDLE) * SPREAD, 408f + (index - MIDDLE) * (index - MIDDLE) * 6, (index - MIDDLE) * 2.4f)
                     }
                     MenuCard(controller, item, index, pose, chosen)
                 }

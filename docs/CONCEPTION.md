@@ -293,8 +293,12 @@ histoires de famille. Quelques pistes :
 - **La pioche et les familles rangées ne se ressemblent plus** : le Valet sert les cartes sur son plateau d'argent, à
   gauche ; les familles se rangent dans quatre niches de velours creusées dans le bois, à droite.
 - Le Valet est dans sa loge, la même que son trône des jardins. Les otages sont derrière des barreaux.
-- **Le menu est le théâtre avant le lever du rideau** : cinq grandes cartes de tarot à choisir. La carte choisie grandit et
+- **Le menu est le théâtre avant le lever du rideau** : six grandes cartes de tarot à choisir. La carte choisie grandit et
   montre ce qu'elle propose. Lancer l'aventure lève ce même rideau.
+- **La collection** montre les 24 cartes sur le rideau : un onglet pour toutes, puis un par famille, du bébé à
+  l'ancêtre. Une carte ouverte arrive face cachée et se retourne ; on la tourne dans tous les sens, on voit son dos, on
+  zoome. Pour l'instant, toutes les cartes y sont : rien ne s'y débloque encore (voir la collection proposée dans
+  [L'aventure](#laventure)).
 
 **À faire**
 

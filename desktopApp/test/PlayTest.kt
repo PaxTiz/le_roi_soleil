@@ -100,7 +100,7 @@ class PlayTest {
         Table(SavedGame(), resume = false).use { table ->
             val game = table.controller
             table.run(1f); table.shot("0-menu-premier")
-            assertEquals(listOf("L'aventure", "Une table", "Le classique", "Réglages", "Quitter"), game.menu.map { it.label })
+            assertEquals(listOf("L'aventure", "Une table", "Le classique", "La collection", "Réglages", "Quitter"), game.menu.map { it.label })
             game.choose("Le classique")
             assertFalse(game.menu.any { it.label == "Reprendre" })
             game.back()

@@ -1,4 +1,4 @@
-# Les cinq cartes du menu, dans le cadre des cartes du jeu : un chiffre romain, une scene, et un bandeau vide pour le titre.
+# Les six cartes du menu, dans le cadre des cartes du jeu : un chiffre romain, une scene, et un bandeau vide pour le titre.
 import base64
 from images import *
 VILLAGEOIS=Path(__file__).resolve().parent.parent/"desktopApp/resources/journey/face.webp"
@@ -22,6 +22,17 @@ def classique(): # trois cartes ordinaires, avec un seul roi
     o='<rect y="50" width="300" height="380" fill="#2f6f6a"/>'+parquet("#7fc0ae",.3)+rayons(150,300,16,"#fff1c0",.14)+nimbe(150,226,122)
     def c(r,t,d,f): return f'<g transform="translate(150,420) rotate({r}) translate(0,-188)">'+P("M-58,-88 Q-58,-98 -48,-98 H48 Q58,-98 58,-88 V88 Q58,98 48,98 H-48 Q-58,98 -58,88Z","#fff6e0",5.5)+T(-34,-58,38,t,f)+f'<g transform="translate(6,16) scale(1.35)">{F(d,f)}</g></g>'
     return o+c(-28,"V",TREFLE,INK)+c(26,"D",COEUR,"#c8402f")+c(-1,"R",PIQUE,INK)
+def collection(): # trois cartes epinglees sur le velours, et la loupe pour les regarder de pres
+    o='<rect y="50" width="300" height="380" fill="#6e3248"/>'+parquet("#d98aa6",.14)+rayons(150,220,16,"#fff1c0",.16)+nimbe(150,214,116)
+    def c(x,y,r,f):
+        fond,_=FOND[f]
+        return f'<g transform="translate({x},{y}) rotate({r})">'+P("M-44,-62 H44 V62 H-44Z",fond,4.5)+P("M-44,-62 H44 V-34 H-44Z",COULEUR[f],4.5)+f'<g transform="translate(26,-48) scale(.42)">{SYM[f](COULEUR[f])}</g>'+C(0,10,24,COULEUR[f],4)+f'<g transform="translate(0,11) scale(.75)">{SYM[f](COULEUR[f])}</g>'+C(0,-70,7,"#c8402f",3.5)+dot(-2,-72,2.2,"#fff")+'</g>'
+    o+=c(82,214,-12,"pirate")+c(218,212,11,"fantome")+c(150,190,-1,"dino")
+    o+=P("M-10,322 H310 V430 H-10Z","#6b3d22",5)+L("M-10,338 H310",3.5,"#8a5434")
+    o+='<g transform="translate(184,262) rotate(-32)">'+P("M-10,52 h20 v76 q0,8 -10,8 q-10,0 -10,-8Z","#8a5434",5)+L("M-10,62 h20 M-10,72 h20",3.5,"#e6a92f")+'</g>'
+    o+=C(166,234,58,"#e6a92f",6)+'<circle cx="166" cy="234" r="46" fill="#d6f0f6" fill-opacity=".45" stroke="#1c1826" stroke-width="4"/>'
+    o+=f'<g transform="translate(166,236) scale(1.7)">{SYM["robot"]("#cf7f1f").replace("#fff","#fff6e0")}</g>'+L("M136,212 Q148,198 166,196",5,"#fff")
+    return o
 def reglages(): # un cor de chasse qui ne connait pas le mot « moderato »
     o='<rect y="50" width="300" height="380" fill="#34508f"/>'+rayons(120,250,16,"#cfe0ff",.2)+nimbe(146,240,118)
     tube="M58,150 Q34,176 60,204 M60,204 A72,72 0 1 0 128,176 Q88,180 70,160"
@@ -41,6 +52,6 @@ def quitter(): # la sortie des artistes
 def arcane(n,dessin,c):
     return support("#f4ead3",f'''<g clip-path="url(#cadre)"><g filter="url(#main)">{dessin()}{angles(56,352,P("M-6,-6 H27 Q26,24 -6,27Z","#f4ead3",5))}</g><path d="M-5,-5 H305 V56 H-5Z" fill="{c}" stroke="{INK}" stroke-width="5"/><path d="M-5,352 H305 V430 H-5Z" fill="#f4ead3" stroke="{INK}" stroke-width="5"/></g>
 <text x="150" y="42" font-size="38" text-anchor="middle" fill="#fff6e0" style="font-family:Cochin,Georgia,serif;font-weight:700;letter-spacing:4px">{n}</text>''')
-MENU=(("I",aventure,"#c8402f"),("II",table,"#34508f"),("III",classique,"#2a5b57"),("IIII",reglages,"#6a58b8"),("V",quitter,"#4a2c3a"))
+MENU=(("I",aventure,"#c8402f"),("II",table,"#34508f"),("III",classique,"#2a5b57"),("IIII",collection,"#a8743f"),("V",reglages,"#6a58b8"),("VI",quitter,"#4a2c3a"))
 if __name__=="__main__":
-    sortie.joinpath("menu.html").write_text(page(5*LW,LH,"".join(f'<g transform="translate({i*LW+16},16)">{arcane(*m)}</g>' for i,m in enumerate(MENU))))
+    sortie.joinpath("menu.html").write_text(page(6*LW,LH,"".join(f'<g transform="translate({i*LW+16},16)">{arcane(*m)}</g>' for i,m in enumerate(MENU))))

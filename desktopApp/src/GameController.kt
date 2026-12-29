@@ -10,6 +10,7 @@ import solitaire.app.art.Palette
 import solitaire.app.board.BoardLayout
 import solitaire.app.board.HintMark
 import solitaire.app.board.Stage
+import solitaire.app.collection.CollectionController
 import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyStore
 import solitaire.app.journey.JourneyController
@@ -25,8 +26,8 @@ import solitaire.engine.ScoredEvent
 import solitaire.engine.Session
 import kotlin.random.Random
 
-/** [Menu] montre les cinq cartes ; les quatre écrans suivants, ce que propose l'une d'elles. */
-enum class Screen { Menu, Adventure, Table, Classic, Settings, Game, Families, Journey }
+/** [Menu] montre les six cartes ; les quatre écrans suivants, ce que propose l'une d'elles. */
+enum class Screen { Menu, Adventure, Table, Classic, Settings, Game, Families, Journey, Collection }
 
 enum class Dialog { NewGame, Victory }
 
@@ -50,6 +51,9 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
 
     /** L'aventure : la carte et ses étapes. */
     val journey = JourneyController(JourneyStore(saves.sibling("aventure.properties")), FamilyStore(saves.sibling("aventure-table.properties")), sound) { open(Screen.Menu, Screen.Adventure) }
+
+    /** Toutes les cartes du jeu, à regarder de près. */
+    val collection = CollectionController(sound) { open(Screen.Menu, Screen.Collection) }
 
     val stage = Stage()
     var layout: BoardLayout? = null
@@ -88,7 +92,7 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
 
     // --- Menus ---
 
-    /** Les cinq cartes du menu principal. */
+    /** Les six cartes du menu principal. */
     val cards: List<MenuItem>
         get() = listOf(
             MenuItem("L'aventure", if (journey.canResume) "Le Valet t'attend. Il a eu le temps de préparer ses manches." else "Traverse les jardins et bats le Valet. Il a promis de ne pas tricher.") {
@@ -96,6 +100,7 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
             },
             MenuItem("Une table", "Une seule partie contre le Valet, sans aventure.") { open(Screen.Table) },
             MenuItem("Le classique", "Le solitaire que tout le monde connaît. Personne n'y triche, c'est triste.") { open(Screen.Classic) },
+            MenuItem("La collection", "Les vingt-quatre cartes, à regarder de près. Le Valet n'y a pas accès.") { collection.enter(); open(Screen.Collection) },
             MenuItem("Réglages", "Le cor de chasse joue très fort, et il en est fier.") { open(Screen.Settings) },
             MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", quit),
         )
@@ -121,7 +126,7 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
                 goBack,
             )
             Screen.Settings -> listOf(MenuItem(if (soundOn) "Son : activé" else "Son : coupé", "Touche S, à tout moment.", ::toggleSound), goBack)
-            Screen.Game, Screen.Families, Screen.Journey -> emptyList()
+            Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
         private set
@@ -359,8 +364,8 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
     }
 }
 
-/** Les cartes du menu qui ouvrent un écran, dans l'ordre. */
-val CARDS = listOf(Screen.Adventure, Screen.Table, Screen.Classic, Screen.Settings)
+/** Les écrans qu'ouvrent les cartes du menu, à la place de chaque carte. */
+val CARDS = listOf(Screen.Adventure, Screen.Table, Screen.Classic, Screen.Collection, Screen.Settings)
 
 fun gameFor(drawCount: Int) = Game(Klondike(drawCount))
 

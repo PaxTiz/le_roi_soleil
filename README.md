@@ -56,6 +56,18 @@ L'aventure :
 
 Solitaire classique : `F` pour finir quand le bouton apparaît, `N` pour une nouvelle partie.
 
+La collection (carte « La collection » du menu) :
+
+| Geste | Effet |
+|---|---|
+| Clic sur un onglet, `Tab`, `1` à `5` | Toutes les cartes, ou une seule famille |
+| `Flèches`, puis `Entrée` | Choisir une carte, puis l'ouvrir en grand |
+| Glisser la carte ouverte | La tourner dans tous les sens (le dos est derrière) |
+| `Maj` + glisser | La faire pivoter à plat |
+| Molette, `+` et `-` | Zoomer |
+| Double-clic, `R` | La remettre droite |
+| `←` `→` | Carte précédente ou suivante |
+
 ## Organisation
 
 `engine/` contient les règles, en Kotlin pur, sans affichage : états immuables, et chaque coup renvoie le nouvel état
@@ -75,6 +87,9 @@ Solitaire classique :
 - `engine/src/` : règles du Klondike et mécaniques.
 - `desktopApp/src/art/` : palette et sprites, dessinés en texte dans le code.
 - `desktopApp/src/board/` : placement et animation des cartes, souris, lumière de la table (`Backdrop.kt`).
+
+La collection : `desktopApp/src/collection/`. Ses cartes sont rendues trois fois plus fines que celles de la table
+(`desktopApp/resources/collection/`), pour rester nettes quand on zoome.
 
 En commun : `desktopApp/src/ui/` (le menu en cartes, `MenuScreen.kt`, et l'interface du classique) et `desktopApp/src/GameController.kt`, qui relie le tout.
 

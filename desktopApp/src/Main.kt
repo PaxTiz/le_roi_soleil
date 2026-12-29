@@ -9,6 +9,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
@@ -52,6 +53,7 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
     val command = event.isMetaPressed || event.isCtrlPressed
     if (controller.screen == Screen.Families) return handleTableKey(event, controller, controller.families, command)
     if (controller.screen == Screen.Journey) return handleJourneyKey(event, controller, command)
+    if (controller.screen == Screen.Collection) return handleCollectionKey(event, controller, command)
     when {
         event.key == Key.Z -> controller.undo()
         command -> return false
@@ -64,6 +66,30 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
             'h', 'i' -> controller.hint()
             'n' -> controller.openNewGame()
             'f' -> finish()
+            's' -> controller.toggleSound()
+            else -> return false
+        }
+    }
+    return true
+}
+
+private fun handleCollectionKey(event: KeyEvent, controller: GameController, command: Boolean): Boolean {
+    val collection = controller.collection
+    val opened = collection.opened != null
+    when {
+        command -> return false
+        event.key == Key.Escape -> collection.back()
+        event.key == Key.Tab -> collection.nextTab(if (event.isShiftPressed) -1 else 1)
+        event.key == Key.DirectionLeft -> collection.move(-1, 0)
+        event.key == Key.DirectionRight -> collection.move(1, 0)
+        event.key == Key.DirectionUp -> if (!opened) collection.move(0, -1)
+        event.key == Key.DirectionDown -> if (!opened) collection.move(0, 1)
+        event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> if (opened) collection.straighten() else collection.open()
+        else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
+            'r' -> collection.straighten()
+            '+', '=' -> collection.zoomBy(1.25f)
+            '-' -> collection.zoomBy(0.8f)
+            in '1'..'5' -> if (!opened) collection.selectTab(event.utf16CodePoint.toChar() - '1')
             's' -> controller.toggleSound()
             else -> return false
         }
