@@ -39,6 +39,12 @@ internal object JourneyWords {
     const val PLAY = "Jouer"
     const val RESUME = "Reprendre"
 
+    /** Le Valet passe la tête par le rideau, avant le lever. */
+    val peek = listOf(
+        "Déjà là ? Je n'ai pas fini de marquer les cartes.",
+        "Une minute ! Je range les as… quelque part.",
+        "C'est toi, le joueur ? On m'avait promis quelqu'un de plus riche.",
+    )
     val welcome = listOf("Bienvenue ! Regarde bien où tu mets les pieds.", "Un invité ! Et il a l'air solvable.")
     val taken = listOf("Une bougie de moins. On économise la cire !", "Oh, il fait sombre d'un coup. Quel dommage.")
     val beaten = listOf("Un drapeau ? Dans MON gazon ?", "Vise un peu à côté, c'est du gazon anglais.")

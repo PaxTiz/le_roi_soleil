@@ -6,6 +6,7 @@ import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Gradient
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PathBuilder
+import org.jetbrains.skia.Point
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Shader
 import kotlin.math.PI
@@ -29,11 +30,13 @@ internal object FrontStage {
     /**
      * [frame] : 1 quand le théâtre encadre l'image, 0 quand la caméra l'a dépassé. [marginX] et [marginY] : ce que la
      * fenêtre montre au-delà des 1240 × 780 de la scène. [crest] : la hauteur du soleil doré cousu sur le rideau.
+     * [peeker] dessine la tête de celui qui passe par le rideau fermé, le visage en (0, 0), à l'échelle de son portrait.
      */
-    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float, crest: Float = 500f) {
+    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float, crest: Float = 500f, peeker: ((Pen) -> Unit)? = null) {
         pen.camera = rest
         if (show.blackout > 0f) pen.pushedForward(show)
         if (show.curtain > 0f) pen.curtain(show, marginX, marginY, crest)
+        if (show.peek > 0f && show.curtain >= 1f && peeker != null) pen.peek(show.peek, peeker)
         if (frame <= 0f) return
         val out = 1 - frame
         pen.canvas.save()
@@ -48,6 +51,41 @@ internal object FrontStage {
         pen.drape(marginX, marginY)
         pen.canvas.restore()
         pen.at(0f, -out * (120 + marginY)) { pen.valance(marginX, marginY) }
+    }
+
+    /** Où passe la tête de celui qui regarde par le rideau : son visage. */
+    val peekFace = Point(905f, hem - 280)
+
+    /**
+     * Le rideau s'entrouvre, une tête en sort, et deux mains gantées le tiennent fermé sous le menton. [p] va de 0 à 1,
+     * un peu au-delà quand elle surgit.
+     */
+    private fun Pen.peek(p: Float, head: (Pen) -> Unit) {
+        val x = peekFace.x
+        val y = peekFace.y
+        val open = smooth(p / .45f)
+        val chin = y + 66
+        val w = 150f * open
+        val slit = PathBuilder().moveTo(x, y - 190).cubicTo(x - w * .7f, y - 170, x - w, y - 40, x - w * .5f, chin + 14)
+            .lineTo(x + w * .5f, chin + 14).cubicTo(x + w, y - 40, x + w * .7f, y - 170, x, y - 190).closePath().detach()
+        fill(slit, 0xFF12080C.toInt())
+        // Les deux pans écartés : leur bord accroche la lumière.
+        line(slit, 12f, 0xFFC8443A.toInt())
+        line(slit, 4.5f)
+        // La tête sort du noir : elle grandit en avançant vers nous, et penche un peu.
+        val out = ((p - .15f) / .85f).coerceAtLeast(0f)
+        if (out > 0f) clip(polygonOf(x - 300 to y - 420, x + 300 to y - 420, x + 300 to chin, x - 300 to chin)) {
+            at(x + 16 * (1 - out), y + 70 * (1 - out), .55f + .45f * out, turn = -9f * out) { head(this) }
+        }
+        // L'étoffe froncée sous son menton, et ses mains qui la tiennent.
+        at(x, chin + 16, .4f + .6f * open) {
+            shape(svg("M-112,-14 Q-60,-36 0,-26 Q60,-36 112,-14 Q92,24 50,32 Q0,42 -50,32 Q-92,24 -112,-14Z"), 0xFFA92F29.toInt(), 5f)
+            line(svg("M-70,-18 Q-62,6 -52,30 M-24,-26 Q-22,4 -18,38 M24,-26 Q22,4 18,38 M70,-18 Q62,6 52,30"), 3.5f, FOLD)
+            for (side in listOf(-1f, 1f)) at(side * 50f, -6f, turn = side * 12f) {
+                shape(svg("M-28,-18 Q0,-32 28,-18 Q36,0 26,18 Q0,30 -26,18 Q-36,0 -28,-18Z"), 0xFFF6EEDB.toInt(), 4.5f)
+                line(svg("M-13,-22 V4 M0,-24 V6 M13,-22 V4"), 3f)
+            }
+        }
     }
 
     /** Un point des planches, à l'écran. */

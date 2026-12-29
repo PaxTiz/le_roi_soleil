@@ -132,6 +132,22 @@ class JourneyPlayTest {
 
     private fun saved(vararg path: Place, seed: Long = 7, change: Journey.() -> Journey = { this }) = SavedJourney(Journey(seed, path = path.toList(), sprung = true).change())
 
+    /** SOLITAIRE_SHOTS=dossier : l'entrée du Valet, une image sur trois, pour en faire une animation. */
+    @Test
+    fun `le Valet passe la tête par le rideau (film)`() {
+        val film = shots?.resolve("coucou")?.also { it.createDirectories() } ?: return
+        Screenplay().use { on ->
+            on.choose("L'aventure")
+            var frame = 0
+            while (on.play.show.curtain > 0f || on.play.cue != null) {
+                check(frame < 400)
+                on.shot("coucou/%03d".format(frame++))
+                on.wait(.05f)
+            }
+        }
+        assertTrue(film.toFile().list()!!.size > 50)
+    }
+
     @Test
     fun `an adventure opens with the curtain, then a table is won and a flag planted`() {
         Screenplay().use { on ->
@@ -140,7 +156,13 @@ class JourneyPlayTest {
             on.choose("L'aventure")
             assertEquals(Screen.Journey, on.app.screen)
             on.wait(.4f); on.shot("j01-rideau")
-            on.perform("j02-lever" to { on.play.show.curtain < .5f })
+            // Avant le lever, le Valet passe la tête par le rideau, regarde autour de lui, puis parle.
+            var speaking = 0
+            on.perform(
+                "j01-coucou" to { on.play.show.peek > .99f && on.play.says == null },
+                "j01-coucou-dit" to { on.play.says != null && on.play.show.peek > .99f && ++speaking > 100 },
+                "j02-lever" to { on.play.show.curtain < .5f },
+            )
             on.shot("j03-depart")
             assertEquals(Place.first, on.play.reachable)
             // Le Valet finit d'abord d'écrire sa bienvenue.

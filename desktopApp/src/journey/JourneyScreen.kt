@@ -44,6 +44,9 @@ import org.jetbrains.skia.Image
 import solitaire.app.families.Choice
 import solitaire.app.Voice
 import solitaire.app.families.LocalLively
+import solitaire.app.families.ValetLayers
+import solitaire.app.families.play
+import solitaire.app.families.valet
 import solitaire.app.families.Speech
 import solitaire.app.families.Typing
 import solitaire.app.families.rememberTyping
@@ -74,6 +77,18 @@ fun JourneyScreen(controller: JourneyController) {
         // Le Valet remue la bouche tant que sa réplique s'écrit.
         val typing = rememberTyping(controller.says ?: "", Voice.Valet)
         val valet = rememberValetMotion(show.mood, talking = controller.says != null && !typing.done)
+        LaunchedEffect(show.gesture) { show.gesture?.let { valet.play(it.second) } }
+        // Le Valet qui passe la tête par le rideau : le même que dans les jardins, visage en (0, 0).
+        val peeker: (Pen) -> Unit = remember(valet) {
+            { pen ->
+                val face = ValetLayers.spot(0f, 0f)
+                pen.canvas.save()
+                pen.canvas.scale(1 / 2.24f, 1 / 2.24f)
+                pen.canvas.translate(-face.x, -face.y)
+                pen.canvas.valet(show.mood, valet)
+                pen.canvas.restore()
+            }
+        }
         val stamp = remember { Animatable(0f) }
         if (LocalLively.current && controller.waiting) LaunchedEffect(Unit) {
             while (true) {
@@ -108,9 +123,13 @@ fun JourneyScreen(controller: JourneyController) {
             }
             Canvas(Modifier.fillMaxSize()) {
                 val frame = if (controller.seated) show.curtain else 1 - smooth(show.dive * 1.7f)
-                stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), margin.x, margin.y) }
+                stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), margin.x, margin.y, peeker = peeker) }
             }
             controller.bill?.let { Announcement(controller, it) }
+            if (show.peek > .6f && !controller.seated) controller.says?.let {
+                val face = FrontStage.peekFace
+                Speech(typing, 20, Modifier.at(margin.x + face.x - 165, margin.y + face.y - 290).width(330.dp).paper().padding(horizontal = 16.dp, vertical = 10.dp), Ink.Line, TextAlign.Center)
+            }
             if (!controller.seated) {
                 Purse(controller, margin)
                 Prompt(controller, margin)
@@ -148,7 +167,7 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
         }
     }
     val says = controller.says
-    if (says != null && show.dive < .05f) {
+    if (says != null && show.dive < .05f && show.peek == 0f) {
         val seat by remember(controller) { derivedStateOf { Garden.camera(show).project(Place.Throne.site.let { Spot3(it.x - 1.1f, it.height + 2.65f, it.z) }) } }
         Speech(typing, 18, Modifier.at(margin.x + seat.x - 262, margin.y + seat.y).width(250.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
     }

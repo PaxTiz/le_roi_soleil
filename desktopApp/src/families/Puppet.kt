@@ -97,6 +97,18 @@ class ValetMotion internal constructor() {
 }
 private typealias Motion = ValetMotion
 
+/** Les mimiques qu'une mise en scène peut demander au Valet, au moment voulu. */
+enum class Gesture { Blink, LookAround, Shuffle, Nod, Sly }
+
+/** Joue [gesture] tout de suite, par-dessus les mimiques du repos. */
+suspend fun ValetMotion.play(gesture: Gesture) = when (gesture) {
+    Gesture.Blink -> blinkOnce()
+    Gesture.LookAround -> sideways()
+    Gesture.Shuffle -> shuffleCards()
+    Gesture.Nod -> nod()
+    Gesture.Sly -> slyLook()
+}
+
 /**
  * Fait vivre le Valet : au repos, il cligne des yeux, regarde en coin, bat les cartes de son plateau ; quand il est
  * malin, il hausse les sourcils et sa dent en or brille. Son regard en coin ne dit rien de ses bluffs : il en fait
@@ -202,7 +214,7 @@ private suspend fun Motion.nod() {
 }
 
 /** Deux haussements de sourcils, et la dent en or qui brille. */
-private suspend fun Motion.slyLook() = coroutineScope {
+private suspend fun Motion.slyLook() {
     repeat(2) {
         brow.animateTo(1f, tween(110))
         brow.animateTo(0f, tween(130))

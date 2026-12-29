@@ -10,6 +10,7 @@ import solitaire.app.Sfx
 import solitaire.app.Sound
 import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyStore
+import solitaire.app.families.Gesture
 import solitaire.app.families.Mood
 import solitaire.app.families.Words
 import solitaire.engine.families.FamilyGame
@@ -298,9 +299,26 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     private suspend fun overture() {
         sound.play(Sfx.Knocks)
-        pause(1.9f)
+        pause(1.5f)
+        peekThrough()
         says = JourneyWords.welcome.random()
         lift()
+    }
+
+    /** Avant le lever du rideau, le Valet passe la tête pour voir à qui il a affaire. */
+    private suspend fun peekThrough() {
+        sound.play(Sfx.Recycle)
+        run(.5f) { show.peek = backOut(it) }
+        show.gesture(Gesture.LookAround)
+        pause(1.35f)
+        show.gesture(Gesture.Sly)
+        says = JourneyWords.peek.random()
+        pause(2.6f)
+        says = null
+        sound.play(Sfx.Undo)
+        run(.28f) { show.peek = 1 - it * it }
+        show.peek = 0f
+        pause(.35f)
     }
 
     private suspend fun travel() {
@@ -450,4 +468,10 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             if (it > .3f) bill = null
         }
     }
+}
+
+/** Dépasse un peu son but avant d'y revenir, comme un diable qui sort de sa boîte. */
+internal fun backOut(t: Float): Float {
+    val u = t - 1
+    return 1 + 2.7f * u * u * u + 1.7f * u * u
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import solitaire.app.families.Gesture
 import solitaire.app.families.Mood
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
@@ -41,6 +42,17 @@ class Show {
     /** Ce qui bouge quand le rideau touche le sol. */
     var shake by mutableFloatStateOf(0f)
 
+    /** Le maître des lieux passe la tête par le rideau fermé : 0 caché, 1 sorti (un peu plus quand il surgit). */
+    var peek by mutableFloatStateOf(0f)
+
+    /** La dernière mimique demandée par la mise en scène, numérotée : la même peut revenir. */
+    var gesture: Pair<Int, Gesture>? by mutableStateOf(null)
+        private set
+
+    fun gesture(gesture: Gesture) {
+        this.gesture = (this.gesture?.first ?: 0) + 1 to gesture
+    }
+
     /** Le noir se fait autour du joueur poussé sur l'avant-scène. */
     var blackout by mutableFloatStateOf(0f)
 
@@ -71,6 +83,7 @@ class Show {
         curtain = 0f
         shake = 0f
         blackout = 0f
+        peek = 0f
         smoke = 1f
         mood = Mood.Sly
         count(journey)

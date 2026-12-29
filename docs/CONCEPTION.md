@@ -289,6 +289,10 @@ histoires de famille. Quelques pistes :
   il est malin, hausse les sourcils en faisant briller sa dent en or. Il sursaute quand son humeur change, tremble de
   colère ou se tord de rire. Son regard en coin ne trahit pas ses bluffs : il en fait autant quand il dit vrai. Dans
   les jardins, le villageois trépigne en attendant qu'on choisisse.
+- **Chaque personnage fait son entrée** (dans le prototype) : une petite scène la première fois qu'on le rencontre.
+  Le Valet, avant le lever du rideau de l'acte, passe la tête par une fente du rideau en le tenant fermé sous son
+  menton, regarde à gauche et à droite, lâche une réplique et disparaît. Les mimiques se commandent depuis la mise
+  en scène, et le rideau sait faire passer n'importe quelle tête.
 - **Les répliques s'écrivent à la machine** (dans le prototype), avec un babil synthétisé à la voix de chacun ; un clic
   termine la phrase.
 
