@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.art.CARD_W
+import solitaire.app.board.ClassicTable
 import solitaire.app.ui.App
-import solitaire.app.ui.RAIL_WIDTH
 import solitaire.engine.Move
 import solitaire.engine.Pile
 import solitaire.engine.Session
@@ -57,7 +57,7 @@ class PlayTest {
         }
 
         private fun send(type: PointerEventType, board: Offset) {
-            scene.sendPointerEvent(type, (board + Offset(RAIL_WIDTH.toFloat(), 0f)) * UNIT.toFloat(), timeMillis = time / 1_000_000)
+            scene.sendPointerEvent(type, (board + Offset(ClassicTable.FELT_LEFT.toFloat(), ClassicTable.FELT_TOP.toFloat())) * UNIT.toFloat(), timeMillis = time / 1_000_000)
             run(0.02f)
         }
 

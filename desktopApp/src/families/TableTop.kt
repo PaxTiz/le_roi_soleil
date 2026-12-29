@@ -37,11 +37,11 @@ internal object TableTop {
     const val RIM = 26f
     private const val APRON = 12f
 
-    private const val WALNUT = 0xFF85492B.toInt()
-    private const val WALNUT_DARK = 0xFF5A2E1C.toInt()
-    private const val WALNUT_LIGHT = 0xFFA9683F.toInt()
+    internal const val WALNUT = 0xFF85492B.toInt()
+    internal const val WALNUT_DARK = 0xFF5A2E1C.toInt()
+    internal const val WALNUT_LIGHT = 0xFFA9683F.toInt()
     private const val MAPLE = 0xFFE0B36E.toInt()
-    private const val BRASS = 0xFFE6A92F.toInt()
+    internal const val BRASS = 0xFFE6A92F.toInt()
     private const val BRASS_DARK = 0xFFB97D1C.toInt()
     private const val SILVER = 0xFFC9D0DC.toInt()
     private const val SILVER_LIGHT = 0xFFEEF2F7.toInt()
@@ -84,7 +84,7 @@ internal object TableTop {
     }
 
     /** Le mur lambrissé, derrière le Valet. */
-    private fun Pen.wall(h: Float, w: Float) {
+    internal fun Pen.wall(h: Float, w: Float) {
         fill(box(-2f, -2f, w + 2, h + 2), Ink.Wall.toArgb())
         val panel = round(12f, 12f, RAIL - 10, h - 10, 6f)
         fill(panel, Ink.WallLight.toArgb())
@@ -244,7 +244,7 @@ internal object TableTop {
     private fun Pen.dotLine(step: Float) = line(PathBuilder().moveTo(12f, 0f).lineTo(step - 12, 0f).detach(), 1.6f, MAPLE, .7f)
 
     /** Les veines du bois : de longs traits qui ondulent un peu. */
-    private fun Pen.grain(left: Float, top: Float, right: Float, bottom: Float, gap: Float) {
+    internal fun Pen.grain(left: Float, top: Float, right: Float, bottom: Float, gap: Float) {
         var y = top + 3
         var i = 0
         while (y < bottom) {
@@ -262,7 +262,7 @@ internal object TableTop {
     }
 
     /** Une ombre douce le long d'un bord. Trois traits superposés : un vrai flou coûterait trop cher à chaque image. */
-    private fun Pen.shade(edge: Path) {
+    internal fun Pen.shade(edge: Path) {
         for ((width, alpha) in listOf(24f to .16f, 16f to .2f, 9f to .24f)) line(edge, width, Pen.NIGHT, alpha)
     }
 

@@ -5,17 +5,8 @@ import androidx.compose.ui.graphics.Color
 object Palette {
     val Outline = Color(0xFF140B2E)
 
-    // Interface : du verre sombre posé sur la lumière de la table, et une seule couleur d'accent.
     val Text = Color(0xFFFFF9E8)
-    val TextSoft = Color(0xFFFFF9E8).copy(alpha = 0.85f)
-    val Panel = Color(0xFF04101A).copy(alpha = 0.55f)
-    val PanelSolid = Color(0xFF0B1E2A)
-    val Scrim = Color(0xFF020A10)
     val Shadow = Color(0xFF01070B)
-    val Accent = Color(0xFFFFD23F)
-    val AccentLight = Color(0xFFFFE68A)
-    val AccentShade = Color(0xFFC77B12)
-    val OnAccent = Color(0xFF2A1602)
 
     val Paper = Color(0xFFFFF6DC)
     val PaperShade = Color(0xFFD9C6A5)

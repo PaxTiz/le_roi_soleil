@@ -9,7 +9,7 @@ import solitaire.engine.GameState
 import solitaire.engine.Pile
 import kotlin.math.roundToInt
 
-private const val TOP = 12
+private const val TOP = 6
 private const val WASTE_FAN = 20
 private const val DOWN_STEP = 6
 private const val UP_STEP = 16
@@ -55,7 +55,7 @@ class BoardLayout(val state: GameState, val width: Int, val height: Int, private
         val covered = state[pile].dropLast(1)
         val down = covered.count { !it.faceUp }
         val up = covered.size - down
-        val available = (height - 8 - tableauTop - CARD_H).toFloat()
+        val available = (height - 4 - tableauTop - CARD_H).toFloat()
         if (down * DOWN_STEP + up * UP_STEP <= available) return DOWN_STEP.toFloat() to UP_STEP.toFloat()
         val downStep = if (down == 0) 0f else ((available - up * UP_STEP) / down).coerceIn(3f, DOWN_STEP.toFloat())
         val upStep = if (up == 0) 0f else ((available - down * downStep) / up).coerceIn(MIN_UP_STEP.toFloat(), UP_STEP.toFloat())
@@ -78,7 +78,7 @@ class BoardLayout(val state: GameState, val width: Int, val height: Int, private
 
     companion object {
         const val MIN_WIDTH = 7 * CARD_W + 8 * 4
-        const val MIN_HEIGHT = 300
+        const val MIN_HEIGHT = 284
         val CARD_SIZE = Size(CARD_W.toFloat(), CARD_H.toFloat())
     }
 }

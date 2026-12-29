@@ -1,20 +1,25 @@
 package solitaire.app.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +31,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -37,18 +53,24 @@ import solitaire.app.GameController
 import solitaire.app.Screen
 import solitaire.app.art.CARD_H
 import solitaire.app.art.CARD_W
-import solitaire.app.art.Icons
-import solitaire.app.art.Palette
 import solitaire.app.art.Sprites
 import solitaire.app.board.AnimationLoop
 import solitaire.app.board.Backdrop
 import solitaire.app.board.BoardLayout
 import solitaire.app.board.BoardView
+import solitaire.app.board.ClassicTable
+import solitaire.app.board.ClassicTable.frame
+import solitaire.app.board.ClassicTable.trim
 import solitaire.app.collection.CollectionScreen
 import solitaire.app.families.FamilyScreen
+import solitaire.app.families.Ink
+import solitaire.app.families.InkButton
+import solitaire.app.families.Say
+import solitaire.app.families.Veil
+import solitaire.app.families.at
+import solitaire.app.families.panel
+import solitaire.app.families.paper
 import solitaire.app.journey.JourneyScreen
-
-const val RAIL_WIDTH = 124
 
 @Composable
 fun App(controller: GameController) {
@@ -59,68 +81,93 @@ fun App(controller: GameController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        // Un nombre entier de pixels physiques par pixel d'art : l'image reste toujours nette.
-        val unit = minOf(width / (RAIL_WIDTH + BoardLayout.MIN_WIDTH), height / BoardLayout.MIN_HEIGHT).coerceAtLeast(1)
+        // Un nombre entier de pixels physiques par pixel d'art : les cartes restent toujours nettes.
+        val unit = minOf(
+            width / (ClassicTable.EXTRA_WIDTH + BoardLayout.MIN_WIDTH),
+            height / (ClassicTable.EXTRA_HEIGHT + BoardLayout.MIN_HEIGHT),
+        ).coerceAtLeast(1)
+        val art = IntSize(width / unit, height / unit)
+        val felt = ClassicTable.felt(art)
 
         // Pas dans un effet : la table doit être prête avant d'être dessinée.
-        remember(controller, unit, width, height) { controller.resize(width / unit - RAIL_WIDTH, height / unit) }
+        remember(controller, unit, width, height) { controller.resize(felt.width, felt.height) }
 
-        CompositionLocalProvider(LocalPixel provides unit) {
-            Backdrop(controller.stage, unit, RAIL_WIDTH, Modifier.fillMaxSize())
+        // En haut de la marge, la place des boutons de fenêtre de macOS.
+        val windowButtons = with(LocalDensity.current) { 38.dp.toPx() } / unit * ClassicTable.UNITS
+        // Tout se mesure en unités de table, comme chez les familles ; les cartes, elles, restent en pixels d'art.
+        CompositionLocalProvider(LocalPixel provides unit, LocalDensity provides Density(unit / ClassicTable.UNITS, 1f)) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) { frame(art) }
+            val feltPlace = Modifier.offset(px(felt.left), px(felt.top)).size(px(felt.width), px(felt.height))
+            Backdrop(controller.stage, unit, 0, feltPlace.clip(RoundedCornerShape(ClassicTable.FELT_CORNER.dp)))
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) { trim(art) }
             AnimationLoop(controller.stage)
-            Row(Modifier.fillMaxSize()) {
-                Rail(controller, Modifier.width(px(RAIL_WIDTH)).fillMaxHeight())
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    BoardView(controller, unit, Modifier.fillMaxSize())
-                    if (controller.noHint) NoHintBanner(Modifier.align(Alignment.BottomCenter))
-                }
+            Rail(controller, art.height * ClassicTable.UNITS, maxOf(26f, windowButtons))
+            Box(feltPlace) {
+                BoardView(controller, unit, Modifier.fillMaxSize())
+                if (controller.noHint) NoHintBanner(Modifier.align(Alignment.BottomCenter))
             }
             controller.dialog?.let { DialogLayer(controller, it) }
         }
     }
 }
 
+/** Le mur, à gauche : la partie en cours, et les commandes. */
 @Composable
-private fun Rail(controller: GameController, modifier: Modifier) {
+private fun Rail(controller: GameController, height: Float, top: Float) {
     val scope = rememberCoroutineScope()
     val idle = !controller.finishing
     Column(
-        // En haut, la place des boutons de fenêtre de macOS.
-        modifier.padding(start = px(10), end = px(6), top = maxOf(px(12), 38.dp), bottom = px(10)),
-        verticalArrangement = Arrangement.spacedBy(px(5)),
+        Modifier.at(22f, top).width(206.dp).height((height - top - 24).dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ScorePanel(controller)
+        Say("Le classique", 26, color = Ink.Paper)
+        Say(if (controller.drawCount == 1) "Pioche 1 · Tranquille" else "Pioche 3 · Corsé", 15, color = Ink.Gilt)
+        Spacer(Modifier.height(10.dp))
+        ScoreCard(controller)
         Spacer(Modifier.weight(1f))
+        val button = Modifier.fillMaxWidth().height(41.dp)
         if (controller.finishPlan != null && idle) {
-            ArcadeButton("Finir", Modifier.fillMaxWidth(), Icons.Finish, "F", primary = true) { scope.launch { controller.finish() } }
+            InkButton("Finir", button, "F", primary = true) { scope.launch { controller.finish() } }
         }
-        ArcadeButton("Indice", Modifier.fillMaxWidth(), Icons.Hint, "H", enabled = idle) { controller.hint() }
-        ArcadeButton("Annuler", Modifier.fillMaxWidth(), Icons.Undo, "Z", enabled = controller.canUndo && idle) { controller.undo() }
-        ArcadeButton("Nouvelle", Modifier.fillMaxWidth(), Icons.New, "N", enabled = idle) { controller.openNewGame() }
-        ArcadeButton("Menu", Modifier.fillMaxWidth(), Icons.Menu, enabled = idle) { controller.openMenu() }
+        InkButton("Indice", button, "H", enabled = idle) { controller.hint() }
+        InkButton("Annuler", button, "Z", enabled = controller.canUndo && idle) { controller.undo() }
+        InkButton("Nouvelle", button, "N", enabled = idle) { controller.openNewGame() }
+        InkButton("Menu", button, "Échap", enabled = idle) { controller.openMenu() }
     }
 }
 
 @Composable
-private fun ScorePanel(controller: GameController) {
+private fun ScoreCard(controller: GameController) {
     val stored = controller.state.foundations.sumOf { controller.state[it].size }
     val total = controller.state.piles.values.sumOf { it.size }
-    Column(Modifier.fillMaxWidth().panel().padding(horizontal = px(10), vertical = px(6))) {
-        Label("Score", Palette.TextSoft)
-        Label(rollingNumber(controller.state.score).toString(), Palette.Accent, size = TextSize.Score)
-        ProgressBar(stored / total.toFloat(), Modifier.fillMaxWidth())
-        Spacer(Modifier.height(px(5)))
-        Stat("Rangées", stored.toString())
+    Column(Modifier.fillMaxWidth().paper().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Say("Score", 16, color = Ink.Line.copy(alpha = 0.7f))
+        Say(rollingNumber(controller.state.score).toString(), 44, color = Ink.Line)
+        Gauge(stored / total.toFloat())
+        Spacer(Modifier.height(8.dp))
+        Stat("Rangées", "$stored / $total")
         Stat("Coups", controller.state.moves.toString())
         Stat("Record", controller.record.toString())
+    }
+}
+
+/** Avancement de la partie : se remplit d'or à chaque carte rangée. */
+@Composable
+private fun Gauge(progress: Float) {
+    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        val radius = CornerRadius(size.height / 2)
+        drawRoundRect(Ink.PaperSoft, cornerRadius = radius)
+        if (progress > 0f) drawRoundRect(Ink.Gold, size = Size(size.height + (size.width - size.height) * progress, size.height), cornerRadius = radius)
+        drawRoundRect(Ink.Line, cornerRadius = radius, style = Stroke(2.5f.dp.toPx()))
     }
 }
 
 @Composable
 private fun Stat(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Label(label, Palette.TextSoft)
-        Label(value, Palette.Text)
+        Say(label, 17, color = Ink.Line.copy(alpha = 0.7f))
+        Say(value, 17, color = Ink.Line)
     }
 }
 
@@ -140,9 +187,7 @@ private fun rollingNumber(target: Int): Int {
 
 @Composable
 private fun NoHintBanner(modifier: Modifier) {
-    Box(modifier.padding(bottom = px(10)).panel(Palette.PanelSolid).padding(horizontal = px(12), vertical = px(4))) {
-        Label("Aucun coup utile", Palette.Text)
-    }
+    Say("Aucun coup utile", 17, modifier.padding(bottom = 14.dp).paper().padding(horizontal = 16.dp, vertical = 6.dp), Ink.Line)
 }
 
 @Composable
@@ -154,29 +199,22 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
         LaunchedEffect(Unit) { delay(2200); ready = true }
         if (!ready) return
     }
-    Box(
-        Modifier.fillMaxSize()
-            // Laisse voir les cartes rebondir derrière l'écran de victoire.
-            .background(Palette.Scrim.copy(alpha = if (victory) 0.15f else 0.6f))
-            .clickable(interactionSource = null, indication = null) { controller.closeDialog() },
-        contentAlignment = Alignment.Center,
-    ) {
+    // Laisse voir les cartes rebondir derrière l'écran de victoire.
+    Veil(alpha = if (victory) 0.15f else 0.6f, onClick = controller::closeDialog) {
         Column(
-            Modifier.width(px(232))
-                .clickable(interactionSource = null, indication = null) {}
-                .panel(Palette.PanelSolid)
-                .padding(start = px(14), end = px(14), top = px(8), bottom = px(12)),
-            verticalArrangement = Arrangement.spacedBy(px(8)),
+            Modifier.width(520.dp).clickable(interactionSource = null, indication = null) {}.panel().padding(30.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (victory) VictoryHeader(controller) else Label("Nouvelle partie", Palette.Text, size = TextSize.Title)
-            Row(horizontalArrangement = Arrangement.spacedBy(px(8))) {
+            if (victory) VictoryHeader(controller) else Say("Nouvelle partie", 32, color = Ink.Line)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ModeTile("Pioche 1", "Tranquille", cards = 1, Modifier.weight(1f)) { controller.startNewGame(1) }
                 ModeTile("Pioche 3", "Corsé", cards = 3, Modifier.weight(1f)) { controller.startNewGame(3) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(px(8))) {
-                if (victory || controller.canResume) ArcadeButton("Même donne", Modifier.weight(1f)) { controller.replayDeal() }
-                if (victory) ArcadeButton("Menu", Modifier.weight(1f)) { controller.openMenu() }
-                else ArcadeButton("Retour", Modifier.weight(1f)) { controller.closeDialog() }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val button = Modifier.weight(1f).height(46.dp)
+                if (victory || controller.canResume) InkButton("Même donne", button) { controller.replayDeal() }
+                if (victory) InkButton("Menu", button) { controller.openMenu() }
+                else InkButton("Retour", button, "Échap") { controller.closeDialog() }
             }
         }
     }
@@ -185,23 +223,37 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
 /** Choix d'un mode, illustré par les cartes qu'on y pioche. */
 @Composable
 private fun ModeTile(title: String, subtitle: String, cards: Int, modifier: Modifier, onClick: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    val sink = if (pressed) 3f else 0f
     val unit = LocalPixel.current
-    Pressable(modifier.height(px(116)), onClick = onClick) {
-        Column(Modifier.fillMaxSize().padding(top = px(10)), horizontalAlignment = Alignment.CenterHorizontally) {
-            val fan = 9
-            Canvas(Modifier.width(px(CARD_W + (cards - 1) * fan)).height(px(CARD_H + 4))) {
-                repeat(cards) { i ->
-                    drawImage(
-                        Sprites.back,
-                        dstOffset = IntOffset(i * fan * unit, 0),
-                        dstSize = IntSize(CARD_W * unit, CARD_H * unit),
-                        filterQuality = FilterQuality.None,
-                    )
-                }
+    Column(
+        modifier.hoverable(interactions).clickable(interactions, indication = null, onClick = onClick)
+            .drawBehind {
+                val radius = CornerRadius(11.dp.toPx())
+                val body = Size(size.width, size.height - 4.dp.toPx())
+                drawRoundRect(Ink.Line, Offset(0f, 4.dp.toPx()), body, radius)
+                drawRoundRect(if (hovered) Ink.Gold else Color.White, Offset(0f, sink.dp.toPx()), body, radius)
+                drawRoundRect(Ink.Line, Offset(0f, sink.dp.toPx()), body, radius, style = Stroke(3.dp.toPx()))
             }
-            Label(title, Palette.Text)
-            Label(subtitle, Palette.TextSoft)
+            .padding(top = 16.dp, bottom = 16.dp).offset(y = sink.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val fan = 9
+        Canvas(Modifier.size(px(CARD_W + (cards - 1) * fan), px(CARD_H))) {
+            repeat(cards) { i ->
+                drawImage(
+                    Sprites.back,
+                    dstOffset = IntOffset(i * fan * unit, 0),
+                    dstSize = IntSize(CARD_W * unit, CARD_H * unit),
+                    filterQuality = FilterQuality.None,
+                )
+            }
         }
+        Spacer(Modifier.height(8.dp))
+        Say(title, 20, color = Ink.Line)
+        Say(subtitle, 17, color = Ink.Line.copy(alpha = 0.7f))
     }
 }
 
@@ -209,12 +261,12 @@ private fun ModeTile(title: String, subtitle: String, cards: Int, modifier: Modi
 private fun VictoryHeader(controller: GameController) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column {
-            Label("Victoire !", Palette.Text, size = TextSize.Title)
-            Label(
-                if (controller.newRecord) "Nouveau record" else "En ${controller.state.moves} coups",
-                if (controller.newRecord) Palette.Accent else Palette.TextSoft,
+            Say("Victoire !", 36, color = Ink.Line)
+            Say(
+                if (controller.newRecord) "Nouveau record !" else "En ${controller.state.moves} coups",
+                17, color = if (controller.newRecord) Ink.Wax else Ink.Line.copy(alpha = 0.7f),
             )
         }
-        Label(controller.state.score.toString(), Palette.Accent, size = TextSize.Score)
+        Say(controller.state.score.toString(), 44, color = Ink.Line, align = TextAlign.End)
     }
 }
