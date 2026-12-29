@@ -14,6 +14,7 @@ import solitaire.app.families.ValetLayers
 import solitaire.app.families.ValetMotion
 import solitaire.app.families.lady
 import solitaire.app.families.valet
+import solitaire.app.journey.FrontStage.peek
 import solitaire.app.journey.Pen.Companion.INK
 import solitaire.app.journey.Pen.Companion.NIGHT
 import solitaire.app.journey.Pen.Companion.ring
@@ -129,10 +130,24 @@ internal object Garden {
 
     fun camera(show: Show): Camera {
         val from = view(show.path.dropLast(1).lastOrNull())
-        val eye = if (show.path.isEmpty()) from else from.toward(view(show.at), smooth(show.walk))
+        val eye = if (show.change > 0f) view(Place.Throne).toward(view(null), show.machinery.retreat) else if (show.path.isEmpty()) from else from.toward(view(show.at), smooth(show.walk))
         val (target, radius) = target(show)
         return Camera.following(eye.x, eye.y, eye.z).dive(target, show.dive, radius)
     }
+
+    /** Le gros plan sur le trône : la scène entière grandit de [zoom] fois, puis glisse de ([x], [y]). */
+    private class Shot(val zoom: Float, val x: Float, val y: Float)
+
+    private fun shot(show: Show): Shot {
+        if (show.close <= 0f) return Shot(1f, 0f, 0f)
+        val site = Place.Throne.site
+        val p = camera(show).project(Spot3(site.x, site.height + 1.35f, site.z))
+        val zoom = 1 + 1.6f * show.close
+        return Shot(zoom, p.x + (770 - p.x) * show.close - p.x * zoom, p.y + (415 - p.y) * show.close - p.y * zoom)
+    }
+
+    /** Un point du décor à l'écran, gros plan compris. */
+    fun onScreen(show: Show, p: Spot3): Point = shot(show).let { val at = camera(show).project(p); Point(at.x * it.zoom + it.x, at.y * it.zoom + it.y) }
 
     /** Le contour d'une estrade et de son objet, pour savoir ce que la souris désigne. */
     fun outline(camera: Camera, place: Place): List<Point> {
@@ -153,20 +168,28 @@ internal object Garden {
     private var lady: LadyMotion? = null
     private var salons = false
     private var stamp = 0f
+    private var works = Machinery(0f)
 
-    fun draw(pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f, lady: LadyMotion? = null) {
+    fun draw(pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f, lady: LadyMotion? = null, peeker: ((Pen) -> Unit)? = null) {
         this.valet = valet
         this.lady = lady
         this.salons = show.act == Act.Salons
         this.stamp = stamp
+        this.works = show.machinery
         pen.camera = camera(show)
+        val shot = shot(show)
+        pen.canvas.save()
+        pen.canvas.translate(shot.x, shot.y)
+        pen.canvas.scale(shot.zoom, shot.zoom)
         val calm = 1 - smooth(show.dive * 2.2f)
         pen.canvas.drawPaint(Paint().apply { color = HALL })
-        pen.backdrop()
+        if (works.running) pen.backstage(show.change * 1500, works.fly)
+        if (works.fly < 1f) pen.raised(FLIES * works.fly) { pen.backdrop(); if (works.fly > 0f) pen.batten() }
         pen.boards()
-        pen.cloth()
+        pen.painted()
         pen.carpet(show)
-        val parts = Place.entries.map { it.site.z - it.site.radius * .95f to { pen.platform(it); pen.onTop(it, show) } } +
+        if (works.running) works.cloud.let { p -> pen.at(Spot3(p.x, 0f, p.z)).let { pen.oval(it.x, it.y, 96f - 6 * p.y, 40f - 3 * p.y, NIGHT, .38f - .03f * p.y) } }
+        val parts = Place.entries.map { it.site.z - it.site.radius * .95f to { pen.estrade(it, show) } } +
             Bridge.all.map { it.depth to { pen.bridge(it, show) } }
         parts.sortedByDescending { it.first }.forEach { it.second() }
         if (show.fall > 0f) pen.hole(show)
@@ -179,8 +202,17 @@ internal object Garden {
             for (p in lanterns) pen.at(p).let { pen.glow(it.x, it.y, 46f, 46f, EMBER, calm) }
             pen.dust(player, calm)
         }
+        if (show.sleeves > 0f) Place.Throne.site.let { pen.sleeves(Spot3(it.x, it.height + .22f, it.z), show.sleeves) }
+        // Celle qui passe la tête par le rideau de sa loge.
+        if (show.peek > 0f && show.curtain <= 0f && peeker != null) Place.Throne.site.let { site ->
+            pen.standing(Spot3(site.x, site.height + 1.42f, site.z + .1f), .7f) { pen.peek(show.peek, 0f, 0f, peeker) }
+        }
+        if (works.running) pen.cloud(works.cloud, works.sway, front = false)
+        if (works.running && !works.aboard) pen.cloud(works.cloud, works.sway, front = true)
         if (show.blackout < 1f) pen.villager(show, player)
+        if (works.running && works.aboard) pen.cloud(works.cloud, works.sway, front = true)
         if (show.blackout > 0f) pen.canvas.drawPaint(Paint().apply { color = NIGHT; setAlphaf(show.blackout * .93f) })
+        pen.canvas.restore()
     }
 
     // --- Le théâtre ---
@@ -225,9 +257,24 @@ internal object Garden {
     private fun Pen.roof(x0: Float, x1: Float, t0: Float, t1: Float, low: Float, high: Float, color: Int) =
         face(listOf(Spot3(x0, low, BACK), Spot3(x1, low, BACK), Spot3(t1, high, BACK), Spot3(t0, high, BACK)), color, 2.4f)
 
+    /** La perche qui leste la toile, visible quand elle quitte le plancher. */
+    private fun Pen.batten() = rod(listOf(Spot3(-6.7f, .04f, BACK), Spot3(6.7f, .04f, BACK)), .12f, Tint.WOOD_LIGHT)
+
     private fun Pen.boards() {
         floor(-9.5f, 9.5f, -.5f, BACK, 0f, 0xFFA86F42.toInt(), 4f)
         for (i in -19 until 20) trace(listOf(Spot3(i * .5f, 0f, -.5f), Spot3(i * .5f, 0f, BACK))).use { line(it, 1.8f, 0xFF6F4526.toInt()) }
+    }
+
+    /** Le plancher peint de l'acte. Pendant le changement, un rouleau l'emporte vers le fond, puis ramène le suivant. */
+    private fun Pen.painted() {
+        if (works.running) for (place in Place.entries) face(deck(place.site), BOARD, 1.8f)
+        if (works.bare <= 0f) return cloth()
+        if (works.bare >= 1f) return
+        val edge = 1.75f + 10.35f * works.bare
+        val rest = outline(listOf(Spot3(-7.2f, 0f, edge), Spot3(7.2f, 0f, edge), Spot3(7.2f, 0f, 12.3f), Spot3(-7.2f, 0f, 12.3f)))
+        clip(rest) { cloth() }
+        rest.close()
+        roll(edge, works.bare)
     }
 
     /** Un parterre de broderie, peint sur une toile clouée au plancher. Dans les salons, un parquet de Versailles. */
@@ -248,7 +295,7 @@ internal object Garden {
     /** Le tapis rouge de l'avant-scène : il se déroule vers la première passerelle choisie. */
     private fun Pen.carpet(show: Show) {
         val first = show.path.firstOrNull()
-        val part = if (first == null) 0f else if (show.path.size > 1) 1f else smooth(show.walk / .2f)
+        val part = if (first == null) 0f else if (show.change > 0f) works.carpet(0, show.path.size) else if (show.path.size > 1) 1f else smooth(show.walk / .2f)
         val reach = (first?.site?.x ?: 0f) * .42f
         val points = listOf(Spot3(0f, 0f, -.5f), Spot3(0f, 0f, .1f)) +
             if (first == null) listOf(Spot3(0f, 0f, 1.35f)) else listOf(Spot3(reach * .31f * part, 0f, .65f), Spot3(reach * .82f * part, 0f, 1.15f))
@@ -269,12 +316,33 @@ internal object Garden {
 
     // --- Les estrades ---
 
+    /** Une estrade et ce qu'elle porte. Pendant le changement, elle passe par sa trappe. */
+    private fun Pen.estrade(place: Place, show: Show) {
+        val site = place.site
+        val up = works.deck(place)
+        val open = works.trap(place)
+        val sunk = (1 - up) * Machinery.depth(place)
+        if (works.running && (open > 0f || up < 1f && !salons)) trapdoor(deck(site, 1.03f), site.x, site.radius * 1.03f, if (up < 1f && up > 0f) 1f else open, if (salons) PARQUET else BOARD)
+        val h = (site.height - sunk).coerceAtLeast(0f)
+        if (h > 0f) face(deck(site).map { Spot3(it.x + h * .6f, 0f, it.z + h * .25f) }, NIGHT, 0f, .3f)
+        aboveFloor(place) { platform(place); onTop(place, show) }
+    }
+
+    /** Dessine une estrade à sa hauteur du moment : ce qui est passé sous le plancher ne se voit plus. */
+    private inline fun Pen.aboveFloor(place: Place, draw: () -> Unit) {
+        val up = works.deck(place)
+        if (up <= 0f) return
+        if (up >= 1f) return draw()
+        val well = hull(deck(place.site, 1.03f).flatMap { listOf(it, it.copy(y = 9f)) })
+        clip(well) { raised(-(1 - up) * Machinery.depth(place)) { draw() } }
+        well.close()
+    }
+
     private fun Pen.platform(place: Place) {
         val site = place.site
         val base = deck(site)
         val h = site.height
         val royal = place == Place.Throne
-        face(base.map { Spot3(it.x + h * .6f, 0f, it.z + h * .25f) }, NIGHT, 0f, .3f)
         // Les pans tournés vers la salle, du plus lointain au plus proche.
         for (i in listOf(7, 3, 4, 6, 5)) {
             val a = base[i]
@@ -375,7 +443,19 @@ internal object Garden {
         face(inside, 0xFF7D1F22.toInt(), 3f)
         val foot = at(Spot3(x, y + .22f, z))
         val opening = outline(inside)
-        clip(opening) { at(foot.x, foot.y, camera.scale(y + 1.5f, z) / 100) { bust(show) } }
+        clip(opening) {
+            at(foot.x, foot.y, camera.scale(y + 1.5f, z) / 100) {
+                if (show.unseat > 0f) smooth(show.unseat / .1f).let { k ->
+                    oval(0f, -10f, 66f * k, 15f * k, INK)
+                    oval(0f, -9f, 60f * k, 11f * k, 0xFF0B0612.toInt())
+                }
+                // Comme le villageois : il flotte le temps de comprendre, puis il tombe.
+                val drop = during(show.unseat, .62f, .92f)
+                val float = if (show.unseat > .1f) -8 + 2 * sin(show.unseat * 70) else 0f
+                if (drop < 1f) at(0f, float + 330 * drop * drop) { bust(show) }
+            }
+            veil(x, y + .22f, z, .8f, 2.7f, show.veil)
+        }
         opening.close()
     }
 
@@ -384,12 +464,18 @@ internal object Garden {
     private fun Pen.bridge(bridge: Bridge, show: Show) {
         val half = Bridge.HALF
         val n = bridge.steps
+        // Pendant le changement, les planches se posent ou s'enlèvent une à une.
+        val laid = works.bridge(bridge)
+        if (laid <= 0f) return
         fun strip(points: Int, t: Float, side: Float) = List(points + 1) { bridge.on(t * it / points, side) }
-        face((strip(8, 1f, -half) + strip(8, 1f, half).reversed()).map { Spot3(it.x + .25f, .02f, it.z) }, 0xFF0D2F3A.toInt(), 0f, .3f)
+        face((strip(8, laid, -half) + strip(8, laid, half).reversed()).map { Spot3(it.x + .25f, .02f, it.z) }, 0xFF0D2F3A.toInt(), 0f, .3f)
         for (i in 0 until n) {
             val a = i / n.toFloat()
             val b = (i + .84f) / n
-            face(listOf(bridge.on(a, -half), bridge.on(b, -half), bridge.on(b, half), bridge.on(a, half)), if (i % 2 == 1) 0xFFD9A866.toInt() else 0xFFC9975A.toInt(), 2f)
+            val placed = (laid * (n + 2) - i).let { if (laid >= 1f) 1f else it / 3 }.coerceIn(0f, 1f)
+            if (placed <= 0f) break
+            val up = .7f * (1 - placed) * (1 - placed)
+            face(listOf(bridge.on(a, -half, up), bridge.on(b, -half, up), bridge.on(b, half, up), bridge.on(a, half, up)), if (i % 2 == 1) 0xFFD9A866.toInt() else 0xFFC9975A.toInt(), 2f)
         }
         val part = show.travelled(bridge)
         if (part > 0f) {
@@ -397,8 +483,8 @@ internal object Garden {
             for (s in listOf(-1, 1)) trace(strip(12, part, s * half * .62f)).use { line(it, 2.6f, Tint.GOLD) }
         }
         for (s in listOf(half, -half)) {
-            for (t in listOf(.04f, .5f, .96f)) rod(listOf(bridge.on(t, s), bridge.on(t, s, .34f)), .07f, Tint.WOOD)
-            trace(List(13) { val t = it / 12f; bridge.on(t, s, .34f - .10f * sin(2 * PI.toFloat() * t).let { v -> v * v }) }).use {
+            for (t in listOf(.04f, .5f, .96f)) if (t <= laid) rod(listOf(bridge.on(t, s), bridge.on(t, s, .34f)), .07f, Tint.WOOD)
+            trace(List(13) { val t = laid * it / 12f; bridge.on(t, s, .34f - .10f * sin(2 * PI.toFloat() * t).let { v -> v * v }) }).use {
                 line(it, 4.4f)
                 line(it, 2f, 0xFFF0D9A8.toInt())
             }
@@ -455,7 +541,7 @@ internal object Garden {
             // Pendant la plongée, il s'efface : c'est nous qui prenons sa place.
             val alpha = 1 - smooth((show.dive - .08f) / .3f)
             if (alpha <= 0f) return
-            if (alpha == 1f) shadow(p.x, p.y, p.z)
+            if (alpha == 1f && !works.running) shadow(p.x, p.y, p.z)
             // Quand il attend, il trépigne : un petit saut, tassé à l'atterrissage.
             val jump = sin(PI.toFloat() * stamp)
             return standing(p.copy(y = p.y + .07f * abs(step) + .16f * jump), .92f) {
@@ -480,12 +566,15 @@ internal object Garden {
      * Chaque lumière a un sens : la poursuite suit le joueur, les faisceaux désignent les choix, les lanternes le chemin.
      */
     private fun Pen.light(show: Show, lanterns: List<Spot3>, player: Spot3, calm: Float) {
-        val beams = Place.entries.map { it to show.beam(it) * calm }.filter { it.second > .01f }
+        val beams = Place.entries.map { it to show.beam(it) * calm * (1 - works.dark) }.filter { it.second > .01f }
         val focus = if (show.dive > 0f) player.toward(target(show).first, smooth(show.dive * 2.5f)) else player
         canvas.saveLayer(null, Paint().apply { blendMode = BlendMode.MULTIPLY })
-        canvas.drawPaint(Paint().apply { color = mix(0xFF9591CC.toInt(), 0xFF4A4678.toInt(), 1 - calm) })
+        // Pendant le changement, il ne reste que les lumières de service.
+        val cold = mix(0xFF9591CC.toInt(), 0xFF7774B8.toInt(), works.dark)
+        canvas.drawPaint(Paint().apply { color = mix(cold, 0xFF4A4678.toInt(), 1 - calm) })
+        if (works.fly > 0f) for (x in listOf(-3.1f, 3.1f)) at(Spot3(x, 2.4f, BACK)).let { glow(it.x, it.y, 250f, 230f, CANDLE, works.fly.coerceAtMost(1f)) }
         val sheet = outline(listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK)))
-        if (show.dive < .3f) clip(sheet) { at(Spot3(SUN_X, 4.9f, BACK)).let { glow(it.x, it.y, 640f, 640f, SKY, calm) } }
+        if (show.dive < .3f) clip(sheet) { at(Spot3(SUN_X, 4.9f, BACK)).let { glow(it.x, it.y, 640f, 640f, SKY, calm * (1 - works.fly).coerceIn(0f, 1f)) } }
         sheet.close()
         // Les estrades encore voilées, et celle du Valet, se découpent sur la toile éclairée.
         if (show.dive < .3f) {
@@ -493,8 +582,8 @@ internal object Garden {
                 val paint = Paint().apply { isAntiAlias = true; this.color = color; setAlphaf(alpha); maskFilter = SOFT_EDGE }
                 canvas.drawPath(path, paint)
             }
-            val ambient = mix(0xFF9591CC.toInt(), 0xFF4A4678.toInt(), 1 - calm)
-            for (place in listOf(Place.BackLeft, Place.BackRight)) {
+            val ambient = mix(cold, 0xFF4A4678.toInt(), 1 - calm)
+            for (place in listOf(Place.BackLeft, Place.BackRight)) aboveFloor(place) {
                 val site = place.site
                 mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, ambient)
                 val lift = show.lifted(place)
@@ -502,8 +591,10 @@ internal object Garden {
                 if (lift < 1f) mask(ring(site.x, y, site.z + .05f, .58f, 7) + ring(site.x, y + 1f, site.z + .05f, .33f, 7), ambient, 1 - lift)
             }
             val site = Place.Throne.site
+            aboveFloor(Place.Throne) {
             mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, mix(0xFFB9A3C4.toInt(), 0xFF4A4678.toInt(), 1 - calm))
             mask(deck(site, .88f, site.height + .1f) + arch(site.x, site.height + .2f, 1f, 2.9f).map { (x, y) -> Spot3(x, y, site.z) }, mix(0xFFFFF1D6.toInt(), 0xFF4A4678.toInt(), 1 - calm))
+            }
         }
         glow(620f, 718f, 640f, 215f, CANDLE, (.3f + .65f * show.candleLight / 3) * calm)
         for ((place, k) in beams) {
@@ -560,6 +651,11 @@ internal object Garden {
     // --- Constantes de dessin ---
 
     private const val SUN_X = 4f
+
+    /** Jusqu'où montent les toiles, dans les cintres. */
+    private const val FLIES = 9f
+    private const val BOARD = 0xFFA86F42.toInt()
+    private const val PARQUET = 0xFFC89257.toInt()
 
     /** Le velours qui couvre les estrades des salons. */
     private const val VELVET = 0xFFA24C7C.toInt()

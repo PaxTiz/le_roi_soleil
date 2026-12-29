@@ -53,6 +53,32 @@ class Show {
     /** Le maître des lieux passe la tête par le rideau fermé : 0 caché, 1 sorti (un peu plus quand il surgit). */
     var peek by mutableFloatStateOf(0f)
 
+    // --- L'entracte ---
+
+    /** On joue l'entracte : ni bourse ni boutons par-dessus la scène. */
+    var staging by mutableStateOf(false)
+
+    /** Le changement à vue, de l'ancien décor au nouveau : voir [Machinery]. */
+    var change by mutableFloatStateOf(0f)
+    internal val machinery get() = Machinery(change)
+
+    /** Le noir d'où l'on ressort quand on a passé une cinématique. */
+    var fade by mutableFloatStateOf(0f)
+
+    /** La caméra s'approche du trône. */
+    var close by mutableFloatStateOf(0f)
+
+    /** La trappe s'ouvre sous le Valet, puis il tombe ; et les cartes de ses manches remontent. */
+    var unseat by mutableFloatStateOf(0f)
+    var sleeves by mutableFloatStateOf(0f)
+
+    /** Le petit rideau de la loge : 1 fermé, 0 ouvert. */
+    var veil by mutableFloatStateOf(0f)
+
+    /** L'enseigne de l'acte : 0 dans les cintres, 1 descendue ; et son balancement, en degrés. */
+    var sign by mutableFloatStateOf(0f)
+    var swing by mutableFloatStateOf(0f)
+
     /** La dernière mimique demandée par la mise en scène, numérotée : la même peut revenir. */
     var gesture: Pair<Int, Gesture>? by mutableStateOf(null)
         private set
@@ -81,22 +107,36 @@ class Show {
 
     /** Recale tout sur l'aventure, sans animation. */
     fun settle(journey: Journey) {
+        dress(journey)
+        open = if (journey.choices.isEmpty()) 0f else 1f
+        plant = if (journey.settled) 1f else 0f
+        dive = 0f
+        curtain = 0f
+        staging = false
+        change = 0f
+        close = 0f
+        fade = 0f
+        veil = 0f
+        sign = 0f
+        swing = 0f
+        shake = 0f
+        blackout = 0f
+        peek = 0f
+        smoke = 1f
+        count(journey)
+    }
+
+    /** Plante le décor de l'acte en cours, sans toucher à ce qui se passe devant. */
+    fun dress(journey: Journey) {
         path = journey.path
         act = journey.act
         maskedRow = journey.maskedRow
         walk = 1f
         reveal = 1f
-        open = if (journey.choices.isEmpty()) 0f else 1f
-        plant = if (journey.settled) 1f else 0f
         fall = 0f
-        dive = 0f
-        curtain = 0f
-        shake = 0f
-        blackout = 0f
-        peek = 0f
-        smoke = 1f
+        unseat = 0f
+        sleeves = 0f
         mood = Mood.Sly
-        count(journey)
     }
 
     fun count(journey: Journey) {
@@ -105,7 +145,10 @@ class Show {
         passes = journey.passes
     }
 
-    val player: Spot3 get() = at?.takeIf { walking }?.let { Garden.walker(path.dropLast(1).lastOrNull(), it, walk).first } ?: Garden.standAt(at)
+    val player: Spot3 get() = if (change > 0f) machinery.rider.aside() else if (close > 0f) Garden.standAt(at).aside() else at?.takeIf { walking }?.let { Garden.walker(path.dropLast(1).lastOrNull(), it, walk).first } ?: Garden.standAt(at)
+
+    /** Pendant le gros plan sur le trône, il se pousse pour qu'on voie celui qui y est assis. */
+    private fun Spot3.aside() = if (at == Place.Throne) copy(x = x - .42f * close, z = z - .12f * close) else this
 
     internal fun lifted(place: Place) = when {
         place.row <= row || place.row == 1 || place == Place.Throne -> 1f
@@ -119,6 +162,7 @@ class Show {
     internal fun travelled(bridge: Bridge): Float {
         val index = path.indexOf(bridge.to)
         if (index < 0 || path.getOrNull(index - 1) != bridge.from) return 0f
+        if (change > 0f) return machinery.carpet(index, path.size)
         return if (index == path.lastIndex && walking) Garden.walker(bridge.from, bridge.to, walk).second.coerceAtLeast(.01f) else 1f
     }
 

@@ -76,7 +76,7 @@ class JourneyPlayTest {
             val left = moments.toMutableList()
             var frames = 0
             while (play.cue != null) {
-                check(frames++ < 1500) { "le numéro ${play.cue} ne finit pas" }
+                check(frames++ < 2400) { "le numéro ${play.cue} ne finit pas" }
                 wait(0.017f)
                 left.firstOrNull()?.takeIf { it.second() }?.let { shot(it.first); left.remove(it) }
             }
@@ -96,7 +96,8 @@ class JourneyPlayTest {
         }
 
         fun hover(place: Place) = send(PointerEventType.Move, spot(place))
-        fun click(place: Place) = spot(place).let { send(PointerEventType.Move, it); send(PointerEventType.Press, it); send(PointerEventType.Release, it) }
+        fun click(place: Place) = click(spot(place))
+        fun click(at: Offset) = at.let { send(PointerEventType.Move, it); send(PointerEventType.Press, it); send(PointerEventType.Release, it) }
         private fun spot(place: Place) = Garden.camera(play.show).project(Spot3(place.site.x, place.site.height, place.site.z))
             .let { Offset(it.x + (width - MIN_WIDTH) / 2, it.y + (height - MIN_HEIGHT) / 2) }
 
@@ -288,7 +289,7 @@ class JourneyPlayTest {
     }
 
     @Test
-    fun `the valet's duel ends the first act, and the curtain rises on the salons`() {
+    fun `the valet's duel ends the first act, and the scenery changes in full view`() {
         Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight)).use { on ->
             on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.shot("d01-avant")
@@ -299,16 +300,76 @@ class JourneyPlayTest {
             assertEquals(1, store.load().acts)
             on.play.table.confirm()
             on.perform(
-                "d05-entracte" to { on.play.bill?.title == JourneyWords.INTERMISSION && on.play.show.curtain == 1f && on.play.show.shake == 0f },
-                "d06-acte-2" to { on.play.bill?.title == "Acte II" },
-                "d07-la-dame" to { on.play.show.peek > .9f && on.play.says != null },
-                "d08-lever" to { on.play.show.curtain in .3f..<.6f },
+                "d05-trappe" to { on.play.show.unseat > .5f },
+                "d05-manches" to { on.play.show.sleeves > .3f },
+                "d06-demontage" to { on.play.show.change > .3f },
+                "d06-scene-nue" to { on.play.show.change > .49f },
+                "d06-montage" to { on.play.show.change > .72f },
+                "d07-enseigne" to { on.play.show.sign > .99f && on.play.show.change == 0f },
+                "d08-la-dame" to { on.play.show.peek > .9f && on.play.says != null },
             )
+            assertEquals(0f, on.play.show.curtain, "les décors changent à vue, sans rideau")
             on.wait(3f); on.shot("d09-salons")
             assertEquals(Act.Salons, on.play.journey.act)
             assertEquals(Act.Salons, store.load().journey?.act)
             assertFalse(on.play.journey.over)
             assertEquals(Place.first.toSet(), on.play.reachable.toSet())
+        }
+    }
+
+    @Test
+    fun `a stray click never spoils the change of scenery, only its button skips it`() {
+        Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight, Place.Throne) { copy(settled = false) }).use { on ->
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.play.confirm(); on.perform()
+            on.finishTable(win = true)
+            // Le double-clic sur « Continuer », puis des clics et des touches un peu partout.
+            on.play.table.confirm(); on.play.hurry()
+            repeat(10) { on.click(Offset(620f, 400f)); on.play.confirm(); on.play.back(); on.wait(.3f) }
+            assertEquals(Act.Gardens, on.play.show.act, "à quatre secondes, le Valet est encore dans son fauteuil")
+            assertEquals(0f, on.play.show.change)
+            on.shot("d11-passer")
+            on.click(Offset(1160f, 748f)); on.wait(.7f)
+            assertNull(on.play.cue, "« Passer » saute à la fin")
+            assertFalse(on.play.cinematic)
+            assertEquals(Act.Salons, store.load().journey?.act)
+            val show = on.play.show
+            assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 0f), listOf(show.change, show.close, show.veil, show.sign, show.peek, show.fade))
+            assertNotNull(on.play.says, "la Dame annonce quand même sa surprise")
+            assertEquals(Place.first.toSet(), on.play.reachable.toSet())
+            on.shot("d12-passee")
+        }
+    }
+
+    @Test
+    fun `the opening can be skipped too`() {
+        Screenplay().use { on ->
+            on.choose("L'aventure")
+            on.click(Offset(620f, 400f)); on.wait(.5f)
+            assertEquals(1f, on.play.show.curtain)
+            on.click(Offset(1160f, 748f)); on.wait(.7f)
+            assertNull(on.play.cue)
+            assertEquals(0f, on.play.show.curtain)
+            assertNull(on.play.bill)
+            assertEquals(Place.first, on.play.reachable)
+        }
+    }
+
+    /** SOLITAIRE_SHOTS=dossier : l'entracte, une image tous les dixièmes de seconde. */
+    @Test
+    fun `les décors changent à vue, en film`() {
+        shots?.resolve("entracte")?.createDirectories() ?: return
+        Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight, Place.Throne) { copy(settled = false) }).use { on ->
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+            on.play.confirm(); on.perform()
+            on.finishTable(win = true)
+            on.play.table.confirm()
+            var frame = 0
+            while (on.play.cue != null) {
+                check(frame < 500)
+                on.shot("entracte/%03d".format(frame++))
+                on.wait(.1f)
+            }
         }
     }
 

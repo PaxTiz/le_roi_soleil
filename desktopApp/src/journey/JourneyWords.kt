@@ -68,9 +68,14 @@ internal object JourneyWords {
         duelName = "La Dame défend son fauteuil",
     )
 
-    /** L'entracte : le Valet a perdu son fauteuil, et l'on change les décors. */
-    const val INTERMISSION = "Le Valet est vaincu"
-    const val INTERMISSION_NAME = "On change les décors…"
+    /** L'entracte : le Valet a perdu son fauteuil, mais il ne le quitte pas de son plein gré. */
+    val DETHRONED = listOf(
+        "Tu as gagné, soit. Mais c'est mon fauteuil, et j'y reste !",
+        "Vaincu, moi ? Je suis encore assis, que je sache.",
+        "Ce fauteuil est à moi. Il faudrait une trappe pour m'en déloger !",
+    )
+    const val OWN_TRAP = "Ah oui. C'est moi qui l'ai fait installer."
+    const val BELOW = "Tout va bien ! Je suis tombé sur mon orgueil."
 
     fun name(stop: Stop) = when (stop) {
         Stop.Table -> "La partie"
@@ -98,6 +103,7 @@ internal object JourneyWords {
     const val START = "Choisis une passerelle : clique sur une estrade éclairée."
     const val NEXT = "Où vas-tu ensuite ?"
     const val PLAY = "Jouer"
+    const val SKIP = "Passer"
     const val RESUME = "Reprendre"
 
     const val TRAP = "Ah oui. Il y a une trappe."

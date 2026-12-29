@@ -24,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -130,18 +132,19 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointerEvent(PointerEventType.Enter) { it.changes.first().position.let { at -> controller.point(at, placeAt(at)) } }
                         .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position)?.let(controller::choose) },
                 ) {
-                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value, lady) }
+                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value, lady, peeker) }
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
                 }
                 Overlay(controller, margin, typing)
+                if (show.sign > 0f) Billboard(show, margin)
             }
             Canvas(Modifier.fillMaxSize()) {
-                val frame = if (controller.seated) show.curtain else 1 - smooth(show.dive * 1.7f)
+                val frame = if (controller.seated) show.curtain else (1 - smooth(show.dive * 1.7f)) * (1 - show.close)
                 stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), margin.x, margin.y, peeker = peeker) }
             }
             controller.bill?.let { Announcement(controller, it) }
-            if (show.peek > .6f && !controller.seated) controller.says?.let {
+            if (show.peek > .6f && show.curtain > 0f && !controller.seated) controller.says?.let {
                 val face = FrontStage.peekFace
                 Speech(typing, 20, Modifier.at(margin.x + face.x - 165, margin.y + face.y - 290).width(330.dp).paper().padding(horizontal = 16.dp, vertical = 10.dp), Ink.Line, TextAlign.Center)
             }
@@ -150,8 +153,12 @@ fun JourneyScreen(controller: JourneyController) {
                 Prompt(controller, margin)
                 controller.board?.let { Panel(controller, it, margin) }
             }
-            // Pendant un numéro, un clic n'importe où l'accélère.
+            if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { drawRect(Ink.Line.copy(alpha = show.fade)) }
+            // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
             if (controller.cue != null) Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { controller.hurry() })
+            if (controller.cinematic && show.fade == 0f) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728).dp, end = 14.dp), Arrangement.End) {
+                InkButton(JourneyWords.SKIP, Modifier.size(128.dp, 42.dp)) { controller.skip() }
+            }
         }
     }
 }
@@ -182,9 +189,12 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
         }
     }
     val says = controller.says
-    if (says != null && show.dive < .05f && show.peek == 0f) {
-        val seat by remember(controller) { derivedStateOf { Garden.camera(show).project(Place.Throne.site.let { Spot3(it.x - 1.1f, it.height + 2.65f, it.z) }) } }
-        Speech(typing, 18, Modifier.at(margin.x + seat.x - 262, margin.y + seat.y).width(250.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+    if (says != null && show.dive < .05f && (show.peek == 0f || show.curtain <= 0f)) {
+        val seat by remember(controller) { derivedStateOf { Garden.onScreen(show, Place.Throne.site.let { Spot3(it.x - 1.1f, it.height + 2.65f + .55f * show.close, it.z) }) } }
+        // En gros plan, la bulle grandit avec le reste.
+        val near = show.close > .5f
+        val width = if (near) 340f else 250f
+        Speech(typing, if (near) 24 else 18, Modifier.at(margin.x + seat.x - 12 - width, margin.y + seat.y).width(width.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
     }
 }
 
@@ -203,7 +213,7 @@ private fun Prompt(controller: JourneyController, margin: Offset) {
 @Composable
 private fun Purse(controller: JourneyController, margin: Offset) {
     val show = controller.show
-    if (show.dive > 0f || show.curtain > 0f) return
+    if (show.dive > 0f || show.curtain > 0f || show.staging) return
     Row(Modifier.fillMaxWidth().padding(top = (24 + margin.y).dp, end = 22.dp), Arrangement.spacedBy(10.dp, Alignment.End)) {
         if (show.passes > 0) Counter(show.passes) { seal(center, 13.dp.toPx()) }
         Counter(show.coins) {
@@ -232,6 +242,24 @@ private fun Announcement(controller: JourneyController, bill: Bill) {
         Column(Modifier.at(0f, 70 - (1 - controller.show.curtain) * MIN_HEIGHT), horizontalAlignment = Alignment.CenterHorizontally) {
             Say(bill.title, 76, color = Ink.Gold, align = TextAlign.Center)
             Say(bill.subtitle, 32, color = Ink.Paper, align = TextAlign.Center)
+        }
+    }
+}
+
+/** L'enseigne du nouvel acte, descendue des cintres : elle se balance au bout de ses cordes. */
+@Composable
+private fun Billboard(show: Show, margin: Offset) {
+    Box(
+        Modifier.at(margin.x + (MIN_WIDTH - SIGN_WIDTH) / 2, margin.y + 170).size(SIGN_WIDTH.dp, SIGN_HEIGHT.dp).graphicsLayer {
+            transformOrigin = TransformOrigin(.5f, -1.6f)
+            translationY = -(SIGN_HEIGHT + 240 + margin.y) * (1 - show.sign) * density
+            rotationZ = show.swing
+        },
+    ) {
+        Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { it.sign() } }
+        Column(Modifier.fillMaxSize().padding(top = 42.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Say(JourneyWords.act(show.act), 62, color = Ink.Gold, align = TextAlign.Center)
+            Say(JourneyWords.place(show.act), 28, color = Ink.Paper, align = TextAlign.Center)
         }
     }
 }

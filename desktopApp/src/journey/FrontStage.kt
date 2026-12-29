@@ -36,7 +36,7 @@ internal object FrontStage {
         pen.camera = rest
         if (show.blackout > 0f) pen.pushedForward(show)
         if (show.curtain > 0f) pen.curtain(show, marginX, marginY, crest)
-        if (show.peek > 0f && show.curtain >= 1f && peeker != null) pen.peek(show.peek, peeker)
+        if (show.peek > 0f && show.curtain >= 1f && peeker != null) pen.peek(show.peek, peekFace.x, peekFace.y, peeker)
         if (frame <= 0f) return
         val out = 1 - frame
         pen.canvas.save()
@@ -58,11 +58,9 @@ internal object FrontStage {
 
     /**
      * Le rideau s'entrouvre, une tête en sort, et deux mains gantées le tiennent fermé sous le menton. [p] va de 0 à 1,
-     * un peu au-delà quand elle surgit.
+     * un peu au-delà quand elle surgit. Le visage est en ([x], [y]).
      */
-    private fun Pen.peek(p: Float, head: (Pen) -> Unit) {
-        val x = peekFace.x
-        val y = peekFace.y
+    fun Pen.peek(p: Float, x: Float, y: Float, head: (Pen) -> Unit) {
         val open = smooth(p / .45f)
         val chin = y + 66
         val w = 150f * open
@@ -213,6 +211,9 @@ internal object FrontStage {
         if (caught && show.curtain >= .98f) lostHat(show)
         if (show.shake > 0f) dust(show.shake, low, marginX)
     }
+
+    /** Le même soleil, sur l'enseigne de l'acte. */
+    fun sun(pen: Pen) = pen.emblem(0f, 0f)
 
     private fun Pen.emblem(x: Float, y: Float) = at(x, y) {
         for (a in 0 until 360 step 15) at(0f, 0f, turn = a.toFloat()) { shape(if (a % 30 == 0) svg("M-10,-50 L0,-88 L10,-50Z") else svg("M-9,-50 L0,-72 L9,-50Z"), Tint.GOLD_DARK, 3f) }

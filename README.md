@@ -42,6 +42,7 @@ L'aventure :
 | Clic sur une estrade éclairée | Y aller |
 | `Flèches`, puis `Entrée` ou `Espace` | Choisir une estrade ou une réponse, puis valider |
 | Clic pendant une animation | L'accélérer |
+| Bouton « Passer » | Sauter une cinématique : le lever de rideau, l'entracte |
 | `A`, deux fois | Abandonner la table commencée, contre une bougie |
 
 À table, contre le Valet :

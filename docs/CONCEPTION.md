@@ -271,8 +271,10 @@ règle.
 
 - **Choisir une table : la caméra plonge** jusqu'au tapis. Environ une seconde, qu'un clic accélère.
   Au retour, elle remonte : un drapeau se plante, ou une bougie s'éteint.
-- **Le rideau est réservé aux grands moments** : début et fin d'acte, duel, fin d'aventure. Il tombe lourdement et
+- **Le rideau est réservé aux grands moments** : lever du premier acte, duel, fin d'aventure. Il tombe lourdement et
   rebondit. Si l'aventure est perdue, il tombe *sur* le villageois.
+- **Une cinématique ne se passe qu'avec son bouton « Passer »** (le lever de rideau, l'entracte) : un clic ou une touche
+  de trop la gâchait. Le bouton saute à la fin, sur un fondu. Les petites animations, elles, s'accélèrent d'un clic.
 - **La trappe** est la première surprise : le villageois a le temps de regarder le joueur avant de tomber.
 - Plus tard : la canne qui tire le villageois hors de scène, et le noir complet.
 
@@ -285,12 +287,19 @@ règle.
 - **Deuxième acte, les salons de la Dame**, sur le même plan à quatre rangs. Une galerie des glaces au plafond à
   caissons, des lustres, un parquet de Versailles, des boiseries, des velours roses et des candélabres. La Dame trône
   dans l'arche du fond.
-- **L'entracte** : après le duel du Valet, le rideau tombe (« Le Valet est vaincu, on change les décors… »), puis
-  l'affiche de l'acte II, et la Dame passe la tête par le rideau avant le lever. Bougies, pièces, compétences et
-  passe-droits passent d'un acte à l'autre. Le duel de la Dame termine l'aventure.
+- **L'entracte est un changement à vue**, comme au temps de Louis XIV : pas de rideau, un seul plan, une trentaine de
+  secondes.
+  - Le Valet refuse de quitter son fauteuil, et tombe dans la trappe qu'il a fait installer. Les cartes de ses manches
+    remontent sans lui.
+  - Au coup de sifflet, un nuage de machinerie emporte le villageois par-dessus la scène pendant que les jardins se
+    démontent : tapis rembobiné, passerelles défaites planche à planche, estrades avalées par leurs trappes, parterre
+    enroulé, toile remontée aux cintres. Derrière, deux machinistes courent dans les roues des treuils.
+  - Les salons se montent dans l'autre sens, et l'enseigne « Acte II » descend des cintres sur les trois coups.
+  - La Dame passe la tête par le petit rideau de sa loge, puis l'ouvre en grand.
+- Bougies, pièces, compétences et passe-droits passent d'un acte à l'autre. Le duel de la Dame termine l'aventure.
 - Ensuite viendra la chambre du Roi.
-- **Une surprise par aventure, tirée au hasard**, à la place de la trappe. La Dame l'annonce à demi-mot au lever du
-  rideau :
+- **Une surprise par aventure, tirée au hasard**, à la place de la trappe. La Dame l'annonce à demi-mot en nous
+  recevant :
   - **le bal masqué** : les étapes d'un rang (le deuxième ou le troisième) portent un domino noir et un loup doré.
     On ne sait pas ce qu'elles cachent avant d'y arriver ;
   - **le carnet** : à la première table des salons et au duel, elle a lu deux de nos cartes cachées, marquées de son
@@ -382,10 +391,10 @@ histoires de famille. Quelques pistes :
   il est malin, hausse les sourcils en faisant briller sa dent en or. Il sursaute quand son humeur change, tremble de
   colère ou se tord de rire. Son regard en coin ne trahit pas ses bluffs : il en fait autant quand il dit vrai. Dans
   les jardins, le villageois trépigne en attendant qu'on choisisse.
-- **Chaque personnage fait son entrée** (dans le prototype) : avant le lever du rideau de son acte, il passe la tête
-  par une fente du rideau en le tenant fermé sous son menton, regarde à gauche et à droite, lâche une réplique et
-  disparaît. Le Valet ouvre les jardins, la Dame les salons. Les mimiques se commandent depuis la mise en scène, et
-  chaque marionnette les traduit à sa manière.
+- **Chaque personnage fait son entrée** (dans le prototype) : au début de son acte, il passe la tête par une fente du
+  rideau (le grand pour le Valet, celui de sa loge pour la Dame) en le tenant fermé sous son menton, regarde à gauche
+  et à droite, lâche une réplique et disparaît. Le Valet ouvre les jardins, la Dame les salons. Les mimiques se
+  commandent depuis la mise en scène, et chaque marionnette les traduit à sa manière.
 - **Personne ne surgit quand on s'assoit à une table** : un personnage qui jaillissait pendant la plongée de la caméra
   faisait l'effet d'un *screamer*.
 - **Les répliques s'écrivent à la machine** (dans le prototype), avec un babil synthétisé à la voix de chacun ; un clic
@@ -506,8 +515,8 @@ des colonnes, pas des tas en vrac. Puis le Joker.
 - La sauvegarde (`valet.properties` pour « Une table », quel que soit l'adversaire) rejoue les actions depuis la graine,
   choix de l'adversaire compris.
 - `engine/src/families/Journey.kt` : les règles de l'aventure, ses deux actes et les surprises. `desktopApp/src/journey/` :
-  la scène (`Garden.kt` pour les jardins, `Salons.kt` pour les salons), les transitions et les panneaux. Tous les textes
-  sont dans `JourneyWords.kt`. L'aventure se sauvegarde dans `aventure.properties`, sa table en cours dans
+  la scène (`Garden.kt` pour les jardins, `Salons.kt` pour les salons, `SceneChange.kt` pour l'entracte), les transitions
+  et les panneaux. Tous les textes sont dans `JourneyWords.kt`. L'aventure se sauvegarde dans `aventure.properties`, sa table en cours dans
   `aventure-table.properties`.
 
 ## Questions ouvertes

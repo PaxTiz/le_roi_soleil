@@ -48,10 +48,15 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     val show = Show()
     val table = FamilyController(tables, sound, onOver = ::tableOver) { if (cue == null) cue = Cue.StandUp }
 
-    /** Le numéro en cours. Pendant ce temps, un clic ou une touche ne fait que l'accélérer. */
+    /** Le numéro en cours. Pendant ce temps, un clic ou une touche ne fait que l'accélérer, sauf dans une [cinematic]. */
     var cue: Cue? by mutableStateOf(null)
         private set
     private var hurried = false
+
+    /** Une scène qui se regarde : ni clic ni touche ne la presse, seul le bouton « Passer » y met fin. */
+    var cinematic by mutableStateOf(false)
+        private set
+    private var skipped = false
     private var pointer = Offset.Unspecified
 
     /** Assis à la table, ou debout dans les jardins. */
@@ -93,6 +98,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         bill = null
         says = null
         hurried = false
+        cinematic = false
+        skipped = false
         givingUp = false
         openPanel(journey.pending?.let { it != Stop.Table && it != Stop.Duel } == true)
     }
@@ -190,7 +197,12 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     fun back() = if (cue != null) hurry() else leave()
 
     fun hurry() {
-        hurried = true
+        if (!cinematic) hurried = true
+    }
+
+    /** Saute à la fin de la cinématique. */
+    fun skip() {
+        if (cinematic) skipped = true
     }
 
     val board: Board?
@@ -283,15 +295,32 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             Cue.StandUp -> standUp()
             Cue.GiveUp -> aftermath()
         }
+        if (skipped) {
+            // Une coupe franche surprendrait : on rouvre sur un fondu.
+            skipped = false
+            run(.5f) { show.fade = 1 - it }
+        }
         hurried = false
+        cinematic = false
         cue = null
     }
 
-    /** Fait passer [set] de 0 à 1 en [seconds]. Accéléré si le joueur s'impatiente. */
+    /** Un clic de trop, celui qui a fermé la table par exemple, ne doit pas presser la scène. */
+    private fun startCinematic() {
+        cinematic = true
+        hurried = false
+    }
+
+    /** Une scène qu'on passe se tait : tous ses bruits tomberaient en même temps. */
+    private fun play(sfx: Sfx) {
+        if (!skipped) sound.play(sfx)
+    }
+
+    /** Fait passer [set] de 0 à 1 en [seconds]. Accéléré si le joueur s'impatiente, terminé aussitôt s'il passe la scène. */
     private suspend fun run(seconds: Float, set: (Float) -> Unit) {
         var time = 0f
-        var last = withFrameNanos { it }
-        while (time < seconds) {
+        var last = if (skipped) 0L else withFrameNanos { it }
+        while (time < seconds && !skipped) {
             withFrameNanos { now ->
                 // Une image en retard ne fait pas sauter l'animation.
                 time += ((now - last) / 1e9f).coerceAtMost(.05f) * if (hurried) 7 else 1
@@ -305,7 +334,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     private suspend fun pause(seconds: Float) = run(seconds) {}
 
     private suspend fun overture() {
-        sound.play(Sfx.Knocks)
+        startCinematic()
+        play(Sfx.Knocks)
         pause(1.5f)
         peekThrough()
         says = host.welcome.random()
@@ -316,7 +346,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     /** Avant le lever du rideau, le Valet passe la tête pour voir à qui il a affaire. */
     private suspend fun peekThrough() {
-        sound.play(Sfx.Recycle)
+        play(Sfx.Recycle)
         run(.5f) { show.peek = backOut(it) }
         show.gesture(Gesture.LookAround)
         pause(1.35f)
@@ -324,7 +354,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         says = host.peek.random()
         pause(2.6f)
         says = null
-        sound.play(Sfx.Undo)
+        play(Sfx.Undo)
         run(.28f) { show.peek = 1 - it * it }
         show.peek = 0f
         pause(.35f)
@@ -342,11 +372,11 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         run(1.9f) {
             show.walk = it
             val next = (it * 52 / PI).toInt()
-            if (next != foot && next % 2 == 0) sound.play(Sfx.Step)
+            if (next != foot && next % 2 == 0) play(Sfx.Step)
             foot = next
         }
         if (show.row in 1..2) {
-            sound.play(Sfx.Recycle)
+            play(Sfx.Recycle)
             run(.6f) { show.reveal = smooth(it) }
         } else show.reveal = 1f
         when {
@@ -363,10 +393,10 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     /** Première surprise : le sol s'ouvre, et le villageois a le temps de nous regarder avant de tomber. */
     private suspend fun trap() {
         show.mood = Mood.Laughing
-        sound.play(Sfx.Refused)
+        play(Sfx.Refused)
         run(2.2f) {
             if (it > .12f && says == null) says = JourneyWords.TRAP
-            if (it > .62f && show.fall <= .62f) sound.play(Sfx.Fall)
+            if (it > .62f && show.fall <= .62f) play(Sfx.Fall)
             show.fall = it
         }
         sit()
@@ -420,13 +450,13 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             says = host.taken.random()
             show.smoke = 0f
             show.candles--
-            sound.play(Sfx.Blow)
+            play(Sfx.Blow)
             run(1.2f) { show.smoke = it }
         } else if (won) {
             says = host.conceded
             if (journey.at?.stop == Stop.Table) {
                 says = host.beaten.random()
-                sound.play(Sfx.Place)
+                play(Sfx.Place)
                 run(.7f) { show.plant = it }
             }
         }
@@ -444,30 +474,103 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     }
 
     /**
-     * L'entracte : le rideau tombe sur le fauteuil perdu du Valet, on change les décors pendant qu'il est fermé, puis
-     * les trois coups, et la Dame passe la tête à son tour avant le lever.
+     * L'entracte, en un seul plan et sans rideau : la trappe du Valet se retourne contre lui, on change les décors à
+     * vue pendant que le villageois traverse la scène sur un nuage, et la Dame ouvre le rideau de sa loge.
      */
     private suspend fun intermission() {
+        startCinematic()
+        show.staging = true
+        show.path = journey.path
+        show.fall = 0f
+        show.open = 0f
+        show.dive = 1f
+        show.mood = Mood.Angry
+        show.count(journey)
         seated = false
-        show.dive = 0f
-        bill = Bill(JourneyWords.INTERMISSION, JourneyWords.INTERMISSION_NAME)
-        drop()
-        sound.play(Sfx.Victory)
-        pause(2.2f)
-        journey = journey.nextAct()
-        persist()
-        show.settle(journey)
-        show.curtain = 1f
-        bill = Bill(JourneyWords.act(journey.act), JourneyWords.place(journey.act))
-        pause(1.2f)
-        overture()
+        run(.95f) { show.dive = 1 - it }
+        dethrone()
+        changeScenery()
+        raiseSign()
+        receive()
+        show.staging = false
         warn()
+    }
+
+    /** Le Valet s'accroche à son fauteuil. Il oublie qui a fait installer la trappe. */
+    private suspend fun dethrone() {
+        says = JourneyWords.DETHRONED.random()
+        run(1f) { show.close = smooth(it) }
+        pause(1.9f)
+        says = null
+        show.mood = Mood.Sly
+        play(Sfx.Refused)
+        run(2.5f) {
+            if (it > .14f && says == null) says = JourneyWords.OWN_TRAP
+            if (it > .62f && show.unseat <= .62f) play(Sfx.Fall)
+            show.unseat = it
+        }
+        says = null
+        play(Sfx.Thud)
+        run(1.7f) {
+            show.sleeves = it
+            if (it > .55f) says = JourneyWords.BELOW
+        }
+        show.sleeves = 0f
+        pause(1.5f)
+        says = null
+    }
+
+    /** Un coup de sifflet, et tout bouge. Quand la scène est nue, l'aventure passe à l'acte suivant. */
+    private suspend fun changeScenery() {
+        val cues = ArrayDeque(MACHINES)
+        run(9f) {
+            show.close = 1 - smooth(it / .07f)
+            show.change = it
+            if (it >= Machinery.EMPTY && journey.intermission) {
+                journey = journey.nextAct()
+                persist()
+                show.dress(journey)
+                show.plant = 0f
+                show.veil = 1f
+            }
+            while (cues.isNotEmpty() && cues.first().first <= it) play(cues.removeFirst().second)
+        }
+        show.change = 0f
+    }
+
+    /** L'enseigne de l'acte descend d'un cran à chacun des trois coups, se balance, puis repart d'un trait. */
+    private suspend fun raiseSign() {
+        play(Sfx.Knocks)
+        val beats = listOf(0f, .42f, .84f)
+        run(2.6f) {
+            val time = it * 2.6f
+            show.sign = beats.sumOf { beat -> backOut(during(time, beat, beat + .3f)).toDouble() }.toFloat() / 3
+            val since = time - (beats.lastOrNull { beat -> beat <= time } ?: 0f)
+            show.swing = 2.6f * sin(since * 7) * (1 - during(since, 0f, 2f))
+        }
+        play(Sfx.Undo)
+        run(.6f) { show.sign = 1 - it * it * (2.7f * it - 1.7f) }
+        show.sign = 0f
+        show.swing = 0f
+    }
+
+    /** La Dame passe la tête par le rideau de sa loge, nous jauge, puis l'ouvre en grand. */
+    private suspend fun receive() {
+        run(1f) { show.close = smooth(it) }
+        peekThrough()
+        play(Sfx.Deal)
+        run(.8f) { show.veil = 1 - smooth(it) }
+        says = host.welcome.random()
+        show.gesture(Gesture.Nod)
+        pause(1.6f)
+        run(1.1f) { show.close = 1 - smooth(it) }
+        run(.4f) { show.open = it }
     }
 
     /** Dans ses salons, la Dame annonce sa surprise à demi-mot. */
     private suspend fun warn() {
         if (journey.act != Act.Salons) return
-        pause(2.4f)
+        pause(1.2f)
         says = when (journey.surprise) {
             Surprise.Masks -> JourneyWords.MASKS_WARNING
             Surprise.Notebook -> JourneyWords.NOTEBOOK_WARNING
@@ -487,7 +590,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         show.dive = 0f
         show.fall = 0f
         pause(.4f)
-        if (journey.won) sound.play(Sfx.Victory)
+        if (journey.won) play(Sfx.Victory)
         seated = false
         ended = true
         selected = 0
@@ -496,7 +599,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     /** Le rideau tombe de tout son poids, rebondit deux fois et soulève la poussière. */
     private suspend fun drop() {
         run(.5f) { show.curtain = it * it }
-        sound.play(Sfx.Thud)
+        play(Sfx.Thud)
         run(1f) {
             show.curtain = 1 - .075f * abs(sin(3 * PI.toFloat() * it)) * (1 - it) * (1 - it)
             show.shake = 1 - it
@@ -504,13 +607,20 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     }
 
     private suspend fun lift() {
-        sound.play(Sfx.Deal)
+        play(Sfx.Deal)
         run(1.15f) {
             show.curtain = 1 - smooth(it)
             if (it > .3f) bill = null
         }
     }
 }
+
+/** Ce qu'on entend pendant le changement de décor, et quand. */
+private val MACHINES = listOf(
+    0f to Sfx.Whistle, .04f to Sfx.Recycle, .08f to Sfx.Winch, .17f to Sfx.Winch, .25f to Sfx.Winch, .33f to Sfx.Winch, .41f to Sfx.Winch, .46f to Sfx.Thud,
+    .5f to Sfx.Whistle, .54f to Sfx.Winch, .61f to Sfx.Winch, .67f to Sfx.Thud, .71f to Sfx.Place, .75f to Sfx.Place, .79f to Sfx.Place, .83f to Sfx.Place,
+    .87f to Sfx.Winch, .96f to Sfx.Hint,
+)
 
 /** Dépasse un peu son but avant d'y revenir, comme un diable qui sort de sa boîte. */
 internal fun backOut(t: Float): Float {

@@ -29,6 +29,11 @@ enum class Sfx(vararg val notes: Note) {
 
     /** Les trois coups du théâtre. */
     Knocks(Note(130f, 90f, 90, 1.8f), Note(0f, 330), Note(130f, 90f, 90, 1.8f), Note(0f, 330), Note(130f, 80f, 130, 2.2f)),
+    /** Le coup de sifflet du chef machiniste : on change les décors. */
+    Whistle(Note(1500f, 2100f, 90, 0.5f), Note(2100f, 60, 0.5f), Note(0f, 50), Note(1700f, 2300f, 220, 0.5f)),
+
+    /** Un treuil qui tourne, cran par cran. */
+    Winch(*Array(12) { if (it % 2 == 0) Note(170f + 6 * it, 120f, 22, 0.8f) else Note(0f, 50) }),
     Deal(Note(262f, 55), Note(330f, 55), Note(392f, 55), Note(523f, 100)),
     Victory(
         Note(523f, 110), Note(659f, 110), Note(784f, 110), Note(1047f, 220), Note(0f, 40),
