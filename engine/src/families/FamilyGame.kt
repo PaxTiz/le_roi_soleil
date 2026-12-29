@@ -4,9 +4,9 @@ import solitaire.engine.shuffledWith
 import solitaire.engine.families.TableState.Companion.LANES
 
 /**
- * Le solitaire des familles, face au Valet.
+ * Le solitaire des familles, face au Valet ou à la Dame.
  *
- * Tout découle de [seed] et des actions jouées, y compris les choix du Valet : une partie se rejoue à l'identique.
+ * Tout découle de [seed] et des actions jouées, y compris les choix de l'adversaire : une partie se rejoue à l'identique.
  */
 class FamilyGame(
     val seed: Long,
@@ -16,21 +16,28 @@ class FamilyGame(
     val patience: Int = PATIENCE,
     /** Passe-droits que le joueur a déjà en s'asseyant. */
     val passes: Int = 0,
+    val rival: Rival = Rival.Valet,
+    /** Cartes que la Dame prend en main à la donne. */
+    val hand: Int = HAND,
 ) {
 
     fun deal(): TableState {
         val cards = Member.all.shuffledWith(seed)
         var next = 0
         val columns = List(columns) { column -> List(column + 1) { row -> Placed(cards[next++], faceUp = row == column) } }
-        return TableState(columns, stock = cards.drop(next), patience = patience, passes = passes)
+        val rest = cards.drop(next)
+        val held = if (rival == Rival.Lady) rest.take(hand) else emptyList()
+        return TableState(columns, stock = rest.drop(held.size), patience = patience, passes = passes, hand = held)
     }
 
     // --- Ce qui est permis ---
 
     fun isLegal(state: TableState, action: Action): Boolean = !state.over && when (action) {
-        Action.Draw -> state.battle == null && (state.stock.isNotEmpty() || state.waste.isNotEmpty() || valetCanFight(state))
-        is Action.Move -> state.battle == null && (follows(state, action) || bypasses(state, action))
-        is Action.Skill -> state.battle == null && canUse(state, action)
+        Action.Draw -> state.battle == null && !state.asking &&
+            (state.stock.isNotEmpty() || state.waste.isNotEmpty() || valetCanFight(state) || rival == Rival.Lady && state.hand.isNotEmpty())
+        is Action.Move -> state.battle == null && !state.asking && (follows(state, action) || bypasses(state, action))
+        is Action.Skill -> state.battle == null && !state.asking && canUse(state, action)
+        is Action.Ask -> state.asking && canAsk(state, action.card)
         is Action.Peek -> state.battle != null && !state.battle.skillSpent && action.who.age == GRANDPARENT &&
             action.lane in 0 until LANES && canFightWithSkill(state, action.who)
         is Action.Fight -> state.battle != null && action.mine.size == LANES && action.mine.toSet().size == LANES &&
@@ -118,7 +125,20 @@ class FamilyGame(
     private fun littleOnes(state: TableState, parent: Member) =
         state.visible.filter { it.family == parent.family && it.age <= CHILD }.maxOfOrNull { it.age }
 
-    private fun valetCanFight(state: TableState) = state.hidden.size >= LANES && state.fighters.size >= LANES
+    private fun valetCanFight(state: TableState) = rival == Rival.Valet && state.hidden.size >= LANES && state.fighters.size >= LANES
+
+    /**
+     * Aux 7 familles, on ne demande que dans une famille dont on a déjà une carte, visible ou rangée, ou dans laquelle la
+     * Dame a demandé : elle s'est trahie. Et seulement une carte dont on ne sait pas déjà où elle est.
+     */
+    fun canAsk(state: TableState, card: Member): Boolean {
+        if (card in state.known) return false
+        return (state.visible + state.homes.values.flatten()).any { it.family == card.family } ||
+            state.questions.any { it.byLady && it.card.family == card.family }
+    }
+
+    /** Toutes les demandes permises. */
+    fun questions(state: TableState): List<Member> = Member.all.filter { canAsk(state, it) }
 
     // --- Ce qui se passe ---
 
@@ -131,6 +151,7 @@ class FamilyGame(
             is Action.Skill -> turn.skill(action)
             is Action.Peek -> turn.peek(action)
             is Action.Fight -> turn.fight(action)
+            is Action.Ask -> turn.ask(action.card)
         }
         turn.settle()
         return Result(turn.state, turn.happenings)
@@ -149,12 +170,18 @@ class FamilyGame(
                 state = state.copy(stock = state.stock.dropLast(1), waste = state.waste + top, patience = state.patience - 1)
                 happenings += Happening.Drawn(top)
             }
-            // Sans rien à piocher, on provoque directement le Valet.
-            if (state.patience <= 0 || happenings.isEmpty()) valetTurn()
+            // Sans rien à piocher, on provoque directement l'adversaire.
+            if (state.patience <= 0 || happenings.isEmpty()) rivalTurn()
         }
 
-        private fun valetTurn() {
+        private fun rivalTurn() {
             state = state.copy(patience = patience, asleep = emptySet(), turns = state.turns + 1)
+            if (rival == Rival.Lady) {
+                if (questions(state).isEmpty()) return ladyTurn()
+                state = state.copy(asking = true)
+                happenings += Happening.RoundStarted
+                return
+            }
             when {
                 state.imposed -> {
                     state = state.copy(imposed = false)
@@ -303,10 +330,65 @@ class FamilyGame(
             state = state.copy(waste = state.waste + freed, hostages = state.hostages - freed)
         }
 
-        /** Après chaque action : le Valet a-t-il encore de quoi jouer, et la table est-elle finie ? */
+        /** Le joueur demande [card]. S'il tombe juste, il redemande ; sinon la Dame pioche, puis demande à son tour. */
+        fun ask(card: Member) {
+            if (card in state.hand) {
+                state = state.copy(hand = state.hand - card, waste = state.waste + card, questions = state.questions + Question(card, byLady = false, granted = true))
+                happenings += Happening.Answered(card, true, null)
+                if (state.hand.isEmpty()) state = state.copy(asking = false)
+                else if (questions(state).isEmpty()) {
+                    state = state.copy(asking = false)
+                    ladyTurn()
+                }
+                return
+            }
+            val drawn = state.stock.lastOrNull()
+            state = state.copy(stock = state.stock.dropLast(if (drawn != null) 1 else 0), hand = state.hand + listOfNotNull(drawn), asking = false,
+                questions = state.questions + Question(card, byLady = false, granted = false, drew = drawn != null))
+            happenings += Happening.Answered(card, false, drawn)
+            ladyTurn()
+        }
+
+        /**
+         * La Dame voit la table comme nous : elle demande une carte libre d'une famille qu'elle tient. S'il n'y en a pas,
+         * elle demande au hasard dans ses familles, et pioche. Elle ne demande qu'une fois par manche : si elle
+         * redemandait comme nous, elle raflerait tout ce qui dépasse.
+         */
+        private fun ladyTurn() {
+            if (state.lost || state.hand.isEmpty()) return
+            if (state.imposed) {
+                state = state.copy(imposed = false)
+                happenings += Happening.LadySilenced
+                return
+            }
+            val families = state.hand.map { it.family }.toSet()
+            val luck = seed * 1_000_003 + state.turns * 31L + state.questions.size
+            val target = state.free.filter { it.family in families }.sortedBy { it.id }.shuffledWith(luck).firstOrNull()
+            if (target != null) {
+                happenings += Happening.LadyAsked(target, true, null)
+                take(listOf(target))
+                state = state.copy(hand = state.hand + target, questions = state.questions + Question(target, byLady = true, granted = true))
+                return
+            }
+            val stored = state.homes.values.flatten()
+            val wish = Member.all.filter { it.family in families && it !in state.hand && it !in stored }.sortedBy { it.id }.shuffledWith(luck).firstOrNull() ?: return
+            val drawn = state.stock.lastOrNull()
+            state = state.copy(stock = state.stock.dropLast(if (drawn != null) 1 else 0), hand = state.hand + listOfNotNull(drawn),
+                questions = state.questions + Question(wish, byLady = true, granted = false, drew = drawn != null))
+            happenings += Happening.LadyAsked(wish, false, drawn)
+        }
+
+        /** Après chaque action : l'adversaire a-t-il encore de quoi jouer, et la table est-elle finie ? */
         fun settle() {
             if (state.lost) {
                 happenings += Happening.Lost
+                return
+            }
+            if (rival == Rival.Lady) {
+                if (state.hand.isEmpty() && !state.emptied) {
+                    state = state.copy(emptied = true, asking = false)
+                    happenings += Happening.Emptied
+                }
                 return
             }
             if (state.battle == null && state.hidden.size < LANES) {
@@ -319,6 +401,10 @@ class FamilyGame(
     companion object {
         const val COLUMNS = 5
         const val PATIENCE = 3
+        const val HAND = 5
+
+        /** La Dame joue sur quatre colonnes : la pioche est plus grosse, et sa main pèse plus lourd. */
+        const val LADY_COLUMNS = 4
         val ALL_SKILLS: Set<Int> = (BABY..ELDER).toSet()
         val FIRST_SKILLS: Set<Int> = setOf(CHILD, PARENT)
     }

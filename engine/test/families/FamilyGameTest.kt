@@ -24,7 +24,7 @@ class FamilyGameTest {
     private val game = FamilyGame(1)
     private val home = Spot.Home
     private fun column(i: Int) = Spot.Column(i)
-    private fun allCards(state: TableState) = state.columns.flatten().map { it.who } + state.stock + state.waste + state.hostages + state.homes.values.flatten()
+    private fun allCards(state: TableState) = state.columns.flatten().map { it.who } + state.stock + state.waste + state.hostages + state.homes.values.flatten() + state.hand
 
     @Test
     fun `cards stack by age and camp`() {
@@ -177,6 +177,96 @@ class FamilyGameTest {
     }
 }
 
+/** La table de la Dame : les 7 familles remplacent la bataille. */
+class LadyTest {
+    private val lady = FamilyGame(5, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady)
+    private fun allCards(state: TableState) = state.columns.flatten().map { it.who } + state.stock + state.waste + state.homes.values.flatten() + state.hand
+
+    private fun untilRound(session: FamilySession) {
+        while (!session.state.asking && !session.state.over) assertNotNull(session.play(Action.Draw))
+    }
+
+    @Test
+    fun `the Lady holds five cards from the deal, and asks after three draws`() {
+        val session = FamilySession(lady)
+        val start = session.state
+        assertEquals(FamilyGame.HAND, start.hand.size)
+        assertEquals(24, allCards(start).toSet().size)
+        assertTrue(start.hand.none { it in start.visible })
+        repeat(2) { session.play(Action.Draw) }
+        assertFalse(session.state.asking)
+        val happenings = session.play(Action.Draw)!!
+        assertTrue(Happening.RoundStarted in happenings)
+        assertTrue(session.state.asking)
+        assertFalse(lady.isLegal(session.state, Action.Draw), "pendant les 7 familles, on ne pioche pas")
+    }
+
+    @Test
+    fun `one asks only in a family one already shows, and only for a card one cannot locate`() {
+        val session = FamilySession(lady)
+        untilRound(session)
+        val state = session.state
+        val shown = (state.visible + state.homes.values.flatten()).map { it.family }.toSet() + state.questions.filter { it.byLady }.map { it.card.family }
+        for (card in Member.all) {
+            val legal = lady.isLegal(state, Action.Ask(card))
+            assertEquals(card.family in shown && card !in state.known, legal, "$card")
+        }
+    }
+
+    @Test
+    fun `a right guess lands on the waste and one asks again, a wrong one lets the Lady draw and ask`() {
+        val session = FamilySession(lady)
+        untilRound(session)
+        val state = session.state
+        val right = lady.questions(state).firstOrNull { it in state.hand }
+        if (right != null) {
+            val happenings = session.play(Action.Ask(right))!!
+            assertEquals(Happening.Answered(right, true, null), happenings.first())
+            assertEquals(right, session.state.waste.last())
+            assertEquals(state.hand - right, session.state.hand)
+            assertTrue(session.state.asking || session.state.over || happenings.any { it is Happening.LadyAsked })
+        }
+        untilRound(session)
+        val before = session.state
+        val wrong = lady.questions(before).first { it !in before.hand }
+        val happenings = session.play(Action.Ask(wrong))!!
+        val answered = happenings.filterIsInstance<Happening.Answered>().single()
+        assertFalse(answered.granted)
+        assertEquals(before.stock.last(), answered.drawn)
+        assertFalse(session.state.asking)
+        val asked = happenings.filterIsInstance<Happening.LadyAsked>().single()
+        if (asked.granted) assertTrue(asked.card in before.free && asked.card in session.state.hand)
+        assertTrue(before.hand.plus(answered.drawn!!).any { it.family == asked.card.family }, "elle ne demande que dans ses familles")
+        assertEquals(24, allCards(session.state).toSet().size)
+    }
+
+    @Test
+    fun `the table is won when her hand is empty, and lost when it reaches eight`() {
+        val start = lady.deal()
+        val last = start.hand.first()
+        val one = start.copy(hand = listOf(last), asking = true, columns = start.columns.map { c -> c.map { it.copy(faceUp = true) } })
+        val won = lady.play(one, Action.Ask(last))
+        assertTrue(won.state.won)
+        assertTrue(Happening.Emptied in won.happenings)
+        val pool = start.stock + start.hand
+        val seven = start.copy(hand = pool.take(7), stock = pool.drop(7))
+        assertFalse(seven.lost)
+        assertTrue(seven.copy(hand = seven.hand + seven.stock.first()).lost)
+    }
+
+    @Test
+    fun `whole tables against the Lady keep every card, replay, and end`() {
+        for (seed in 1L..60L) {
+            val game = FamilyGame(seed, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady)
+            val session = playOut(game)
+            assertTrue(session.state.over, "la table $seed doit se terminer")
+            assertEquals(24, allCards(session.state).size)
+            assertEquals(24, allCards(session.state).toSet().size)
+            assertEquals(session.state, assertNotNull(FamilySession.restore(FamilyGame(seed, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady), session.encode())).state)
+        }
+    }
+}
+
 /** Laisse le conseiller jouer une table entière. [careful] : cherche le mensonge du Valet au lieu de se battre au hasard. */
 fun playOut(game: FamilyGame, careful: Boolean = true, limit: Int = 400): FamilySession {
     val session = FamilySession(game)
@@ -185,6 +275,7 @@ fun playOut(game: FamilyGame, careful: Boolean = true, limit: Int = 400): Family
     while (!session.state.over && session.actions.size < limit) {
         val state = session.state
         val action = when {
+            state.asking && !careful -> Action.Ask(game.questions(state).random(dice))
             state.battle == null -> advisor.suggest(state) ?: break
             careful -> advisor.fight(state)
             else -> Action.Fight(state.fighters.shuffled(dice).take(3))
@@ -196,6 +287,23 @@ fun playOut(game: FamilyGame, careful: Boolean = true, limit: Int = 400): Family
 
 /** Réglage de la difficulté : `SOLITAIRE_SIMULATION=1000 ./kotlin test -m engine`. */
 class SimulationTest {
+    @Test
+    fun lady() {
+        val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
+        fun List<Int>.median() = if (isEmpty()) 0 else sorted()[size / 2]
+        for (columns in listOf(4, 5)) for (hand in listOf(4, 5, 6)) for (skills in listOf(FamilyGame.ALL_SKILLS, FamilyGame.FIRST_SKILLS)) for (careful in listOf(true, false)) {
+            val ends = (1L..games).map { playOut(FamilyGame(it, skills, columns, rival = Rival.Lady, hand = hand), careful) }
+            val done = ends.filter { it.state.over }
+            println(
+                "DAME $columns colonnes, main $hand, ${"${skills.size} compétences"}, ${if (careful) "attentif" else "au hasard"} : " +
+                    "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %, " +
+                    "sans fin ${(games - done.size) * 100 / games} % | coups ${done.map { it.state.moves }.median()}, " +
+                    "manches ${done.map { it.state.turns }.median()}, demandes réussies ${done.map { s -> s.state.questions.count { !it.byLady && it.granted } }.median()}, " +
+                    "prises par elle ${done.map { s -> s.state.questions.count { it.byLady && it.granted } }.median()}",
+            )
+        }
+    }
+
     @Test
     fun simulate() {
         val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return

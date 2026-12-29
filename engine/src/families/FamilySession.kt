@@ -21,7 +21,8 @@ class FamilySession(val game: FamilyGame) {
     }
 
     private fun informs(happening: Happening) = when (happening) {
-        is Happening.Revealed, is Happening.Raised, is Happening.Guessed, is Happening.BattleStarted, Happening.ValetSkipped -> true
+        is Happening.Revealed, is Happening.Raised, is Happening.Guessed, is Happening.BattleStarted, Happening.ValetSkipped,
+        Happening.RoundStarted, is Happening.LadyAsked, Happening.LadySilenced -> true
         else -> false
     }
 
@@ -54,6 +55,7 @@ private fun Action.encode() = when (this) {
     is Action.Move -> "M${who.id}>${to.encode()}"
     is Action.Skill -> "S${who.id}" + to?.let { ">${it.encode()}" }.orEmpty()
     is Action.Peek -> "P${who.id}:$lane"
+    is Action.Ask -> "A${card.id}"
     is Action.Fight -> "F${mine.joinToString(",") { it.id.toString() }}:${accuse ?: ""}:${skill?.id ?: ""}"
 }
 
@@ -64,6 +66,7 @@ private val fightPattern = Regex("""F(\d+),(\d+),(\d+):(\d?):(\d*)""")
 private fun decode(text: String): Action? {
     fun member(id: String) = id.toIntOrNull()?.let(Member::of)
     if (text == "D") return Action.Draw
+    if (text.startsWith("A")) return Action.Ask(member(text.drop(1)) ?: return null)
     cardPattern.matchEntire(text)?.destructured?.let { (kind, id, spot) ->
         val who = member(id) ?: return null
         val to = when {

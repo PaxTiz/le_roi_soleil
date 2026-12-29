@@ -148,6 +148,25 @@ Au solitaire, il manque toujours une carte : ici, c'est elle qui l'a en main.
 **Proposé** : une bonne réponse donne le droit de rejouer, et la Dame retient tout. Demander une carte lui apprend
 qu'on en a besoin. On choisit donc entre la carte utile et une question plus discrète.
 
+**Dans le moteur** (pas encore à l'écran) :
+
+1. La table n'a que **quatre colonnes**. À la donne, la Dame prend **cinq cartes** en main : ce sont elles qui
+   manquent au solitaire.
+2. Toutes les trois cartes piochées, une manche de 7 familles. **On demande d'abord** : seulement dans une famille
+   dont on a une carte visible ou rangée, ou dans laquelle la Dame a déjà demandé, puisqu'elle s'est trahie. On ne
+   demande pas une carte dont on sait déjà où elle est.
+3. Si elle a la carte, elle la donne : la carte arrive sur la défausse et on redemande. Sinon, « Pioche ! » : elle
+   prend la carte du dessus de notre pioche.
+4. **Puis elle demande, une seule fois** : une carte libre (sur le dessus d'une colonne ou de la défausse) d'une
+   famille qu'elle tient. On peut donc protéger une carte en la recouvrant. S'il n'y en a pas, elle demande au hasard
+   dans ses familles, et pioche.
+5. On gagne quand **sa main est vide**, on perd quand elle tient **huit cartes**. L'ancêtre la fait taire une manche ;
+   le grand-parent, en devinant des cartes cachées, réduit les endroits où elle peut cacher les siennes.
+
+Simulé sur 300 tables : 87 % de victoires en déduisant de ses demandes, 56 % en demandant au hasard (79 % et 36 %
+avec deux compétences). Si elle redemandait comme nous, elle raflerait tout ce qui dépasse : moins de 10 % de
+victoires.
+
 ### Le Roi : le Mikado
 
 Il jette des cartes en vrac, les unes sur les autres. Celles que rien ne recouvre se prennent sans danger. On
@@ -156,6 +175,20 @@ un pari, pas un test de précision.
 
 **Proposé** : les cartes prises ne sont acquises que si on s'arrête à temps. Si le tas bouge, on perd celles du
 tour en cours. À chaque prise, on choisit entre encaisser et continuer.
+
+### Le Joker : le maître du jeu (idée, à développer plus tard)
+
+Un bouffon au-dessus de tout le monde, et l'adversaire final. Au tarot, c'est l'Excuse : la carte qui ne suit aucune
+règle.
+
+- Il peut **prendre la place** du Valet, de la Dame ou du Roi à une table, et nous affronter à un autre jeu. Au plus
+  une fois par personnage, peut-être jamais : c'est le hasard.
+- **Décidé** : son jeu est un **plateau avec des pièces à déplacer**, comme les dames ou les échecs, mais avec une
+  mécanique entièrement inventée et bien plus simple. Il se complique à mesure qu'on avance : le Joker du Valet se bat
+  facilement, celui du Roi demande du savoir-faire, et le dernier Joker a tout.
+- À creuser : nos propres cartes comme pièces, chacune bougeant selon le verbe de son âge, pour que les règles
+  s'apprennent déjà au solitaire ; un signe qui le trahit dans les jardins (un grelot), pour qu'il ne tombe pas sans
+  prévenir ; une rencontre garantie avant la fin ; et ce que la fin dit de lui.
 
 ## L'aventure
 
