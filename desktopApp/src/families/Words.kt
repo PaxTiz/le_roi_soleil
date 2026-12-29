@@ -41,8 +41,8 @@ object Words {
 
     const val PASS_READY = "Passe-droit : fais glisser une carte où tu veux, même si c'est interdit."
     const val PASS_WON = "Tu gagnes un passe-droit. Clique dessus, à gauche, quand tu veux t'en servir."
-    const val SEALED = "Cachet rouge : posée hors règle, par un passe-droit ou une compétence."
-    const val STUCK = "La carte du dessus est posée hors règle : elles ne bougent pas ensemble."
+    const val SEALED = "Cachet rouge : carte posée hors règle, par un passe-droit ou une compétence."
+    const val STUCK = "La carte du dessus est posée hors règle : ces cartes ne bougent pas ensemble."
 
     fun skill(age: Int) = when (age) {
         BABY -> "Bébé : appelle. L'enfant de sa famille remonte sur le dessus de sa pile."
@@ -82,7 +82,7 @@ object Words {
     val skipped = listOf("Oui, l'ancien. Pardon, l'ancien.", "Je me tais, je me tais.")
     val idle = listOf("Pas assez de monde pour se battre. Je boude.", "Je passe mon tour. Par élégance.")
     val freed = listOf("Reprends-le, il ronflait.", "Il mangeait trop, de toute façon.")
-    val unmasked = "Plus rien à cacher... Je fais atteler le carrosse."
+    val unmasked = "Plus rien à cacher… Je fais atteler le carrosse."
     val lost = "Deux otages ! Il va falloir agrandir le château."
 
     fun claims(cards: List<Member>) = "J'ai posé un ${name(cards[0])}, un ${name(cards[1])} et un ${name(cards[2])}."
@@ -103,7 +103,7 @@ object LadyWords {
     )
     val round = listOf("À vous, très cher. Demandez-moi une carte.", "Les 7 familles ! Mon moment préféré de la conversation.", "Une petite question ? Je suis tout ouïe.")
     val given = listOf("Oh. Vous avez de la chance, ou des oreilles.", "La voilà. Prenez-en soin, elle m'est chère.", "Tsss. Qui vous l'a dit ?", "Bien vu. Je vous déteste un peu.")
-    val refused = listOf("Pioche ! Dans la vôtre.", "Que nenni ! Je me sers.", "Absolument pas. Pioche !")
+    val refused = listOf("Pioche ! Dans la vôtre, bien sûr.", "Que nenni ! Je me sers.", "Absolument pas. Pioche !")
     val took = listOf("Merci !", "Je la garde.", "À moi !")
     val missed = listOf("Pas là ? Pioche !", "Tant pis, pioche !")
     val silenced = listOf("L'ancêtre a raison, je me tais. Pour une fois.", "Bon, bon. Je garde mes questions.")
@@ -118,9 +118,9 @@ object LadyWords {
         "Pose chaque carte sur l'âge juste au-dessus, en alternant les cadres. Une colonne vide attend un 6.",
         "Range chaque famille en haut, du plus jeune (1) au plus vieux (6).",
         "La Dame cache cinq cartes en main. Toutes les ${if (patience == 2) "deux" else "trois"} cartes piochées, on joue aux 7 familles.",
-        "Demande-lui une carte, dans une famille dont tu montres une carte, ou dans laquelle elle a demandé. Si elle l'a, elle te la donne et tu redemandes.",
-        "Sinon, « Pioche ! » : elle prend le dessus de ta pioche. Puis elle te demande une carte : celles du dessus des colonnes et de la défausse ne sont pas à l'abri.",
-        "Le carnet note tout ce qui s'est dit. Vide sa main pour gagner ; à huit cartes, elle a gagné.",
+        "Demande-lui une carte d'une famille que tu montres déjà sur la table, ou dans laquelle elle t'en a demandé une. Si elle l'a, elle te la donne et tu redemandes.",
+        "Sinon, « Pioche ! » : elle prend le dessus de ta pioche. Puis elle t'en demande une à son tour : elle peut prendre le dessus de tes colonnes et de ta défausse.",
+        "Le carnet note tout ce qui s'est dit. Vide sa main pour gagner. Si elle tient huit cartes, tu as perdu.",
     )
-    const val SPIED_RULE = "Ce soir, elle a lu deux de tes cartes cachées (son œil est dessus) : à chacun de ses tours, elle en prend une, en plus de sa demande. Découvre-les avant elle."
+    const val SPIED_RULE = "Ce soir, elle a lu deux de tes cartes cachées (elles portent son œil) : à chacun de ses tours, elle en prend une, en plus de sa demande. Découvre-les avant elle."
 }

@@ -60,7 +60,7 @@ internal object JourneyWords {
             "Un instant, je relis mon carnet. Tiens, vous y êtes déjà.",
             "Vous avez battu le Valet ? Entre nous, ce n'était pas bien difficile.",
         ),
-        welcome = listOf("Entrez donc. Essuyez vos pieds, c'est du Versailles.", "Bienvenue dans mes salons. Ne touchez à rien, surtout pas aux cartes."),
+        welcome = listOf("Entrez donc. Essuyez vos pieds, c'est du parquet de Versailles.", "Bienvenue dans mes salons. Ne touchez à rien, surtout pas aux cartes."),
         taken = listOf("Une bougie de moins. La pénombre me va si bien.", "Il fait sombre, tout à coup. C'est tellement plus intime."),
         beaten = listOf("Un drapeau, sur mon parquet ? Quel manque de goût.", "Plantez, plantez. Je note tout."),
         conceded = "Je vous ai laissé gagner. Cela s'appelle la politesse.",
@@ -103,7 +103,7 @@ internal object JourneyWords {
     const val TRAP = "Ah oui. Il y a une trappe."
 
     /** Au lever du rideau des salons, la Dame annonce sa surprise, sans tout dire. */
-    const val MASKS_WARNING = "Ce soir, c'est bal masqué. Certaines portes portent un loup… comme moi."
+    const val MASKS_WARNING = "Ce soir, c'est bal masqué. Certaines étapes portent un loup. Moi, je n'en ai pas besoin."
     const val NOTEBOOK_WARNING = "J'ai jeté un œil à votre jeu, pendant l'entracte. Juste un œil."
 
     fun gift(gift: Gift): String = listOfNotNull(
@@ -121,7 +121,7 @@ internal object JourneyWords {
 
     const val PAINTER = "« Ne bouge surtout pas. Le modèle d'avant a bougé, et regarde où est son nez ! Il est enchanté. »"
     const val PAINTER_DONE = "« Je n'ai plus rien à t'apprendre. Mais quel profil ! Prends ça, et ne dis pas que ça vient de moi. »"
-    fun lesson(age: Int) = "Réveiller ${if (Words.age(age).first() in "aeo") "l'" else "le "}${Words.age(age)}"
+    fun lesson(age: Int) = "Réveiller ${if (Words.age(age).first() in "aeéio") "l'" else "le "}${Words.age(age)}"
     fun learned(age: Int) = "${Words.skill(age)} L'éclair apparaîtra sur ces cartes, dans toutes tes aventures."
     const val POSED = "Tu as posé deux heures. Tu es très ressemblant, de dos."
 
@@ -161,7 +161,7 @@ internal object JourneyWords {
         Tale.Trapdoor -> listOf("Il te remercie en traversant le mur. Il a oublié un passe-droit, et son boulet.", "Il n'en avait plus l'usage. Ça le chatouille, il est aux anges.")
         Tale.WoodenLeg -> listOf("Une bougie se rallume, avec une petite odeur de rhum. Le pirate repart à cloche-pied, ravi.", "Il salue, tombe, salue encore. Le public jette des pièces.")
         Tale.Topiary -> listOf("La tante est flattée. Elle te glisse des pièces, avec ce qu'il lui reste de bras.", if (lucky) "Coupe magnifique ! Deux passe-droits étaient cachés dans tes cheveux." else "Il a un peu raté la mèche. Celle de ta bougie.")
-        Tale.Teapot -> listOf("Il n'y a pas de chat. Le robot te paie quand même, pour la discrétion.", if (lucky) "La Dame te pardonne d'un coup d'éventail, et d'un passe-droit. Le robot pleure de l'huile." else "La Dame te fait payer la robe. Et le thé. Le robot, il te l'offre.")
+        Tale.Teapot -> listOf("Il n'y a pas de chat. Le robot te paie quand même, pour la discrétion.", if (lucky) "La Dame te pardonne d'un coup d'éventail, et d'un passe-droit. Le robot pleure de l'huile." else "La Dame te fait payer la robe. Et le thé. Le robot, elle te l'offre.")
         Tale.Minuet -> listOf(if (lucky) "Elle danse comme en 1661. Elle te rend une bougie : elle la tenait pour s'éclairer." else "Tu lui marches sur les pieds. Elle n'en a plus, mais elle te fait payer quand même.", "Tu lui présentes le Valet. Elle le trouve « très transparent ». Elle te glisse un pourboire.")
     }[index]
 

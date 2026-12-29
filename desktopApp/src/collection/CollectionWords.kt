@@ -38,7 +38,7 @@ object CollectionWords {
         Family.Pirate to listOf(
             "Le naufrage" to "A coulé le navire familial avec son hochet. Au premier cri, toute la famille accourt.",
             "La planche" to "Puni, il devait marcher sur la planche. Il s'est faufilé jusqu'au bout et en a fait un plongeoir. Les requins l'attendent encore.",
-            "Le tatouage" to "Interdit de tatouage avant ses 18 ans. MAMAM n'en saura rien.",
+            "Le tatouage" to "Interdit de tatouage avant ses 18 ans. « MAMAM » n'en saura rien.",
             "Le butin" to "Elle porte le coffre, le sabre et toute la famille. Le navire, lui, n'a pas tenu.",
             "La longue-vue" to "Il voit venir le danger de très loin. Enfin, de très près, mais à l'envers.",
             "Les termites" to "Plus de bois que d'os. Les termites attendent qu'il ait fini de parler. Ça peut durer.",

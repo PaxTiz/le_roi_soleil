@@ -1,4 +1,4 @@
-# La Roi Soleil
+# Le Roi Soleil
 
 Un solitaire pour ordinateur où quatre familles, du bébé à l'ancêtre, affrontent des adversaires tricheurs dans un
 décor Louis XIV. Kotlin, Compose (sans Material) et [Kotlin Toolchain](https://kotlin-toolchain.org/).

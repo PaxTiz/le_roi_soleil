@@ -535,7 +535,7 @@ des colonnes, pas des tas en vrac. Puis le Joker.
 - Comment les compétences s'améliorent.
 - D'autres rencontres, d'autres choses à acheter, et la lumière qui change au fil de l'acte.
 - Ce que chaque lieu change aux règles de la table.
-- Le nom du jeu : « La Roi Soleil » dans le README, à confirmer. L'application s'appelle encore « Solitaire ».
+- Le nom du jeu : « Le Roi Soleil » pour l'instant, dans le menu et le README, mais rien de définitif. L'application s'appelle encore « Solitaire ».
 
 ## Idées écartées
 

@@ -24,6 +24,7 @@ import solitaire.engine.Move
 import solitaire.engine.Pile
 import solitaire.engine.ScoredEvent
 import solitaire.engine.Session
+import solitaire.engine.families.Act
 import solitaire.engine.families.Rival
 import kotlin.random.Random
 
@@ -97,7 +98,8 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
     /** Les six cartes du menu principal. */
     val cards: List<MenuItem>
         get() = listOf(
-            MenuItem("L'aventure", if (journey.canResume) "Le Valet t'attend. Il a eu le temps de préparer ses manches." else "Traverse les jardins et bats le Valet. Il a promis de ne pas tricher.") {
+            MenuItem("L'aventure", if (!journey.canResume) "Bats le Valet, puis la Dame. Ils ont promis de ne pas tricher."
+            else if (journey.journey.act == Act.Salons) "La Dame t'attend. Elle a eu le temps de relire son carnet." else "Le Valet t'attend. Il a eu le temps de préparer ses manches.") {
                 if (journey.canResume) open(Screen.Adventure) else startJourney()
             },
             MenuItem("Une table", "Une seule partie, contre le Valet ou la Dame, sans aventure.") { open(Screen.Table) },

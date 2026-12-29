@@ -116,7 +116,7 @@ internal fun AskScene(controller: FamilyController, layout: FamilyLayout, width:
                 }
                 for (age in BABY..ELDER) Cell(controller, Member(family, age))
             }
-            Say("Cachet : elle te l'a prise. Grisée : elle ne l'avait pas, depuis sa dernière pioche.", 15, color = Ink.Line.copy(alpha = 0.7f))
+            Say("Cachet rouge : prise par la Dame. Grise : elle ne l'a pas. Pâle : impossible à demander.", 15, color = Ink.Line.copy(alpha = 0.7f))
         }
     }
 }

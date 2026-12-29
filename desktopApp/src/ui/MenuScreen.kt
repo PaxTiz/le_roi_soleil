@@ -72,7 +72,7 @@ import solitaire.app.journey.stage
 import solitaire.app.journey.svg
 
 /** Le nom du jeu, écrit une seule fois. */
-internal const val GAME_NAME = "La Roi Soleil"
+internal const val GAME_NAME = "Le Roi Soleil"
 
 private const val WIDTH = 190f
 private const val HEIGHT = WIDTH * 904 / 664
