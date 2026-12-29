@@ -148,7 +148,7 @@ Au solitaire, il manque toujours une carte : ici, c'est elle qui l'a en main.
 **Proposé** : une bonne réponse donne le droit de rejouer, et la Dame retient tout. Demander une carte lui apprend
 qu'on en a besoin. On choisit donc entre la carte utile et une question plus discrète.
 
-**Dans le prototype** (menu « Une table », puis « Table de la Dame ») :
+**Dans le prototype** (menu « Une table », puis la carte de la Dame) :
 
 1. La table n'a que **quatre colonnes**. À la donne, la Dame prend **cinq cartes** en main : ce sont elles qui
    manquent au solitaire.

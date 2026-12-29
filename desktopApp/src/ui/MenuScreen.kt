@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,6 +46,12 @@ import solitaire.app.GameController
 import solitaire.app.MenuItem
 import solitaire.app.Screen
 import solitaire.app.families.Choice
+import solitaire.app.families.Lady
+import solitaire.app.families.Mood
+import solitaire.app.families.Valet
+import solitaire.engine.families.Rival
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.clipRect
 import solitaire.app.families.FamilyArt
 import solitaire.app.families.Ink
 import solitaire.app.families.MIN_HEIGHT
@@ -82,7 +90,9 @@ fun MenuScreen(controller: GameController) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
         val closed = remember { Show().apply { curtain = 1f } }
-        val opened = CARDS.indexOf(controller.screen)
+        // « Une table » s'ouvre sur ses adversaires : les cartes du menu laissent toute la place.
+        val table = controller.screen == Screen.Table || controller.screen == Screen.Rival
+        val opened = if (table) Int.MAX_VALUE else CARDS.indexOf(controller.screen)
         var dealt by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             dealt = true
@@ -112,11 +122,12 @@ fun MenuScreen(controller: GameController) {
                     }
                     MenuCard(controller, item, index, pose, chosen)
                 }
-                if (opened < 0) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
+                if (table) Rivals(controller)
+                if (opened < 0 || controller.screen == Screen.Table) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
                     Box(Modifier.at(150f, 598f).width(940.dp), contentAlignment = Alignment.Center) {
                         Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
                     }
-                } else Options(controller, cards[opened].label)
+                } else Options(controller, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label)
                 Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
                     Say(if (opened < 0) "Flèches pour choisir, Entrée pour jouer" else "Flèches pour choisir, Entrée pour valider, Échap pour revenir", 18)
                 }
@@ -161,15 +172,94 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
     }
 }
 
+/** Les adversaires d'« Une table » : une carte chacun, avec sa marionnette. Celle qu'on choisit passe à gauche. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Rivals(controller: GameController) {
+    val choosing = controller.screen == Screen.Table
+    val rivals = controller.rivals
+    val middle = (rivals.size - 1) / 2f
+    var dealt by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { dealt = true }
+    rivals.forEachIndexed { index, item ->
+        val rival = Rival.entries[index]
+        val chosen = choosing && controller.menuIndex == index
+        val pose = when {
+            !dealt -> Pose(620f + (index - middle) * 260, 1000f)
+            !choosing && controller.tableRival == rival -> Pose(330f, 440f, -3f, 1.42f)
+            !choosing -> Pose(620f + (index - middle) * 260, 1000f, alpha = 0f)
+            chosen -> Pose(620f + (index - middle) * 250, 392f, 0f, 1.14f)
+            else -> Pose(620f + (index - middle) * 250, 408f, (index - middle) * 3f)
+        }
+        val feel = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35)
+        val x by animateFloatAsState(pose.x, feel)
+        val y by animateFloatAsState(pose.y, feel)
+        val turn by animateFloatAsState(pose.turn, feel)
+        val size by animateFloatAsState(pose.scale, feel)
+        val alpha by animateFloatAsState(pose.alpha)
+        Box(
+            Modifier.zIndex(2f).size(WIDTH.dp, HEIGHT.dp)
+                .graphicsLayer {
+                    translationX = (x - WIDTH / 2) * density
+                    translationY = (y - HEIGHT / 2) * density
+                    rotationZ = turn
+                    scaleX = size
+                    scaleY = size
+                    this.alpha = alpha
+                }
+                .onPointerEvent(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
+                .clickable(interactionSource = null, indication = null, enabled = choosing) {
+                    controller.selectMenu(index)
+                    controller.activateMenu()
+                },
+        ) { RivalCard(rival, item.label, chosen) }
+    }
+}
+
+/** Une carte d'adversaire, façon tarot : sa lettre en tête (V, D, puis R), son portrait sur fond de soleil, son nom. */
+@Composable
+private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
+    val band = if (rival == Rival.Lady) Color(0xFF7A3A6E) else Color(0xFF34508F)
+    Canvas(Modifier.fillMaxSize()) {
+        val u = this.size.width / WIDTH
+        val corner = CornerRadius(12 * u)
+        drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(3 * u, 8 * u), this.size, corner)
+        if (chosen) glow(Ink.Gold, 6f)
+        drawRoundRect(Color(0xFFF3E6C8), size = this.size, cornerRadius = corner)
+        drawRoundRect(band, Offset(10 * u, 10 * u), androidx.compose.ui.geometry.Size(this.size.width - 20 * u, 32 * u), CornerRadius(4 * u))
+        val art = Offset(10 * u, 46 * u)
+        val artSize = androidx.compose.ui.geometry.Size(this.size.width - 20 * u, 160 * u)
+        drawRoundRect(Color(0xFF6B2A3A), art, artSize, CornerRadius(4 * u))
+        clipRect(art.x, art.y, art.x + artSize.width, art.y + artSize.height) {
+            for (i in 0 until 16) {
+                val a = i * Math.PI.toFloat() / 8
+                val c = Offset(this.size.width / 2, art.y + 96 * u)
+                drawLine(Color(0xFF8A3A48), c, c + Offset(kotlin.math.cos(a), kotlin.math.sin(a)) * 160f * u, 14 * u)
+            }
+        }
+        drawRoundRect(Ink.Line, size = this.size, cornerRadius = corner, style = androidx.compose.ui.graphics.drawscope.Stroke(4 * u))
+        drawRoundRect(Ink.Line, art, artSize, CornerRadius(4 * u), style = androidx.compose.ui.graphics.drawscope.Stroke(3 * u))
+    }
+    Box(Modifier.at(10f, 10f).size((WIDTH - 20).dp, 32.dp), contentAlignment = Alignment.Center) { Say(if (rival == Rival.Lady) "D" else "V", 22, color = Ink.Paper) }
+    Box(Modifier.at(10f, 46f).size((WIDTH - 20).dp, 160.dp).clipToBounds()) {
+        if (rival == Rival.Lady) Lady(Mood.Sly, 136f, 174f, Modifier.at(17f, -6f))
+        else Valet(Mood.Sly, 214f, 260f, Modifier.at(-22f, 2f))
+    }
+    Box(Modifier.at(0f, 210f).size(WIDTH.dp, (HEIGHT - 214).dp), contentAlignment = Alignment.Center) { Say(label, 22, color = Ink.Line) }
+}
+
 /** Ce que propose la carte choisie. */
 @Composable
 private fun Options(controller: GameController, title: String) {
-    Box(Modifier.at(540f, 250f).size(490.dp, 400.dp), contentAlignment = Alignment.CenterStart) {
-        Column(Modifier.width(490.dp).panel().padding(28.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Say(title, 32, color = Ink.Line)
-            controller.menu.forEachIndexed { index, item ->
-                Choice(item.label, item.note, chosen = index == controller.menuIndex, onHover = { controller.selectMenu(index) }, onClick = item.action)
-            }
+    // Les lignes ne portent que leur titre ; la ligne choisie s'explique une seule fois, en bas : le panneau tient
+    // autant de lignes qu'il faut sans déborder.
+    Column(Modifier.at(540f, 250f).width(490.dp).panel().padding(28.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Say(title, 32, color = Ink.Line)
+        controller.menu.forEachIndexed { index, item ->
+            Choice(item.label, "", chosen = index == controller.menuIndex, onHover = { controller.selectMenu(index) }, onClick = item.action)
+        }
+        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
+            Say(controller.menu.getOrNull(controller.menuIndex)?.note.orEmpty(), 17, color = Ink.Line.copy(alpha = 0.8f))
         }
     }
 }

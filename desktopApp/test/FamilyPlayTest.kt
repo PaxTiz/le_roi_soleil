@@ -131,7 +131,11 @@ class FamilyPlayTest {
     fun `a first table opens on the rules and is saved`() {
         Screenplay(SavedTable()).use { play ->
             play.choose("Une table")
+            assertEquals(listOf("Le Valet", "La Dame"), play.app.menu.map { it.label })
+            play.shot("v00-adversaires")
+            play.choose("Le Valet")
             assertFalse(play.app.menu.any { it.label == "Reprendre la table" })
+            play.shot("v00-tables")
             play.wait(0.5f); play.shot("v0-menu")
             play.choose("Table complète")
             assertTrue(play.table.rulesOpen)
@@ -146,6 +150,8 @@ class FamilyPlayTest {
             assertEquals(Screen.Menu, play.app.screen)
             assertEquals("Une table", play.app.menu[play.app.menuIndex].label)
             play.choose("Une table")
+            play.choose("Le Valet")
+            play.wait(1.5f); play.shot("v01-reprendre")
             play.choose("Reprendre la table")
             assertEquals(1, play.table.state.waste.size)
             // La distribution se termine d'abord, en temps réel, et le Valet finit d'écrire sa phrase.
@@ -158,7 +164,7 @@ class FamilyPlayTest {
     fun `cards can be dragged, undone, and use their skill from the badge`() {
         val save = played { s -> Advisor(s.game).suggest(s.state).let { it is Action.Move && it.to is Spot.Column && s.state.moves > 4 } }
         Screenplay(save).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f)
             val before = play.table.state
             val move = Advisor(play.table.game).suggest(before) as Action.Move
@@ -169,7 +175,7 @@ class FamilyPlayTest {
         }
         val skilled = played { s -> s.state.battle == null && s.state.visible.any { it.age == 5 && s.game.skillReady(s.state, it) } }
         Screenplay(skilled).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f)
             val wise = play.table.state.visible.first { it.age == 5 && play.table.game.skillReady(play.table.state, it) }
             play.hover(play.badge(wise)); play.wait(0.1f); play.shot("v5-competence")
@@ -184,7 +190,7 @@ class FamilyPlayTest {
     fun `a pass is only spent on purpose, and leaves a seal`() {
         val save = played { s -> s.state.passes == 1 && s.state.battle == null && s.state.columns.count { it.isNotEmpty() } == 5 }
         Screenplay(save).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f)
             val table = play.table
             fun forbidden() = table.state.fighters.firstNotNullOf { who ->
@@ -214,7 +220,7 @@ class FamilyPlayTest {
     fun `an older table still opens and shows its seals`() {
         val actions = "M6>C4 M6>H M9>C1 D D D F17,9,1\\:1\\: D M10>C2 M7>H M2>C0 D M12>H D F10,9,2\\:0\\: D D M8>H M9>H D F17,16,2\\:\\: M10>C2 M10>C1 M10>C2 D D D D F16,10,2\\:\\: D D D D F17,16,2\\:\\: M10>C2 D M23>C1"
         Screenplay(SavedTable(3240957398285115992, TableRules(FamilyGame.FIRST_SKILLS), actions = actions.replace("\\", ""), rulesSeen = true)).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("p4-capture")
             assertEquals(2, play.layout.sealed.size)
             play.hover(play.card(Member.of(13)!!)); play.wait(0.1f); play.shot("p5-enfant")
@@ -226,7 +232,7 @@ class FamilyPlayTest {
     fun `a battle is fought and pays off`() {
         val save = played { s -> s.state.battle != null && s.state.fighters.size >= 4 && s.state.moves > 10 }
         Screenplay(save).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("b1-defi")
             val table = play.table
             val battle = assertNotNull(table.state.battle)
@@ -257,7 +263,7 @@ class FamilyPlayTest {
     fun `the longest claim fits on one line`() {
         val save = played { s -> s.state.battle?.claims?.any { it.age == 5 && it.family.name == "Dino" } == true }
         Screenplay(save).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("b0-grand-parent")
             assertNotNull(play.table.state.battle)
         }
@@ -270,7 +276,7 @@ class FamilyPlayTest {
             next != null && s.game.play(s.state, next).state.won
         }
         Screenplay(almost).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("f1-avant")
             play.table.hint(); play.wait(0.1f); play.shot("f2-indice")
             when (val action = Advisor(play.table.game).suggest(play.table.state)!!) {
@@ -288,7 +294,7 @@ class FamilyPlayTest {
         // Défaite : on accuse à tort jusqu'à perdre.
         val captive = played { s -> s.state.battle != null && s.state.fighters.size >= 3 }
         Screenplay(captive).use { play ->
-            play.choose("Une table"); play.choose("Reprendre la table")
+            play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             var guard = 0
             while (!play.table.state.over && guard++ < 200) {
                 val table = play.table
