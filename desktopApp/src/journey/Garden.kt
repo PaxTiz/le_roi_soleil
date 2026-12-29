@@ -303,7 +303,6 @@ internal object Garden {
         if (lift > 0f || place.row <= show.row + 1) {
             pedestal(prop, .8f, Tint.of(place.stop))
             shadow(prop.x, h + .08f, prop.z, .45f)
-            if (place == show.at && place.stop == Stop.Table && show.dive > 0f) host(prop, show)
             prop(place.stop, prop.x, h + .08f, prop.z)
         }
         if (lift < 1f) sheet(site.x, h + 2.6f * lift, site.z + .05f, 1 - lift * lift * lift)
@@ -317,16 +316,6 @@ internal object Garden {
         face(half + half.reversed().map { it.copy(y = y) }, 0xFF3A2A3A.toInt(), 2.8f)
         disc(p.x, y, p.z, r, color, 2.8f)
         disc(p.x, y, p.z, .64f, 0xFFF7E6BF.toInt(), 2f)
-    }
-
-    /** Pendant la plongée, le Valet surgit de derrière la table. */
-    private fun Pen.host(prop: Spot3, show: Show) {
-        val up = smooth((show.dive - .02f) / .3f)
-        val base = Spot3(prop.x, prop.y + .1f, prop.z + .55f)
-        standing(base.copy(y = base.y - 1.7f * (1 - up) + .3f * sin(PI.toFloat() * up)), .9f) {
-            clip(BUST) { bust(show) }
-            line(SHOULDERS, 5f)
-        }
     }
 
     /** Ce qu'on ne connaît pas encore reste sous un drap. */
@@ -491,11 +480,6 @@ internal object Garden {
         val size = camera.scale(focus.y, focus.z)
         glow(p.x, p.y, size * 1.02f, size * .72f, SHARP)
         glow(p.x, p.y - size * .75f * calm, size * 1.15f, size * 1.5f, SPOT, .9f)
-        // Le Valet qui surgit derrière la table mérite sa part de lumière.
-        if (show.dive > 0f && show.fall <= 0f && show.at?.stop == Stop.Table) {
-            val face = at(propAt(show.at!!) + Spot3(0f, 1.5f, .55f))
-            glow(face.x, face.y, size * 1.3f, size * 1.4f, SPOT, smooth(show.dive * 3))
-        }
         canvas.restore()
         for ((place, k) in beams) beam(Spot3(place.site.x, place.site.height, place.site.z), .85f, .42f * k)
         beam(focus, .8f, calm)
@@ -543,9 +527,6 @@ internal object Garden {
     /** Le noir de la salle, tout autour. */
     private const val HALL = 0xFF1D1226.toInt()
 
-    /** Le buste du Valet quand il sort de derrière la table, sans son plateau. */
-    private val BUST = svg("M-84,-262 H84 V-104 Q70,-92 44,-86 Q66,-70 68,-36 V24 H-68 V-36 Q-66,-70 -44,-86 Q-70,-92 -84,-104Z")
-    private val SHOULDERS = svg("M44,-82 Q66,-68 68,-36 V12 M-44,-82 Q-66,-68 -68,-36 V12")
     private val BUSHES = mapOf(
         Place.FrontLeft to (.62f to .85f), Place.FrontRight to (.86f to .55f), Place.MiddleLeft to (-.82f to .6f),
         Place.Middle to (.8f to .62f), Place.MiddleRight to (.8f to .6f),

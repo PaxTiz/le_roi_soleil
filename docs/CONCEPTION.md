@@ -200,7 +200,7 @@ tour en cours. À chaque prise, on choisit entre encaisser et continuer.
 
 **Transitions décidées**
 
-- **Choisir une table : la caméra plonge** jusqu'au tapis, d'où surgit le Valet. Environ une seconde, qu'un clic accélère.
+- **Choisir une table : la caméra plonge** jusqu'au tapis. Environ une seconde, qu'un clic accélère.
   Au retour, elle remonte : un drapeau se plante, ou une bougie s'éteint.
 - **Le rideau est réservé aux grands moments** : début et fin d'acte, duel, fin d'aventure. Il tombe lourdement et
   rebondit. Si l'aventure est perdue, il tombe *sur* le villageois.
