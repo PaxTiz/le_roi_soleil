@@ -36,6 +36,14 @@ enum class Sfx(vararg val notes: Note) {
     ),
 }
 
+/** La voix d'un personnage quand il parle : [pitch] en hertz, [fall] la retombée de chaque syllabe. */
+class Voice(val pitch: Float, val fall: Float = 0.85f, val volume: Float = 0.45f) {
+    companion object {
+        /** Médium et pincé : un domestique qui se retient de rire. */
+        val Valet = Voice(330f, fall = 0.8f)
+    }
+}
+
 /** Bips d'arcade synthétisés à la volée, sans aucun fichier audio. */
 class Sound(private val available: Boolean = true) {
     var enabled = true
@@ -50,6 +58,13 @@ class Sound(private val available: Boolean = true) {
         val semitones = scale[(rank - 1) % scale.size] + 12 * ((rank - 1) / scale.size)
         val pitch = 392f * Math.pow(2.0, semitones / 12.0).toFloat()
         play("foundation$rank", listOf(Note(pitch, 55), Note(pitch * 1.5f, 95)))
+    }
+
+    /** Une syllabe de babil : quatre hauteurs voisines, pour qu'une phrase ne sonne pas comme un bip répété. */
+    fun babble(voice: Voice, syllable: Int) {
+        val step = intArrayOf(0, 3, -2, 5)[syllable % 4]
+        val pitch = voice.pitch * Math.pow(2.0, step / 12.0).toFloat()
+        play(voice to step, listOf(Note(pitch, pitch * voice.fall, 45, voice.volume)))
     }
 
     private fun play(key: Any, notes: List<Note>) {

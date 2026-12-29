@@ -38,7 +38,7 @@ class MenuItem(val label: String, val note: String = "", val action: () -> Unit)
 class Grab(val pile: Pile, val cards: List<Card>)
 
 /** Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde. */
-class GameController(private val saves: SaveStore, private val sound: Sound, private val quit: () -> Unit = {}) {
+class GameController(private val saves: SaveStore, val sound: Sound, private val quit: () -> Unit = {}) {
     private var save = saves.load()
     private val restored = save.restore()
     private var session = restored ?: Session(gameFor(save.drawCount), Random.nextLong())

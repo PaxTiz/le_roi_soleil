@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 import solitaire.app.families.Choice
+import solitaire.app.families.Speech
 import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.Ink
@@ -129,7 +130,7 @@ private fun Overlay(controller: JourneyController, margin: Offset) {
     val says = controller.says
     if (says != null && show.dive < .05f) {
         val seat by remember(controller) { derivedStateOf { Garden.camera(show).project(Place.Throne.site.let { Spot3(it.x - 1.1f, it.height + 2.65f, it.z) }) } }
-        Say(says, 18, Modifier.at(margin.x + seat.x - 262, margin.y + seat.y).width(250.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        Speech(says, 18, Modifier.at(margin.x + seat.x - 262, margin.y + seat.y).width(250.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
     }
 }
 

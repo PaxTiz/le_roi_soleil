@@ -65,6 +65,7 @@ import solitaire.app.collection.CollectionScreen
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
+import solitaire.app.families.LocalSound
 import solitaire.app.families.Say
 import solitaire.app.families.Veil
 import solitaire.app.families.at
@@ -73,7 +74,10 @@ import solitaire.app.families.paper
 import solitaire.app.journey.JourneyScreen
 
 @Composable
-fun App(controller: GameController) {
+fun App(controller: GameController) = CompositionLocalProvider(LocalSound provides controller.sound) { Screens(controller) }
+
+@Composable
+private fun Screens(controller: GameController) {
     if (controller.screen == Screen.Families) return FamilyScreen(controller.families)
     if (controller.screen == Screen.Journey) return JourneyScreen(controller.journey)
     if (controller.screen == Screen.Collection) return CollectionScreen(controller.collection)

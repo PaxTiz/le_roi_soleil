@@ -299,7 +299,7 @@ private fun Rail(controller: FamilyController, layout: FamilyLayout, height: Flo
         }
         Box(Modifier.at(32f, 0f).size(186.dp, 256.dp).clipToBounds()) { Picture(FamilyArt.valet(controller.mood), 186f, 226f, Modifier.at(0f, 34f + 240 * (1 - rise.value))) }
         Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it); TableTop.bars(it, layout) } }
-        Say(controller.speech, 16, Modifier.at(18f, 276f).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        Speech(controller.speech, 16, Modifier.at(18f, 276f).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
         // Tant que la cage est vide, un écriteau dit à quoi elle sert.
         if (state.hostages.isEmpty()) Box(Modifier.at(14f, 442f).width(222.dp), contentAlignment = Alignment.Center) { Say("Otages", 16, Modifier.paper(Ink.PaperSoft, 7).padding(horizontal = 11.dp, vertical = 3.dp), Ink.Line) }
         val cards = state.patience

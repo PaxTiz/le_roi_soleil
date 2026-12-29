@@ -143,8 +143,8 @@ class FamilyPlayTest {
             play.choose("Une table")
             play.choose("Reprendre la table")
             assertEquals(1, play.table.state.waste.size)
-            // La distribution se termine d'abord, en temps réel.
-            repeat(8) { play.wait(0.3f); Thread.sleep(150) }
+            // La distribution se termine d'abord, en temps réel, et le Valet finit d'écrire sa phrase.
+            repeat(12) { play.wait(0.3f); Thread.sleep(150) }
             assertTrue(play.idle, "au repos, la table ne doit rien redessiner")
         }
     }

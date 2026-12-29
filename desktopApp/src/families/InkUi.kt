@@ -40,7 +40,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
@@ -53,10 +56,16 @@ import kotlin.math.sin
 
 // Dans cette interface, un `dp` est une unité de la table : l'écran règle lui-même la densité.
 
+/** [shown] : nombre de lettres déjà écrites. Les autres gardent leur place, invisibles : le texte ne bouge pas en s'écrivant. */
 @Composable
-fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Paper, align: TextAlign = TextAlign.Start) {
+fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Paper, align: TextAlign = TextAlign.Start, shown: Int = text.length) {
+    val unbroken = text.unbroken()
     BasicText(
-        text.unbroken(), modifier,
+        if (shown >= text.length) AnnotatedString(unbroken) else buildAnnotatedString {
+            append(unbroken)
+            addStyle(SpanStyle(color = Color.Transparent), shown.coerceAtLeast(0), unbroken.length)
+        },
+        modifier,
         style = TextStyle(color = color, fontFamily = TextFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = (size * 1.28f).sp, textAlign = align),
     )
 }

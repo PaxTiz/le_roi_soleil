@@ -145,7 +145,7 @@ private fun Bubble(text: String, center: Float) {
         val tail = Path().apply { moveTo(size.width - 4.dp.toPx(), y); lineTo(size.width + 26.dp.toPx(), y + 14.dp.toPx()); lineTo(size.width - 4.dp.toPx(), y + 26.dp.toPx()); close() }
         drawPath(tail, Ink.Paper)
         drawPath(tail, Ink.Line, style = Stroke(3.dp.toPx()))
-    }.paper(radius = 18).padding(horizontal = 20.dp, vertical = 14.dp)) { Say(text, 21, color = Ink.Line) }
+    }.paper(radius = 18).padding(horizontal = 20.dp, vertical = 14.dp)) { Speech(text, 21) }
 }
 
 /** Aide-mémoire : les 24 cartes, en couleur quand on sait où elles sont. Une annonce en couleur est donc un mensonge. */

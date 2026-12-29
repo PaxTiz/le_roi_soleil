@@ -138,6 +138,8 @@ class JourneyPlayTest {
             on.perform("j02-lever" to { on.play.show.curtain < .5f })
             on.shot("j03-depart")
             assertEquals(Place.first, on.play.reachable)
+            // Le Valet finit d'abord d'écrire sa bienvenue.
+            on.wait(2.5f)
             assertTrue(on.idle, "au repos, la carte ne doit rien redessiner")
             on.hover(Place.FrontLeft); on.shot("j04-survol")
             assertEquals(Place.FrontLeft, on.play.show.focus)
