@@ -59,7 +59,7 @@ internal val TextFont: FontFamily by lazy {
 }
 
 /** Tailles en pixels d'art, pour suivre celle de la fenêtre. */
-enum class TextSize(val units: Int) { Body(12), Menu(15), Title(24), Score(32), Logo(46) }
+enum class TextSize(val units: Int) { Body(12), Title(24), Score(32) }
 
 @Composable
 fun Label(text: String, color: Color, modifier: Modifier = Modifier, size: TextSize = TextSize.Body) {

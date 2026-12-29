@@ -18,8 +18,11 @@ val CARD = Size(CARD_WIDTH, CARD_HEIGHT)
 const val MIN_WIDTH = 1240f
 const val MIN_HEIGHT = 780f
 
-private const val TOP = 24f
+private const val TOP = 30f
 private const val GAP = 18f
+
+/** Au-delà, les colonnes se serrent au centre d'une fenêtre très large. */
+private const val WIDEST_STEP = 235f
 private const val UP_STEP = 47f
 private const val DOWN_STEP = 14f
 
@@ -29,21 +32,29 @@ class CardPlace(val at: Offset, val order: Int, val side: Side, val scale: Float
 
 /** Où va chaque carte. Reconstruit à chaque changement d'état ou de taille. */
 class FamilyLayout(val state: TableState, val width: Float, val height: Float) {
-    private val left = RAIL + (width - RAIL - 6 * CARD_WIDTH - 5 * GAP) / 2
-    private val tableau = TOP + CARD_HEIGHT + 22
+    val tableau = TOP + CARD_HEIGHT + 32
 
-    val stock = Offset(left, TOP)
-    val waste = topSlot(1)
-    fun home(family: Family) = topSlot(2 + family.ordinal)
-    fun column(index: Int) = Offset(left + index * (5 * (CARD_WIDTH + GAP)) / (state.columns.size - 1), tableau)
-    private fun topSlot(index: Int) = Offset(left + index * (CARD_WIDTH + GAP), TOP)
-    fun hostage(index: Int) = Offset(28f + index * 92f, 420f)
+    /** Le bas du tapis. */
+    val felt = height - 6 - 12 - TableTop.RIM
+
+    /** À gauche, le plateau d'argent : la pioche et la défausse. */
+    val stock = Offset(RAIL + 46, TOP)
+    val waste = Offset(stock.x + CARD_WIDTH + 8, TOP)
+
+    /** À droite, les niches taillées dans le bois. */
+    fun home(family: Family) = Offset(width - 24 - CARD_WIDTH - (Family.entries.size - 1 - family.ordinal) * (CARD_WIDTH + 14), TOP)
+
+    private val step = ((width - RAIL - 112 - CARD_WIDTH) / (state.columns.size - 1)).coerceAtMost(WIDEST_STEP)
+    private val first = (RAIL + width - 8 - CARD_WIDTH - step * (state.columns.size - 1)) / 2
+    fun column(index: Int) = Offset(first + index * step, tableau)
+    val lanes = state.columns.indices.map { column(it).x }
+    fun hostage(index: Int) = Offset(41f + index * 92f, 410f)
 
     private val steps: List<Pair<Float, Float>> = state.columns.map { column ->
         val covered = column.dropLast(1)
         val down = covered.count { !it.faceUp && !it.known }
         val up = covered.size - down
-        val room = height - tableau - CARD_HEIGHT - 50
+        val room = felt - tableau - CARD_HEIGHT - 50
         if (down * DOWN_STEP + up * UP_STEP <= room) DOWN_STEP to UP_STEP
         else 9f to ((room - down * 9f) / up.coerceAtLeast(1)).coerceIn(30f, UP_STEP)
     }

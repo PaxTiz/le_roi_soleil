@@ -1,111 +1,191 @@
 package solitaire.app.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image
+import solitaire.app.CARDS
 import solitaire.app.GameController
+import solitaire.app.MenuItem
 import solitaire.app.Screen
-import solitaire.app.art.CARD_H
+import solitaire.app.families.Choice
 import solitaire.app.families.FamilyArt
-import solitaire.app.families.Mood
-import androidx.compose.ui.graphics.drawscope.translate
-import solitaire.app.art.CARD_W
-import solitaire.app.art.Palette
-import solitaire.app.art.Sprites
-import solitaire.engine.Card
-import solitaire.engine.JACK
-import solitaire.engine.KING
-import solitaire.engine.QUEEN
-import solitaire.engine.Suit
+import solitaire.app.families.Ink
+import solitaire.app.families.MIN_HEIGHT
+import solitaire.app.families.MIN_WIDTH
+import solitaire.app.families.Say
+import solitaire.app.families.at
+import solitaire.app.families.glow
+import solitaire.app.families.panel
+import solitaire.app.families.paper
+import solitaire.app.families.picture
+import solitaire.app.journey.Cast
+import solitaire.app.journey.FrontStage
+import solitaire.app.journey.Pen
+import solitaire.app.journey.Show
+import solitaire.app.journey.Tint
+import solitaire.app.journey.stage
+import solitaire.app.journey.svg
 
-/** Menu principal et paramètres : la même mise en page, avec une autre liste. */
-@OptIn(ExperimentalComposeUiApi::class)
+/** Le nom du jeu, écrit une seule fois. */
+private const val GAME_NAME = "La Roi Soleil"
+
+private const val WIDTH = 190f
+private const val HEIGHT = WIDTH * 904 / 664
+private val ART = listOf("aventure", "table", "classique", "reglages", "quitter")
+
+/** Où se trouve une carte du menu : son centre, son inclinaison et sa taille. */
+private class Pose(val x: Float, val y: Float, val turn: Float = 0f, val scale: Float = 1f, val alpha: Float = 1f)
+
+/** Le menu : le théâtre avant le lever du rideau. Cinq cartes à choisir ; celle qu'on prend montre ce qu'elle propose. */
 @Composable
 fun MenuScreen(controller: GameController) {
-    Row(Modifier.fillMaxSize().padding(start = px(40)), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(px(210)), verticalArrangement = Arrangement.spacedBy(px(7))) {
-            when (controller.screen) {
-                Screen.Settings -> Label("Paramètres", Palette.Text, size = TextSize.Title)
-                Screen.Valet -> {
-                    Label("Contre le Valet", Palette.Text, size = TextSize.Title)
-                    Label("Une aventure, ou une table seule :", Palette.TextSoft)
-                    Label("deux compétences, ou les six.", Palette.TextSoft)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
+        val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
+        val closed = remember { Show().apply { curtain = 1f } }
+        val opened = CARDS.indexOf(controller.screen)
+        var dealt by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            dealt = true
+            withContext(Dispatchers.Default) {
+                FamilyArt.warmUp()
+                Cast.warmUp()
+            }
+        }
+        CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+                stage(margin) {
+                    FrontStage.draw(it, closed, 1f, margin.x, margin.y, crest = 601f)
+                    it.ribbon()
                 }
-                else -> Label("Solitaire", Palette.Text, size = TextSize.Logo)
             }
-            Spacer(Modifier.height(px(8)))
+            Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
+                Box(Modifier.at(270f, 134f).width(700.dp), contentAlignment = Alignment.Center) { Say(GAME_NAME, 50, color = Ink.Line) }
+                val cards = remember { controller.cards }
+                cards.forEachIndexed { index, item ->
+                    val chosen = opened < 0 && controller.menuIndex == index
+                    val pose = when {
+                        !dealt -> Pose(620f, 1000f)
+                        opened == index -> Pose(330f, 440f, -3f, 1.42f)
+                        opened >= 0 -> Pose(620f + (index - 2) * 200, 900f, alpha = 0f)
+                        chosen -> Pose(620f + (index - 2) * 202, 392f, 0f, 1.14f)
+                        else -> Pose(620f + (index - 2) * 202, 408f + (index - 2) * (index - 2) * 6, (index - 2) * 2.4f)
+                    }
+                    MenuCard(controller, item, index, pose, chosen)
+                }
+                if (opened < 0) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
+                    Box(Modifier.at(150f, 598f).width(940.dp), contentAlignment = Alignment.Center) {
+                        Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+                    }
+                } else Options(controller, cards[opened].label)
+                Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
+                    Say(if (opened < 0) "Flèches pour choisir, Entrée pour jouer" else "Flèches pour choisir, Entrée pour valider, Échap pour revenir", 18)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pose: Pose, chosen: Boolean) {
+    // Les cartes arrivent l'une après l'autre : les dernières sont un peu plus molles.
+    val feel = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35)
+    val x by animateFloatAsState(pose.x, feel)
+    val y by animateFloatAsState(pose.y, feel)
+    val turn by animateFloatAsState(pose.turn, feel)
+    val size by animateFloatAsState(pose.scale, feel)
+    val alpha by animateFloatAsState(pose.alpha)
+    val choosing = controller.screen == Screen.Menu
+    Box(
+        Modifier.zIndex(if (pose.scale > 1f) 1f else 0f).size(WIDTH.dp, HEIGHT.dp)
+            .graphicsLayer {
+                translationX = (x - WIDTH / 2) * density
+                translationY = (y - HEIGHT / 2) * density
+                rotationZ = turn
+                scaleX = size
+                scaleY = size
+                this.alpha = alpha
+            }
+            .onPointerEvent(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
+            .clickable(interactionSource = null, indication = null, enabled = choosing) {
+                controller.selectMenu(index)
+                controller.activateMenu()
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(3.dp.toPx(), 8.dp.toPx()), this.size, CornerRadius(12.dp.toPx()))
+            if (chosen) glow(Ink.Gold, 6f)
+            picture(MenuArt[index])
+        }
+        Box(Modifier.at(0f, HEIGHT * 0.812f).size(WIDTH.dp, (HEIGHT * 0.15f).dp), contentAlignment = Alignment.Center) { Say(item.label, 22, color = Ink.Line) }
+    }
+}
+
+/** Ce que propose la carte choisie. */
+@Composable
+private fun Options(controller: GameController, title: String) {
+    Box(Modifier.at(540f, 250f).size(490.dp, 400.dp), contentAlignment = Alignment.CenterStart) {
+        Column(Modifier.width(490.dp).panel().padding(28.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Say(title, 32, color = Ink.Line)
             controller.menu.forEachIndexed { index, item ->
-                ArcadeButton(
-                    item.label,
-                    // Souris et clavier partagent la même sélection, en jaune.
-                    Modifier.width(px(170)).onPointerEvent(PointerEventType.Enter) { controller.selectMenu(index) },
-                    primary = index == controller.menuIndex,
-                    size = TextSize.Menu,
-                    onClick = item.action,
-                )
+                Choice(item.label, item.note, chosen = index == controller.menuIndex, onHover = { controller.selectMenu(index) }, onClick = item.action)
             }
-        }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (controller.screen == Screen.Valet) ValetPortrait(Modifier.fillMaxSize()) else CourtFan(Modifier.fillMaxSize())
         }
     }
 }
 
-@Composable
-private fun ValetPortrait(modifier: Modifier) {
-    Canvas(modifier) {
-        val image = FamilyArt.valet(Mood.Sly)
-        val height = size.height * 0.8f
-        val width = height * image.width / image.height
-        translate((size.width - width) / 2, size.height - height) {
-            drawImage(image, dstSize = IntSize(width.toInt(), height.toInt()), filterQuality = FilterQuality.Medium)
-        }
+/** Le ruban du titre, tendu devant le soleil. */
+private fun Pen.ribbon() = at(620f, 166f) {
+    for (side in listOf(-1f, 1f)) {
+        canvas.save()
+        canvas.scale(side, 1f)
+        shape(svg("M200,-14 H306 L278,17 L306,48 H200Z"), Tint.RED, 5f)
+        fill(svg("M212,-14 H236 V48 H212Z"), Tint.RED_DARK)
+        shape(svg("M212,37 H236 L212,48Z"), Pen.INK, 3f)
+        canvas.restore()
     }
+    shape(svg("M-236,-37 Q0,-49 236,-37 V37 Q0,25 -236,37Z"), Tint.CREAM, 5.5f)
+    line(svg("M-224,-28 Q0,-39 224,-28 M-224,27 Q0,16 224,27"), 2f, Tint.GOLD)
 }
 
-/** Le valet, la dame et le roi en éventail, dessinés deux fois plus grands que sur la table. */
-@Composable
-private fun CourtFan(modifier: Modifier) {
-    val pixel = LocalPixel.current * 2
-    val cards = listOf(
-        Card(0, Suit.Clubs, JACK) to -16f,
-        Card(1, Suit.Hearts, QUEEN) to 0f,
-        Card(2, Suit.Spades, KING) to 16f,
-    )
-    Canvas(modifier) {
-        val size = IntSize(CARD_W * pixel, CARD_H * pixel)
-        val left = (this.size.width - size.width) / 2
-        val top = (this.size.height - size.height) / 2
-        for ((card, angle) in cards) {
-            // Toutes les cartes tournent autour d'un point sous la main du joueur.
-            rotate(angle, Offset(left + size.width / 2f, top + size.height * 2.2f)) {
-                val at = IntOffset(left.toInt(), top.toInt())
-                drawImage(
-                    Sprites.silhouette, dstOffset = at + IntOffset(pixel, 3 * pixel), dstSize = size, alpha = 0.35f,
-                    colorFilter = ColorFilter.tint(Palette.Shadow), filterQuality = FilterQuality.None,
-                )
-                drawImage(Sprites.face(card), dstOffset = at, dstSize = size, filterQuality = FilterQuality.None)
-            }
-        }
-    }
+private object MenuArt {
+    private val images = ART.map { name -> lazy { Image.makeFromEncoded(MenuArt::class.java.getResourceAsStream("/menu/$name.webp")!!.readBytes()).toComposeImageBitmap() } }
+    operator fun get(index: Int): ImageBitmap = images[index].value
 }

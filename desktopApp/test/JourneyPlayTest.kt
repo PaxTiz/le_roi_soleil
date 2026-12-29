@@ -130,10 +130,10 @@ class JourneyPlayTest {
     @Test
     fun `an adventure opens with the curtain, then a table is won and a flag planted`() {
         Screenplay().use { on ->
-            on.choose("Contre le Valet")
-            assertFalse(on.app.menu.any { it.label == "Reprendre l'aventure" })
-            on.shot("j00-menu")
-            on.choose("Nouvelle aventure")
+            on.wait(1.5f); on.shot("j00-menu")
+            // Rien à reprendre : la carte lance l'aventure tout de suite.
+            on.choose("L'aventure")
+            assertEquals(Screen.Journey, on.app.screen)
             on.wait(.4f); on.shot("j01-rideau")
             on.perform("j02-lever" to { on.play.show.curtain < .5f })
             on.shot("j03-depart")
@@ -165,7 +165,7 @@ class JourneyPlayTest {
     @Test
     fun `a lost table blows a candle out, and can be played again`() {
         Screenplay(saved(Place.FrontLeft) { copy(settled = false) }).use { on ->
-            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             assertEquals(listOf(Place.FrontLeft), on.play.reachable)
             on.shot("k01-rejouer")
             on.play.confirm(); on.perform()
@@ -199,7 +199,7 @@ class JourneyPlayTest {
     @Test
     fun `the last candle brings the curtain down on the villager`() {
         Screenplay(saved(Place.FrontLeft) { copy(settled = false, candles = 1) }).use { on ->
-            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.play.confirm(); on.perform()
             on.finishTable(win = false)
             assertNull(store.load().journey, "une aventure perdue ne se reprend pas")
@@ -218,7 +218,7 @@ class JourneyPlayTest {
     fun `the trapdoor drops the villager to a table, then the stop still happens`() {
         val start = SavedJourney(Journey(8, path = listOf(Place.FrontLeft)))
         Screenplay(start).use { on ->
-            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.click(Place.MiddleLeft)
             on.perform("t01-suspendu" to { on.play.show.fall > .4f }, "t02-chute" to { on.play.show.fall > .8f }, "t03-trou" to { on.play.show.dive > .5f }, "t04-trou" to { on.play.show.dive > .8f })
             assertTrue(on.play.seated)
@@ -243,7 +243,7 @@ class JourneyPlayTest {
             Triple("rencontre", listOf(Place.FrontRight)) { copy(coins = 5) },
             Triple("rencontre2", listOf(Place.FrontRight, Place.Middle, Place.BackRight)) { copy(coins = 5) },
         )) Screenplay(saved(*path.toTypedArray()) { copy(settled = false).change() }).use { on ->
-            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.wait(.1f); on.shot("e-$name")
             val before = on.play.journey
             on.play.confirm(); on.wait(.1f); on.shot("e-$name-2")
@@ -257,7 +257,7 @@ class JourneyPlayTest {
     @Test
     fun `the duel ends the act`() {
         Screenplay(saved(Place.FrontLeft, Place.Middle, Place.BackRight)).use { on ->
-            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.shot("d01-avant")
             on.click(Place.Throne)
             on.perform("d02-trone" to { on.play.show.walk == 1f }, "d03-annonce" to { on.play.bill != null && on.play.show.curtain == 1f && on.play.show.shake == 0f }, "d04-lever" to { on.play.seated && on.play.show.curtain < .5f })
@@ -268,17 +268,19 @@ class JourneyPlayTest {
             on.shot("d05-victoire")
             assertTrue(on.play.journey.won)
             on.play.pick(1); on.wait(.1f)
-            assertEquals(Screen.Valet, on.app.screen)
+            assertEquals(Screen.Menu, on.app.screen)
         }
     }
 
     @Test
     fun `the stage fits any window`() {
         for ((name, width, height) in listOf(Triple("large", 1700f, 780f), Triple("haute", 1240f, 1000f))) Screenplay(saved(Place.FrontLeft), width, height).use { on ->
-            on.choose("Contre le Valet"); on.choose("Reprendre l'aventure")
+            on.wait(1.5f); on.shot("w-$name-menu")
+            on.choose("L'aventure"); on.choose("Reprendre l'aventure")
             on.wait(.1f); on.shot("w-$name")
-            on.click(Place.MiddleLeft)
-            assertEquals(Place.MiddleLeft, on.play.journey.at)
+            on.click(Place.Middle)
+            assertEquals(Place.Middle, on.play.journey.at)
+            on.perform(); on.play.table.closeRules(); on.wait(1.5f); on.shot("w-$name-table")
         }
     }
 

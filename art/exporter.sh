@@ -24,3 +24,9 @@ carte=../desktopApp/resources/journey; mkdir -p "$carte"
 i=0; for n in face pas-0 pas-1 pas-2 pas-3 pas-4 valet-malin valet-furieux valet-hilare; do
   magick "$tmp/p$i.png" -quality 90 "$carte/$n.webp"; i=$((i + 1))
 done
+# Les cartes du menu.
+python3 menu.py "$tmp"
+swift rendu.swift "$tmp/menu.html" "$tmp/menu.png" 1660 452
+menu=../desktopApp/resources/menu; mkdir -p "$menu"
+magick "$tmp/menu.png" -resize 3320x -crop 664x904 +repage "$tmp/m%d.png"
+i=0; for n in aventure table classique reglages quitter; do magick "$tmp/m$i.png" -quality 90 "$menu/$n.webp"; i=$((i + 1)); done

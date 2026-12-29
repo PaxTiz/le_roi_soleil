@@ -38,10 +38,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import solitaire.app.journey.stage
 import solitaire.engine.families.Battle
 import solitaire.engine.families.Family
 import solitaire.engine.families.GRANDPARENT
@@ -80,10 +82,7 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
         Picture(FamilyArt.valet(controller.mood), 246f, 300f, Modifier.at(center - 123, valetY))
         Box(Modifier.at(0f, EDGE).fillMaxSize().drawBehind {
             drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width / 2, 120.dp.toPx()), radius = size.width * 0.6f))
-            drawRect(Color(0xFF8A5434), size = Size(size.width, 14.dp.toPx()))
-            drawRect(Ink.Gilt, Offset(0f, 9.dp.toPx()), Size(size.width, 2.dp.toPx()))
-            drawRect(Ink.Line, size = Size(size.width, 4.dp.toPx()))
-            drawRect(Ink.Line, Offset(0f, 14.dp.toPx()), Size(size.width, 4.dp.toPx()))
+            stage(Offset.Zero) { TableTop.edge(it, width, -10f) }
         })
 
         Bubble(if (controller.unveiled > LANES) controller.speech else "${Words.claims(battle.claims)} ${controller.speech}", center)
@@ -193,13 +192,21 @@ private fun ValetCard(controller: FamilyController, battle: Battle, lane: Int, x
 private fun Claim(controller: FamilyController, battle: Battle, lane: Int, center: Float) {
     val claim = battle.claims[lane]
     val outcome = controller.verdict?.takeIf { controller.unveiled > lane }?.ended?.lanes?.get(lane)?.outcome
+    if (outcome == null) return Row(
+        // Le chiffre, l'âge et le symbole : la famille se lit à la couleur et à la silhouette, comme sur les cartes.
+        Modifier.at(center - 111, 488f).size(222.dp, 42.dp).paper(claim.family.color, 12).padding(horizontal = 12.dp),
+        Arrangement.SpaceBetween, Alignment.CenterVertically,
+    ) {
+        Say(claim.age.toString(), 28)
+        Say(Words.age(claim.age), 19)
+        Canvas(Modifier.size(32.dp)) { stage(Offset(16f, 15f)) { it.at(0f, 0f, .6f) { it.symbol(claim.family, Ink.Paper.toArgb()) } } }
+    }
     val (text, fill) = when (outcome) {
-        null -> "${claim.age}  ${Words.name(claim)}" to claim.family.color
         Outcome.Win -> "Manche gagnée" to Ink.Good
         Outcome.Tie -> "Manche nulle" to Color(0xFF7C7689)
         Outcome.Loss -> "Manche perdue" to Ink.Bad
     }
-    Box(Modifier.at(center - 112, 490f).size(224.dp, 38.dp).paper(fill, 12), contentAlignment = Alignment.Center) { Say(text, 17) }
+    Box(Modifier.at(center - 111, 488f).size(222.dp, 42.dp).paper(fill, 12), contentAlignment = Alignment.Center) { Say(text, 19) }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)

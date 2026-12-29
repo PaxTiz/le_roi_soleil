@@ -9,9 +9,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,6 +38,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,8 +61,8 @@ fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = I
     )
 }
 
-/** La ponctuation française ne se retrouve jamais seule en début de ligne. */
-private fun String.unbroken() = replace(Regex(" (?=[!?:;»])"), "\u00A0").replace("« ", "«\u00A0")
+/** Ni ponctuation seule en début de ligne, ni petit mot perdu sur la dernière. */
+private fun String.unbroken() = replace(Regex(" (?=[!?:;»])"), "\u00A0").replace("« ", "«\u00A0").replace(Regex("(?<=.{14}) (?=\\S{1,5}$)"), "\u00A0")
 
 fun Modifier.at(x: Float, y: Float) = offset(x.dp, y.dp)
 
@@ -117,6 +122,27 @@ fun InkButton(
             Spacer(Modifier.weight(1f))
             if (shortcut != null) Say(shortcut, size - 2, color = color.copy(alpha = alpha * 0.6f))
         }
+    }
+}
+
+/** Une réponse dans un panneau : ce qu'on fait, et ce qu'on y gagne. Souris et clavier partagent la même sélection. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true, onHover: () -> Unit, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().onPointerEvent(PointerEventType.Enter) { if (enabled) onHover() }
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .drawBehind {
+                val radius = CornerRadius(11.dp.toPx())
+                val body = Size(size.width, size.height - 4.dp.toPx())
+                val alpha = if (enabled) 1f else .35f
+                drawRoundRect(Ink.Line.copy(alpha = alpha), Offset(0f, 4.dp.toPx()), body, radius)
+                drawRoundRect(if (chosen) Ink.Gold else Color.White, Offset.Zero, body, radius)
+                drawRoundRect(Ink.Line.copy(alpha = alpha), Offset.Zero, body, radius, style = Stroke(3.dp.toPx()))
+            }.padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 13.dp),
+    ) {
+        Say(label, 20, color = Ink.Line.copy(alpha = if (enabled) 1f else .55f))
+        if (note.isNotEmpty()) Say(note, 17, color = Ink.Line.copy(alpha = if (enabled) .75f else .5f))
     }
 }
 

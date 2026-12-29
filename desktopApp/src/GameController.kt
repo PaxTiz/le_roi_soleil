@@ -25,12 +25,13 @@ import solitaire.engine.ScoredEvent
 import solitaire.engine.Session
 import kotlin.random.Random
 
-enum class Screen { Menu, Settings, Valet, Game, Families, Journey }
+/** [Menu] montre les cinq cartes ; les quatre écrans suivants, ce que propose l'une d'elles. */
+enum class Screen { Menu, Adventure, Table, Classic, Settings, Game, Families, Journey }
 
 enum class Dialog { NewGame, Victory }
 
 /** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. */
-class MenuItem(val label: String, val action: () -> Unit)
+class MenuItem(val label: String, val note: String = "", val action: () -> Unit)
 
 /** Cartes saisies par le joueur. */
 class Grab(val pile: Pile, val cards: List<Card>)
@@ -45,10 +46,10 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
     private var started by mutableStateOf(restored != null)
 
     /** Une table seule contre le Valet, hors de l'aventure. */
-    val families = FamilyController(FamilyStore(saves.sibling("valet.properties")), sound) { open(Screen.Valet) }
+    val families = FamilyController(FamilyStore(saves.sibling("valet.properties")), sound) { open(Screen.Menu, Screen.Table) }
 
     /** L'aventure : la carte et ses étapes. */
-    val journey = JourneyController(JourneyStore(saves.sibling("aventure.properties")), FamilyStore(saves.sibling("aventure-table.properties")), sound) { open(Screen.Valet) }
+    val journey = JourneyController(JourneyStore(saves.sibling("aventure.properties")), FamilyStore(saves.sibling("aventure-table.properties")), sound) { open(Screen.Menu, Screen.Adventure) }
 
     val stage = Stage()
     var layout: BoardLayout? = null
@@ -87,31 +88,50 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
 
     // --- Menus ---
 
+    /** Les cinq cartes du menu principal. */
+    val cards: List<MenuItem>
+        get() = listOf(
+            MenuItem("L'aventure", if (journey.canResume) "Le Valet t'attend. Il a eu le temps de préparer ses manches." else "Traverse les jardins et bats le Valet. Il a promis de ne pas tricher.") {
+                if (journey.canResume) open(Screen.Adventure) else startJourney()
+            },
+            MenuItem("Une table", "Une seule partie contre le Valet, sans aventure.") { open(Screen.Table) },
+            MenuItem("Le classique", "Le solitaire que tout le monde connaît. Personne n'y triche, c'est triste.") { open(Screen.Classic) },
+            MenuItem("Réglages", "Le cor de chasse joue très fort, et il en est fier.") { open(Screen.Settings) },
+            MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", quit),
+        )
+
     val menu: List<MenuItem>
         get() = when (screen) {
-            Screen.Menu -> listOfNotNull(
-                MenuItem("Reprendre", ::resume).takeIf { canResume },
-                MenuItem("Nouvelle partie", ::openNewGame),
-                MenuItem("Contre le Valet") { open(Screen.Valet) },
-                MenuItem("Paramètres") { open(Screen.Settings) },
-                MenuItem("Quitter", quit),
+            Screen.Menu -> cards
+            Screen.Adventure -> listOf(
+                MenuItem("Reprendre l'aventure", journey.journey.let { "Bougies : ${it.candles}. Pièces : ${it.coins}." }) { journey.enter(); screen = Screen.Journey },
+                MenuItem("Nouvelle aventure", "Celle en cours sera perdue, mais pas tes compétences.", ::startJourney),
+                goBack,
             )
-            Screen.Settings -> listOf(
-                MenuItem(if (soundOn) "Son : activé" else "Son : coupé", ::toggleSound),
-                MenuItem("Retour") { open(Screen.Menu) },
+            Screen.Table -> listOfNotNull(
+                MenuItem("Reprendre la table", "Les cartes n'ont pas bougé. Le Valet, on ne sait pas.") { families.enter(); screen = Screen.Families }.takeIf { families.canResume },
+                MenuItem("Table découverte", "Deux compétences : l'enfant et le parent.") { families.start(allSkills = false); screen = Screen.Families },
+                MenuItem("Table complète", "Les six compétences.") { families.start(allSkills = true); screen = Screen.Families },
+                goBack,
             )
-            Screen.Valet -> listOfNotNull(
-                MenuItem("Reprendre l'aventure") { journey.enter(); screen = Screen.Journey }.takeIf { journey.canResume },
-                MenuItem("Nouvelle aventure") { journey.start(); screen = Screen.Journey },
-                MenuItem("Reprendre la table") { families.enter(); screen = Screen.Families }.takeIf { families.canResume },
-                MenuItem("Table découverte") { families.start(allSkills = false); screen = Screen.Families },
-                MenuItem("Table complète") { families.start(allSkills = true); screen = Screen.Families },
-                MenuItem("Retour") { open(Screen.Menu) },
+            Screen.Classic -> listOfNotNull(
+                MenuItem("Reprendre", "Score : ${state.score}.", ::resume).takeIf { canResume },
+                MenuItem("Pioche 1", "Une carte à la fois, tranquille.") { startNewGame(1) },
+                MenuItem("Pioche 3", "Trois cartes à la fois, corsé.") { startNewGame(3) },
+                goBack,
             )
+            Screen.Settings -> listOf(MenuItem(if (soundOn) "Son : activé" else "Son : coupé", "Touche S, à tout moment.", ::toggleSound), goBack)
             Screen.Game, Screen.Families, Screen.Journey -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
         private set
+
+    private val goBack get() = MenuItem("Retour", action = ::back)
+
+    private fun startJourney() {
+        journey.start()
+        screen = Screen.Journey
+    }
 
     fun selectMenu(index: Int) {
         menuIndex = index
@@ -127,9 +147,10 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
         if (dialog == null) menu.getOrNull(menuIndex)?.action?.invoke()
     }
 
-    private fun open(next: Screen) {
+    /** [from] : l'écran d'où l'on revient, dont la carte reste choisie. */
+    private fun open(next: Screen, from: Screen? = null) {
         screen = next
-        menuIndex = 0
+        menuIndex = if (from == null) 0 else CARDS.indexOf(from).coerceAtLeast(0)
         sound.play(Sfx.Click)
     }
 
@@ -144,7 +165,7 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
     fun openMenu() {
         if (finishing || stage.dragged.isNotEmpty()) return
         dialog = null
-        open(Screen.Menu)
+        open(Screen.Menu, if (screen == Screen.Game) Screen.Classic else screen)
     }
 
     /** Échap : ferme ce qui est ouvert, sinon remonte d'un cran. */
@@ -267,7 +288,7 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
     }
 
     fun openNewGame() {
-        if (dialog != null || finishing || stage.dragged.isNotEmpty()) return
+        if (screen != Screen.Game || dialog != null || finishing || stage.dragged.isNotEmpty()) return
         dialog = Dialog.NewGame
         sound.play(Sfx.Click)
     }
@@ -337,6 +358,9 @@ class GameController(private val saves: SaveStore, private val sound: Sound, pri
         saves.store(save)
     }
 }
+
+/** Les cartes du menu qui ouvrent un écran, dans l'ordre. */
+val CARDS = listOf(Screen.Adventure, Screen.Table, Screen.Classic, Screen.Settings)
 
 fun gameFor(drawCount: Int) = Game(Klondike(drawCount))
 

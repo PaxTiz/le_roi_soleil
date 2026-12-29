@@ -28,12 +28,12 @@ internal object FrontStage {
 
     /**
      * [frame] : 1 quand le théâtre encadre l'image, 0 quand la caméra l'a dépassé. [marginX] et [marginY] : ce que la
-     * fenêtre montre au-delà des 1240 × 780 de la scène.
+     * fenêtre montre au-delà des 1240 × 780 de la scène. [crest] : la hauteur du soleil doré cousu sur le rideau.
      */
-    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float) {
+    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float, crest: Float = 500f) {
         pen.camera = rest
         if (show.blackout > 0f) pen.pushedForward(show)
-        if (show.curtain > 0f) pen.curtain(show, marginX, marginY)
+        if (show.curtain > 0f) pen.curtain(show, marginX, marginY, crest)
         if (frame <= 0f) return
         val out = 1 - frame
         pen.canvas.save()
@@ -128,7 +128,7 @@ internal object FrontStage {
     }
 
     /** Le grand rideau tombe d'un bloc, comme une guillotine en velours. */
-    private fun Pen.curtain(show: Show, marginX: Float, marginY: Float) {
+    private fun Pen.curtain(show: Show, marginX: Float, marginY: Float, crest: Float) {
         val caught = show.blackout > 0f
         val low = (if (caught) apron else hem) - (1 - show.curtain) * (DROP + marginY)
         val left = -marginX - 20
@@ -168,7 +168,7 @@ internal object FrontStage {
             shader = Shader.makeLinearGradient(0f, low - DROP, 0f, low, Gradient(Gradient.Colors(arrayOf(Color4f(0xFF8A7BB4.toInt()), Color4f(0xFFB79FAE.toInt()), Color4f(0xFFFFF0D8.toInt())), floatArrayOf(0f, .5f, 1f), FilterTileMode.CLAMP)))
         })
         line(cloth, 5f)
-        emblem(620f, low - 500)
+        emblem(620f, low - crest)
         if (caught && show.curtain >= .98f) lostHat(show)
         if (show.shake > 0f) dust(show.shake, low, marginX)
     }

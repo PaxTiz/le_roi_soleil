@@ -20,6 +20,7 @@ import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.Point
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Shader
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -287,10 +288,10 @@ private fun turn(a: Point, b: Point, c: Point) = (b.x - a.x) * (c.y - a.y) - (b.
 /** Ce point est-il dans cette enveloppe convexe ? */
 fun List<Point>.surrounds(x: Float, y: Float): Boolean = size > 2 && indices.all { turn(this[it], this[(it + 1) % size], Point(x, y)) >= 0 }
 
-private val paths = HashMap<String, Path>()
+private val paths = ConcurrentHashMap<String, Path>()
 
 /** Un tracé écrit comme dans les maquettes. Lu une seule fois. */
-fun svg(d: String): Path = paths.getOrPut(d) { Path.makeFromSVGString(d) }
+fun svg(d: String): Path = paths.computeIfAbsent(d) { Path.makeFromSVGString(d) }
 
 /** Un dégradé rond, du centre au bord. */
 class Glow(color: Int, vararg stops: Pair<Float, Float>) {

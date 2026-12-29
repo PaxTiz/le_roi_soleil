@@ -1,0 +1,324 @@
+package solitaire.app.families
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import org.jetbrains.skia.Color4f
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Gradient
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Path
+import org.jetbrains.skia.PathBuilder
+import org.jetbrains.skia.Picture
+import org.jetbrains.skia.PictureRecorder
+import org.jetbrains.skia.Point
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.Shader
+import org.jetbrains.skia.Surface
+import solitaire.app.journey.Camera
+import solitaire.app.journey.Glow
+import solitaire.app.journey.Pen
+import solitaire.app.journey.stage
+import solitaire.app.journey.svg
+import solitaire.engine.families.Family
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Le plateau de jeu, vu du dessus : un cadre de noyer, un tapis incrusté, le plateau d'argent de la pioche et les
+ * niches des familles creusées dans le bois. Rien n'y bouge : les cartes et les textes se posent par-dessus.
+ */
+internal object TableTop {
+    /** Épaisseur du cadre. */
+    const val RIM = 26f
+    private const val APRON = 12f
+
+    private const val WALNUT = 0xFF85492B.toInt()
+    private const val WALNUT_DARK = 0xFF5A2E1C.toInt()
+    private const val WALNUT_LIGHT = 0xFFA9683F.toInt()
+    private const val MAPLE = 0xFFE0B36E.toInt()
+    private const val BRASS = 0xFFE6A92F.toInt()
+    private const val BRASS_DARK = 0xFFB97D1C.toInt()
+    private const val SILVER = 0xFFC9D0DC.toInt()
+    private const val SILVER_LIGHT = 0xFFEEF2F7.toInt()
+    private const val SILVER_DARK = 0xFF8D97AB.toInt()
+    private const val THREAD = 0xFF7FC0AE.toInt()
+    private const val IRON = 0xFF5B5870.toInt()
+    private val CANDLE = Glow(0xFFFFC978.toInt(), 0f to .5f, .5f to .22f, 1f to 0f)
+
+    private var recorded: Pair<Any, Picture>? = null
+
+    /** Le dessin ne dépend que de la taille et du nombre de colonnes : on le prépare une fois, puis on le rejoue. */
+    fun draw(pen: Pen, layout: FamilyLayout) {
+        val key = Triple(layout.width, layout.height, layout.lanes.size)
+        val picture = recorded?.takeIf { it.first == key }?.second ?: PictureRecorder().run {
+            paint(Pen(beginRecording(Rect.makeWH(layout.width, layout.height)), pen.camera), layout)
+            finishRecordingAsPicture()
+        }.also { recorded = key to it }
+        pen.canvas.drawPicture(picture)
+    }
+
+    private fun paint(pen: Pen, layout: FamilyLayout) = with(pen) {
+        val w = layout.width
+        val h = layout.height
+        wall(h, w)
+        niche()
+        cage(layout)
+        val body = round(RAIL, 6f, w - 8, h - 6 - APRON, 20f)
+        // L'épaisseur de la table et son ombre.
+        at(0f, APRON) { shape(body, WALNUT_DARK, 5f) }
+        fill(body, WALNUT)
+        clip(body) {
+            grain(RAIL, 0f, w, h, 15f)
+            line(round(RAIL + 5, 10f, w - 13, h - 10 - APRON, 16f), 3f, WALNUT_LIGHT)
+        }
+        line(body, 5f)
+        inlay(RAIL + 34, w - 42, h - 6 - APRON - RIM / 2 + 1)
+        felt(layout)
+        for (family in Family.entries) home(layout.home(family), family)
+        tray(layout)
+    }
+
+    /** Le mur lambrissé, derrière le Valet. */
+    private fun Pen.wall(h: Float, w: Float) {
+        fill(box(-2f, -2f, w + 2, h + 2), Ink.Wall.toArgb())
+        val panel = round(12f, 12f, RAIL - 10, h - 10, 6f)
+        fill(panel, Ink.WallLight.toArgb())
+        line(panel, 2.5f, Ink.Gilt.toArgb(), .5f)
+        line(round(19f, 19f, RAIL - 17, h - 17, 4f), 1.5f, Ink.Gilt.toArgb(), .3f)
+    }
+
+    /** Sa loge : la même que son trône dans les jardins. */
+    private fun Pen.niche() {
+        for (i in -5..5) at(125f, 122f, turn = i * 15f) { shape(if (i % 2 == 0) svg("M-9,-90 L0,-119 L9,-90Z") else svg("M-8,-90 L0,-110 L8,-90Z"), BRASS_DARK, 3f) }
+        shape(svg("M20,262 V122 Q20,16 125,16 Q230,16 230,122 V262Z"), BRASS, 4.5f)
+        val inside = svg("M31,262 V124 Q31,27 125,27 Q219,27 219,124 V262Z")
+        shape(inside, 0xFF7A2230.toInt(), 3.5f)
+        clip(inside) {
+            fill(svg("M31,20 H80 Q46,60 46,270 H31Z"), 0xFF531626.toInt())
+            glow(125f, 110f, 120f, 130f, CANDLE)
+        }
+    }
+
+    /** Le bord derrière lequel il se tient. */
+    fun ledge(pen: Pen) = with(pen) {
+        shape(round(14f, 254f, 236f, 270f, 5f), WALNUT, 4f)
+        line(svg("M20,259 H230"), 2f, WALNUT_LIGHT)
+    }
+
+    private fun Pen.cage(layout: FamilyLayout) {
+        val a = layout.hostage(0)
+        val frame = cageFrame(a)
+        shape(frame, 0xFF241A2E.toInt(), 4.5f)
+    }
+
+    /** Les barreaux passent devant les otages, sans cacher leur chiffre. */
+    fun bars(pen: Pen, layout: FamilyLayout) = with(pen) {
+        val a = layout.hostage(0)
+        val bottom = a.y + CARD_HEIGHT * HOSTAGE_SCALE + 6
+        for (index in 0..1) for (x in listOf(.45f, .94f)) {
+            val at = layout.hostage(index).x + CARD_WIDTH * HOSTAGE_SCALE * x
+            val bar = PathBuilder().moveTo(at, a.y - 6).lineTo(at, bottom).detach()
+            line(bar, 7.5f)
+            line(bar, 3.5f, IRON)
+        }
+        for (y in listOf(a.y - 7, bottom + 1)) {
+            val rail = PathBuilder().moveTo(a.x - 9, y).lineTo(a.x + 177, y).detach()
+            line(rail, 10f)
+            line(rail, 5.5f, IRON)
+        }
+        at(a.x + 84, bottom + 1) {
+            shape(round(-9f, -5f, 9f, 11f, 3f), BRASS, 3f)
+            line(svg("M0,1 V5"), 3f)
+        }
+    }
+
+    private fun cageFrame(a: Offset) = round(a.x - 9, a.y - 8, a.x + 177, a.y + CARD_HEIGHT * HOSTAGE_SCALE + 8, 5f)
+
+    /** Le tapis, brodé d'un couloir par colonne. Il contourne le bloc de bois où l'on range les familles. */
+    private fun Pen.felt(layout: FamilyLayout) {
+        val right = layout.width - 8 - RIM
+        val bottom = layout.felt
+        val shelf = layout.home(Family.entries.first()).x - 13
+        val under = layout.stock.y + CARD_HEIGHT + 12
+        val cloth = rounded(listOf(RAIL + RIM to 22f, shelf to 22f, shelf to under, right to under, right to bottom, RAIL + RIM to bottom), 14f)
+        val middle = (RAIL + layout.width) / 2
+        canvas.drawPath(cloth, Paint().apply {
+            isAntiAlias = true
+            shader = Shader.makeRadialGradient(middle, layout.height * .42f, layout.width * .5f, colors(0f to 0xFF3A8379.toInt(), .55f to Ink.Table.toArgb(), 1f to 0xFF1B4748.toInt()))
+        })
+        clip(cloth) {
+            emblem(middle, (layout.tableau + bottom) / 2 + 40)
+            for (x in layout.lanes) {
+                val lane = round(x - 11, layout.tableau - 9, x + CARD_WIDTH + 11, bottom - 12, 13f)
+                fill(lane, 0xFF0E2E33.toInt(), .2f)
+                line(lane, 2f, THREAD, .5f)
+            }
+            glow(layout.stock.x + CARD_WIDTH, layout.stock.y + 90, 330f, 250f, CANDLE, .8f)
+            // Le cadre dépasse du tapis : il y porte une ombre.
+            canvas.save()
+            canvas.translate(3f, 7f)
+            shade(cloth)
+            canvas.restore()
+        }
+        line(cloth, 9f)
+        line(cloth, 4f, BRASS)
+    }
+
+    /** Un soleil brodé, ton sur ton. */
+    private fun Pen.emblem(x: Float, y: Float) = at(x, y, 1.9f) {
+        for (a in 0 until 360 step 15) at(0f, 0f, turn = a.toFloat()) { line(if (a % 30 == 0) svg("M-10,-50 L0,-88 L10,-50") else svg("M-9,-50 L0,-72 L9,-50"), 1.6f, THREAD, .3f) }
+        for (r in listOf(24f, 28f)) line(PathBuilder().addCircle(0f, 0f, r * 1.7f).detach(), 1.4f, THREAD, .3f)
+    }
+
+    /** Une niche creusée dans le bois, doublée de velours aux couleurs de la famille. */
+    private fun Pen.home(at: Offset, family: Family) {
+        val hollow = round(at.x - 4, at.y - 4, at.x + CARD_WIDTH + 4, at.y + CARD_HEIGHT + 4, 12f)
+        fill(hollow, family.color.toArgb())
+        clip(hollow) {
+            fill(hollow, Pen.NIGHT, .42f)
+            canvas.save()
+            canvas.translate(3f, 8f)
+            shade(hollow)
+            canvas.restore()
+            val velvet = lerp(family.color, Ink.Line, .42f)
+            at(at.x + CARD_WIDTH / 2, at.y + CARD_HEIGHT * .36f, 1.8f) { symbol(family, lerp(velvet, Ink.Paper, .8f).toArgb(), velvet.toArgb()) }
+        }
+        line(hollow, 3.5f)
+        line(round(at.x - 6.2f, at.y - 6.2f, at.x + CARD_WIDTH + 6.2f, at.y + CARD_HEIGHT + 6.2f, 14f), 1.8f, MAPLE, .75f)
+    }
+
+    /** Le plateau d'argent du Valet : c'est lui qui sert les cartes. */
+    private fun Pen.tray(layout: FamilyLayout) {
+        val left = layout.stock.x - 11
+        val right = layout.waste.x + CARD_WIDTH + 11
+        val top = layout.stock.y - 9
+        val bottom = layout.stock.y + CARD_HEIGHT + 10
+        val middle = (top + bottom) / 2
+        val plate = round(left, top, right, bottom, 26f)
+        at(4f, 9f) { fill(plate, Pen.NIGHT, .35f) }
+        for ((x, side) in listOf(left to -1f, right to 1f)) {
+            val handle = PathBuilder().moveTo(x, middle - 34).quadTo(x + side * 21, middle - 30, x + side * 13, middle).quadTo(x + side * 21, middle + 30, x, middle + 34).detach()
+            line(handle, 11f)
+            line(handle, 5.5f, SILVER)
+        }
+        shape(plate, SILVER_LIGHT, 4.5f)
+        val basin = round(left + 6, top + 6, right - 6, bottom - 6, 20f)
+        shape(basin, SILVER, 2.5f)
+        clip(basin) {
+            fill(rounded(listOf(left + 120 to top, left + 175 to top, left + 75 to bottom, left + 20 to bottom), 1f), SILVER_LIGHT, .8f)
+            fill(rounded(listOf(left + 196 to top, left + 212 to top, left + 112 to bottom, left + 96 to bottom), 1f), SILVER_LIGHT, .8f)
+            fill(rounded(listOf(right - 34 to top, right to top, right to bottom, right - 120 to bottom), 1f), SILVER_DARK, .4f)
+        }
+        // Une place gravée pour chaque pile.
+        for (pile in listOf(layout.stock, layout.waste)) line(round(pile.x + 3, pile.y + 3, pile.x + CARD_WIDTH - 3, pile.y + CARD_HEIGHT - 3, 9f), 2f, 0xFF6E7890.toInt(), .8f)
+    }
+
+    /** Un chant de table vu de face, pour la bataille. */
+    fun edge(pen: Pen, width: Float, y: Float) = with(pen) {
+        val bar = box(-10f, y, width + 10, y + 26)
+        fill(bar, WALNUT)
+        clip(bar) { grain(0f, y, width, y + 26, 9f) }
+        line(PathBuilder().moveTo(0f, y + 4).lineTo(width, y + 4).detach(), 3f, WALNUT_LIGHT)
+        inlay(20f, width - 20, y + 14)
+        line(bar, 4.5f)
+        val bead = PathBuilder().moveTo(-10f, y + 28).lineTo(width + 10, y + 28).detach()
+        line(bead, 9f)
+        line(bead, 4f, BRASS)
+    }
+
+    /** Une frise de losanges clairs et sombres. */
+    private fun Pen.inlay(from: Float, to: Float, y: Float) {
+        val count = ((to - from) / 30).toInt()
+        val step = (to - from) / count
+        for (i in 0..count) at(from + i * step, y) {
+            fill(svg("M-9,0 L0,-5 L9,0 L0,5Z"), if (i % 2 == 0) MAPLE else WALNUT_DARK)
+            if (i < count) dotLine(step)
+        }
+    }
+
+    private fun Pen.dotLine(step: Float) = line(PathBuilder().moveTo(12f, 0f).lineTo(step - 12, 0f).detach(), 1.6f, MAPLE, .7f)
+
+    /** Les veines du bois : de longs traits qui ondulent un peu. */
+    private fun Pen.grain(left: Float, top: Float, right: Float, bottom: Float, gap: Float) {
+        var y = top + 3
+        var i = 0
+        while (y < bottom) {
+            val path = PathBuilder().moveTo(left, y)
+            var x = left
+            while (x < right) {
+                val sway = 3.2f * sin(x * .013f + i * 1.7f) + 1.6f * sin(x * .031f + i)
+                x += 60
+                path.quadTo(x - 30, y + sway * 1.6f, x, y + sway)
+            }
+            line(path.detach(), if (i % 3 == 0) 2.4f else 1.4f, WALNUT_DARK, if (i % 3 == 0) .5f else .35f)
+            y += gap * (.7f + .5f * sin(i * 2.3f).let { it * it })
+            i++
+        }
+    }
+
+    /** Une ombre douce le long d'un bord. Trois traits superposés : un vrai flou coûterait trop cher à chaque image. */
+    private fun Pen.shade(edge: Path) {
+        for ((width, alpha) in listOf(24f to .16f, 16f to .2f, 9f to .24f)) line(edge, width, Pen.NIGHT, alpha)
+    }
+
+    /** Le plateau en image, pour fondre les jardins dedans à la fin de la plongée sans ralentir. */
+    fun image(layout: FamilyLayout, scale: Float): Image = Surface.makeRasterN32Premul((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).use { surface ->
+        surface.canvas.scale(scale, scale)
+        val pen = Pen(surface.canvas, Camera.following(0f, 0f, 0f))
+        paint(pen, layout)
+        ledge(pen)
+        surface.makeImageSnapshot()
+    }
+}
+
+internal fun DrawScope.tableTop(layout: FamilyLayout) = stage(Offset.Zero) { TableTop.draw(it, layout) }
+
+/** Le symbole d'une famille, le même que sur ses cartes, centré et haut d'une cinquantaine d'unités. */
+internal fun Pen.symbol(family: Family, color: Int, eyes: Int = family.color.toArgb()) {
+    when (family) {
+        Family.Pirate -> {
+            line(svg("M-20,12 L20,24 M20,12 L-20,24"), 7f, color)
+            fill(svg("M-17,-6 Q-17,-23 0,-23 Q17,-23 17,-6 Q17,2 10,5 V13 H-10 V5 Q-17,2 -17,-6Z"), color)
+            dot(-7f, -5f, 5f, eyes); dot(7f, -5f, 5f, eyes)
+        }
+        Family.Dino -> fill(svg("M0,22 Q-15,22 -13,8 L-25,-8 L-27,-17 L-17,-14 L-7,-2 L-5,-15 L0,-25 L5,-15 L7,-2 L17,-14 L27,-17 L25,-8 L13,8 Q15,22 0,22Z"), color)
+        Family.Ghost -> {
+            fill(svg("M-17,20 V-4 Q-17,-22 0,-22 Q17,-22 17,-4 V20 L8,12 L0,20 L-8,12Z"), color)
+            dot(-6f, -5f, 4f, eyes); dot(7f, -5f, 4f, eyes)
+        }
+        Family.Robot -> {
+            fill(svg("M-19,-10 H19 V19 H-19Z M-2,-20 H2 V-9 H-2Z"), color)
+            dot(0f, -21f, 5f, color)
+            dot(-8f, 0f, 4.5f, eyes); dot(8f, 0f, 4.5f, eyes)
+            line(svg("M-9,11 H9"), 4f, eyes)
+        }
+    }
+}
+
+internal fun box(left: Float, top: Float, right: Float, bottom: Float): Path = Pen.polygon(listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom)), closed = true)
+
+internal fun round(left: Float, top: Float, right: Float, bottom: Float, r: Float) = rounded(listOf(left to top, right to top, right to bottom, left to bottom), r)
+
+/** Un contour à angles vifs, puis adoucis. */
+internal fun rounded(corners: List<Pair<Float, Float>>, r: Float): Path = PathBuilder().apply {
+    corners.forEachIndexed { i, (x, y) ->
+        fun toward(other: Pair<Float, Float>): Point {
+            val length = hypot(other.first - x, other.second - y)
+            val t = min(r, length / 2) / length
+            return Point(x + (other.first - x) * t, y + (other.second - y) * t)
+        }
+        val before = toward(corners[(i + corners.size - 1) % corners.size])
+        val after = toward(corners[(i + 1) % corners.size])
+        if (i == 0) moveTo(before.x, before.y) else lineTo(before.x, before.y)
+        quadTo(x, y, after.x, after.y)
+    }
+    closePath()
+}.detach()
+
+private fun colors(vararg stops: Pair<Float, Int>) =
+    Gradient(Gradient.Colors(stops.map { Color4f(it.second) }.toTypedArray(), stops.map { it.first }.toFloatArray(), FilterTileMode.CLAMP))

@@ -18,17 +18,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -37,14 +33,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image
+import solitaire.app.families.Choice
+import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
 import solitaire.app.families.Say
+import solitaire.app.families.TableTop
 import solitaire.app.families.at
-import solitaire.app.families.felt
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.seal
@@ -59,6 +60,11 @@ fun JourneyScreen(controller: JourneyController) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
         val show = controller.show
+        val size = Offset(MIN_WIDTH + 2 * margin.x, MIN_HEIGHT + 2 * margin.y)
+        val tabletop by produceState<Image?>(null, scale, size) {
+            val layout = FamilyLayout(controller.table.shown, size.x, size.y)
+            value = withContext(Dispatchers.Default) { TableTop.image(layout, scale) }
+        }
         fun placeAt(point: Offset): Place? {
             val at = point / scale - margin
             val camera = Garden.camera(show)
@@ -73,9 +79,9 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointerEvent(PointerEventType.Enter) { it.changes.first().position.let { at -> controller.point(at, placeAt(at)) } }
                         .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position)?.let(controller::choose) },
                 ) {
-                    stage(margin) { Garden.draw(it, show) }
+                    if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show) }
                     // La fin de la plongée se confond avec la table.
-                    if (show.dive > .74f) felt(smooth((show.dive - .74f) / .24f))
+                    if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
                 }
                 Overlay(controller, margin)
             }
@@ -96,7 +102,7 @@ fun JourneyScreen(controller: JourneyController) {
 }
 
 /** Dessine dans le repère de la scène, centrée dans la fenêtre. */
-private fun DrawScope.stage(margin: Offset, draw: (Pen) -> Unit) = drawIntoCanvas {
+internal fun DrawScope.stage(margin: Offset, draw: (Pen) -> Unit) = drawIntoCanvas {
     val canvas = it.skiaCanvas
     canvas.save()
     canvas.scale(density, density)
@@ -176,7 +182,6 @@ private fun Announcement(controller: JourneyController, bill: Bill) {
 }
 
 /** Un panneau, du côté opposé à l'estrade où l'on se trouve ; au centre s'il est posé sur le rideau. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Panel(controller: JourneyController, board: Board, margin: Offset) {
     val x = if (controller.show.curtain > 0f) 370f else if ((controller.show.at?.site?.x ?: 0f) < 0f) 650f else 110f
@@ -188,21 +193,7 @@ private fun Panel(controller: JourneyController, board: Board, margin: Offset) {
         Say(board.text, 20, color = Ink.Line)
         board.options.forEachIndexed { index, option ->
             val chosen = controller.selected == index && option.enabled
-            Column(
-                Modifier.fillMaxWidth().onPointerEvent(PointerEventType.Enter) { if (option.enabled) controller.select(index) }
-                    .clickable(interactionSource = null, indication = null) { controller.pick(index) }
-                    .drawBehind {
-                        val radius = CornerRadius(11.dp.toPx())
-                        val body = Size(size.width, size.height - 4.dp.toPx())
-                        val alpha = if (option.enabled) 1f else .35f
-                        drawRoundRect(Ink.Line.copy(alpha = alpha), Offset(0f, 4.dp.toPx()), body, radius)
-                        drawRoundRect(if (chosen) Ink.Gold else Color.White, Offset.Zero, body, radius)
-                        drawRoundRect(Ink.Line.copy(alpha = alpha), Offset.Zero, body, radius, style = Stroke(3.dp.toPx()))
-                    }.padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 13.dp),
-            ) {
-                Say(option.label, 20, color = Ink.Line.copy(alpha = if (option.enabled) 1f else .55f))
-                if (option.note.isNotEmpty()) Say(option.note, 17, color = Ink.Line.copy(alpha = if (option.enabled) .75f else .5f))
-            }
+            Choice(option.label, option.note, chosen, option.enabled, { controller.select(index) }) { controller.pick(index) }
         }
     }
 }

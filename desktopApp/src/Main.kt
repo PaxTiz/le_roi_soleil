@@ -56,8 +56,8 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
         event.key == Key.Z -> controller.undo()
         command -> return false
         event.key == Key.Escape -> controller.back()
-        event.key == Key.DirectionUp -> controller.moveMenu(-1)
-        event.key == Key.DirectionDown -> controller.moveMenu(1)
+        event.key == Key.DirectionUp || event.key == Key.DirectionLeft -> controller.moveMenu(-1)
+        event.key == Key.DirectionDown || event.key == Key.DirectionRight -> controller.moveMenu(1)
         event.key == Key.Enter || event.key == Key.NumPadEnter -> controller.activateMenu()
         event.key == Key.Spacebar -> if (controller.screen == Screen.Game) controller.draw() else controller.activateMenu()
         else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {

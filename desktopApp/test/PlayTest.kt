@@ -100,9 +100,12 @@ class PlayTest {
         Table(SavedGame(), resume = false).use { table ->
             val game = table.controller
             table.run(1f); table.shot("0-menu-premier")
-            assertEquals(listOf("Nouvelle partie", "Contre le Valet", "Paramètres", "Quitter"), game.menu.map { it.label })
-            game.choose("Paramètres")
-            table.run(0.2f); table.shot("0-parametres")
+            assertEquals(listOf("L'aventure", "Une table", "Le classique", "Réglages", "Quitter"), game.menu.map { it.label })
+            game.choose("Le classique")
+            assertFalse(game.menu.any { it.label == "Reprendre" })
+            game.back()
+            game.choose("Réglages")
+            table.run(1.5f); table.shot("0-parametres")
             game.choose("Son : activé")
             assertFalse(store.load().sound)
             assertEquals(null, store.load().seed, "changer le son ne crée pas de partie à reprendre")
@@ -117,8 +120,8 @@ class PlayTest {
     fun `leaving to the menu keeps the game`() {
         Table(SavedGame(), resume = false).use { table ->
             val game = table.controller
-            game.choose("Nouvelle partie")
-            game.startNewGame(3)
+            game.choose("Le classique")
+            game.choose("Pioche 3")
             assertEquals(Screen.Game, game.screen)
             table.run(2.5f)
             game.draw()
@@ -127,7 +130,8 @@ class PlayTest {
             assertEquals(Screen.Menu, game.screen)
             game.draw()
             assertEquals(before, game.state, "la table est inerte derrière le menu")
-            table.run(1f); table.shot("0-menu")
+            table.run(1.5f); table.shot("0-menu")
+            game.choose("Le classique"); table.run(1.5f); table.shot("0-classique")
             game.choose("Reprendre")
             assertEquals(Screen.Game, game.screen)
             assertEquals(before, game.state)

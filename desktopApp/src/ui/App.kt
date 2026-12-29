@@ -53,6 +53,7 @@ const val RAIL_WIDTH = 124
 fun App(controller: GameController) {
     if (controller.screen == Screen.Families) return FamilyScreen(controller.families)
     if (controller.screen == Screen.Journey) return JourneyScreen(controller.journey)
+    if (controller.screen != Screen.Game) return MenuScreen(controller)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -65,7 +66,7 @@ fun App(controller: GameController) {
         CompositionLocalProvider(LocalPixel provides unit) {
             Backdrop(controller.stage, unit, RAIL_WIDTH, Modifier.fillMaxSize())
             AnimationLoop(controller.stage)
-            if (controller.screen != Screen.Game) MenuScreen(controller) else Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize()) {
                 Rail(controller, Modifier.width(px(RAIL_WIDTH)).fillMaxHeight())
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     BoardView(controller, unit, Modifier.fillMaxSize())

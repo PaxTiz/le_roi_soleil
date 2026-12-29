@@ -1,6 +1,6 @@
 # Conception du jeu
 
-État des décisions au 29 décembre 2026. Le premier acte est jouable : menu « Contre le Valet », puis « Nouvelle aventure ».
+État des décisions au 29 décembre 2026. Le premier acte est jouable : carte « L'aventure » du menu.
 Le style est choisi ; les règles se précisent en jouant.
 
 Chaque partie sépare ce qui est **décidé**, ce qui est **dans le prototype** (jouable, à confirmer en jouant) et ce
@@ -267,6 +267,7 @@ histoires de famille. Quelques pistes :
 - Ni pixel art, ni réalisme (même peint), ni 3D. Une profondeur en 2,5D est possible pour le Valet, la Dame et le Roi.
 - **La situation est dramatique, le personnage est ravi.** L'ado dinosaure prend un selfie, la météorite arrive
   derrière lui. Les personnages sont vivants et sûrs d'eux, jamais déprimés.
+- **Le solitaire classique reste dans le jeu, en pixel art** : c'est de là que tout est parti. Il n'est ni à redessiner, ni à retirer.
 - Application de bureau en Kotlin, interface entièrement sur mesure, aucune trace de Material Design. Police Lexend.
 - Le jeu doit rester lisible avec une **vue floue en fin de soirée**. Une information importante passe par la
   couleur et la silhouette, jamais par la seule forme d'une lettre.
@@ -286,12 +287,20 @@ histoires de famille. Quelques pistes :
 
 `art/exporter.sh` redessine toutes les images du jeu.
 
+**Le plateau et les menus** (dans le prototype)
+
+- **La table est un vrai plateau** vu du dessus : cadre de noyer marqueté, tapis incrusté et brodé.
+- **La pioche et les familles rangées ne se ressemblent plus** : le Valet sert les cartes sur son plateau d'argent, à
+  gauche ; les familles se rangent dans quatre niches de velours creusées dans le bois, à droite.
+- Le Valet est dans sa loge, la même que son trône des jardins. Les otages sont derrière des barreaux.
+- **Le menu est le théâtre avant le lever du rideau** : cinq grandes cartes de tarot à choisir. La carte choisie grandit et
+  montre ce qu'elle propose. Lancer l'aventure lève ce même rideau.
+
 **À faire**
 
 - 20 portraits restants, plus la Dame et le Roi. Déjà dessinés : le bébé pirate (« Le naufrage »), l'ado dinosaure
   (« Le selfie »), le grand-parent fantôme (« Le repos ») et l'ancêtre robot (« La sécurité »).
 - Les chiffres des cartes assombries (endormies ou devinées) se lisent mal quand la vue est floue.
-- Le menu principal et le solitaire classique sont encore en pixel art.
 
 ## Premier prototype
 
@@ -375,7 +384,6 @@ colonnes, pas des tas en vrac.
 - D'autres rencontres, d'autres choses à acheter, et la lumière qui change au fil de l'acte.
 - Ce que chaque lieu change aux règles de la table.
 - Le nom du jeu : « La Roi Soleil » dans le README, à confirmer. L'application s'appelle encore « Solitaire ».
-- Le solitaire classique, encore en pixel art, est-il redessiné ou retiré ?
 
 ## Idées écartées
 

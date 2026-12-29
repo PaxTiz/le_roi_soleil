@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.IntSize
 import org.jetbrains.skia.Image
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
+import java.util.concurrent.ConcurrentHashMap
 
 /** Les couleurs de la table, reprises des illustrations (voir art/). */
 object Ink {
@@ -43,7 +44,14 @@ enum class Mood(val file: String) { Sly("malin"), Angry("furieux"), Laughing("hi
 
 /** Images dessinées par art/exporter.sh, chargées une seule fois. */
 object FamilyArt {
-    private val cache = HashMap<String, ImageBitmap>()
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
+
+    /** Décode tout d'avance, pendant que le joueur est au menu : la première table s'ouvre sans à-coup. */
+    fun warmUp() {
+        Member.all.forEach(::face)
+        Mood.entries.forEach(::valet)
+        back
+    }
 
     fun face(who: Member) = image("${who.family.ordinal}-${who.age}")
     val back get() = image("dos")
@@ -53,7 +61,7 @@ object FamilyArt {
     val symbolAt = IntOffset(319, 34)
     val symbolSize = IntSize(98, 98)
 
-    private fun image(name: String) = cache.getOrPut(name) {
+    private fun image(name: String) = cache.computeIfAbsent(name) {
         val bytes = FamilyArt::class.java.getResourceAsStream("/families/$name.webp")!!.readBytes()
         Image.makeFromEncoded(bytes).toComposeImageBitmap()
     }
