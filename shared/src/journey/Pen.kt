@@ -194,8 +194,8 @@ class Pen(val canvas: Canvas, var camera: Camera, val scale: Float = 1f) {
     fun layer(alpha: Float, draw: () -> Unit) = if (alpha >= 1f) draw() else layer(Paint().apply { this.alpha = alpha.coerceAtLeast(0f) }, draw)
 
     /** Un dessin qu'on garde tant que [key] ne change pas : voir [Still]. */
-    internal fun still(still: Still, key: Any, left: Float, top: Float, width: Float, height: Float, draw: (Pen) -> Unit) =
-        still.draw(canvas, key, left, top, width, height, scale) { draw(Pen(it, camera, scale)) }
+    internal fun still(still: Still, key: Any, left: Float, top: Float, width: Float, height: Float, mode: BlendMode = BlendMode.SrcOver, draw: (Pen) -> Unit) =
+        still.draw(canvas, key, left, top, width, height, scale, mode) { draw(Pen(it, camera, scale)) }
 
     // --- Dans le décor ---
 

@@ -1,6 +1,7 @@
 package solitaire.app
 
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -65,9 +66,9 @@ internal class Still {
 
     /**
      * Pose le dessin de [width] sur [height] dont le coin est en ([left], [top]). [draw] ne le refait que si [key] change.
-     * [scale] : les pixels par unité, pour qu'il reste net.
+     * [scale] : les pixels par unité, pour qu'il reste net. [mode] : sa façon de se mélanger à ce qui est dessous.
      */
-    fun draw(canvas: Canvas, key: Any, left: Float, top: Float, width: Float, height: Float, scale: Float, draw: (Canvas) -> Unit) {
+    fun draw(canvas: Canvas, key: Any, left: Float, top: Float, width: Float, height: Float, scale: Float, mode: BlendMode = BlendMode.SrcOver, draw: (Canvas) -> Unit) {
         val now = listOf(key, left, width, height, scale)
         if (now != this.key) {
             val w = ceil(width * scale)
@@ -82,7 +83,10 @@ internal class Still {
             val across = ceil(w / bands)
             paints = List(bands) {
                 val part = if (bands == 1) whole else record(across, h) { translate(-it * across, 0f).drawPicture(whole) }
-                Paint().apply { skiaPaint.shader = part.makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, FilterMode.LINEAR) }
+                Paint().apply {
+                    blendMode = mode
+                    skiaPaint.shader = part.makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, FilterMode.LINEAR)
+                }
             }
             band = Size(across, h)
             this.key = now

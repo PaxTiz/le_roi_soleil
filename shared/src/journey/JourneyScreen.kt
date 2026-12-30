@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -135,7 +136,7 @@ fun JourneyScreen(controller: JourneyController) {
                     if (show.dive < .98f || tabletop == null) stage(margin) { pen ->
                         // Derrière le rideau qui bouge, une image suffit.
                         if (show.curtain > 0f) Garden.still(pen, show, margin.x, margin.y, valet, lady)
-                        else Garden.draw(pen, show, valet, stamp.value, lady, peeker)
+                        else Garden.draw(pen, show, valet, stamp.value, lady, peeker, Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y))
                     }
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }

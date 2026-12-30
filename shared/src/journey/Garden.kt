@@ -1,6 +1,7 @@
 package solitaire.app.journey
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -169,7 +170,10 @@ internal object Garden {
     private var stamp = 0f
     private var works = Machinery(0f)
 
-    fun draw(pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f, lady: LadyMotion? = null, peeker: ((Pen) -> Unit)? = null) {
+    /** [window] : ce que montre la fenêtre. Avec lui, le décor et la lumière sont gardés en images tant que rien ne change. */
+    fun draw(
+        pen: Pen, show: Show, valet: ValetMotion? = null, stamp: Float = 0f, lady: LadyMotion? = null, peeker: ((Pen) -> Unit)? = null, window: Rect? = null,
+    ) {
         this.valet = valet
         this.lady = lady
         this.salons = show.act == Act.Salons
@@ -181,21 +185,19 @@ internal object Garden {
         pen.canvas.translate(shot.x, shot.y)
         pen.canvas.scale(shot.zoom, shot.zoom)
         val calm = 1 - smooth(show.dive * 2.2f)
-        pen.flood(HALL)
-        if (works.running) pen.backstage(show.change * 1500, works.fly)
-        if (works.fly < 1f) pen.raised(FLIES * works.fly) { pen.backdrop(); if (works.fly > 0f) pen.batten() }
-        pen.boards()
-        pen.painted()
-        pen.carpet(show)
-        if (works.running) works.cloud.let { p -> pen.at(Spot3(p.x, 0f, p.z)).let { pen.oval(it.x, it.y, 96f - 6 * p.y, 40f - 3 * p.y, NIGHT, .38f - .03f * p.y) } }
-        val parts = Place.entries.map { it.site.z - it.site.radius * .95f to { pen.estrade(it, show) } } +
-            Bridge.all.map { it.depth to { pen.bridge(it, show) } }
-        parts.sortedByDescending { it.first }.forEach { it.second() }
-        if (show.fall > 0f) pen.hole(show)
-
         val lanterns = Bridge.all.filter { show.travelled(it) > 0f || show.openness(it) > .5f }.flatMap { it.lanterns }
         val player = show.player
-        pen.light(show, lanterns, player, calm)
+        val light = Light(show, lanterns, player, calm)
+        if (window != null && settled(show)) {
+            fun keep(still: Still, mode: BlendMode, draw: (Pen) -> Unit) = pen.still(still, show.pose, window.left, window.top, window.width, window.height, mode, draw)
+            keep(scenery, BlendMode.SrcOver) { it.scenery(show, occupied = false) }
+            pen.occupant(show)
+            keep(received, SHADE) { it.received(light) }
+        } else {
+            pen.scenery(show, occupied = true)
+            pen.layer(MULTIPLY) { pen.received(light) }
+        }
+        pen.beams(light)
         if (calm > 0f) {
             for (p in lanterns) pen.lantern(p)
             for (p in lanterns) pen.at(p).let { pen.glow(it.x, it.y, 46f, 46f, EMBER, calm) }
@@ -212,6 +214,36 @@ internal object Garden {
         if (works.running && works.aboard) pen.cloud(works.cloud, works.sway, front = true)
         if (show.blackout > 0f) pen.flood(NIGHT, show.blackout * .93f)
         pen.canvas.restore()
+    }
+
+    private val scenery = Still()
+    private val received = Still()
+    private var last: List<Any?>? = null
+
+    /**
+     * La scène est-elle au repos : la même qu'à l'image d'avant, sans numéro en cours ? Pendant une animation, garder des
+     * images qui ne serviraient qu'une fois coûterait plus cher que de tout dessiner.
+     */
+    private fun settled(show: Show): Boolean {
+        val pose = show.pose
+        val same = pose == last
+        last = pose
+        return same && !works.running && show.close == 0f && show.blackout == 0f && show.unseat == 0f
+    }
+
+    /** Le décor, sous la lumière. Le trône est vide s'il n'est pas [occupied] : on y dessine alors l'occupant à part. */
+    private fun Pen.scenery(show: Show, occupied: Boolean) {
+        flood(HALL)
+        if (works.running) backstage(show.change * 1500, works.fly)
+        if (works.fly < 1f) raised(FLIES * works.fly) { backdrop(); if (works.fly > 0f) batten() }
+        boards()
+        painted()
+        carpet(show)
+        if (works.running) works.cloud.let { p -> at(Spot3(p.x, 0f, p.z)).let { oval(it.x, it.y, 96f - 6 * p.y, 40f - 3 * p.y, NIGHT, .38f - .03f * p.y) } }
+        val parts = Place.entries.map { it.site.z - it.site.radius * .95f to { estrade(it, show, occupied) } } +
+            Bridge.all.map { it.depth to { bridge(it, show) } }
+        parts.sortedByDescending { it.first }.forEach { it.second() }
+        if (show.fall > 0f) hole(show)
     }
 
     private val still = Still()
@@ -317,7 +349,7 @@ internal object Garden {
     // --- Les estrades ---
 
     /** Une estrade et ce qu'elle porte. Pendant le changement, elle passe par sa trappe. */
-    private fun Pen.estrade(place: Place, show: Show) {
+    private fun Pen.estrade(place: Place, show: Show, occupied: Boolean) {
         val site = place.site
         val up = works.deck(place)
         val open = works.trap(place)
@@ -325,7 +357,7 @@ internal object Garden {
         if (works.running && (open > 0f || up < 1f && !salons)) trapdoor(deck(site, 1.03f), site.x, site.radius * 1.03f, if (up < 1f && up > 0f) 1f else open, if (salons) PARQUET else BOARD)
         val h = (site.height - sunk).coerceAtLeast(0f)
         if (h > 0f) face(deck(site).map { Spot3(it.x + h * .6f, 0f, it.z + h * .25f) }, NIGHT, 0f, .3f)
-        aboveFloor(place) { platform(place); onTop(place, show) }
+        aboveFloor(place) { platform(place); onTop(place, show, occupied) }
     }
 
     /** Dessine une estrade à sa hauteur du moment : ce qui est passé sous le plancher ne se voit plus. */
@@ -378,10 +410,10 @@ internal object Garden {
         face(deck(site, .74f, h + .01f), -1, 0f, .12f)
     }
 
-    private fun Pen.onTop(place: Place, show: Show) {
+    private fun Pen.onTop(place: Place, show: Show, occupied: Boolean) {
         val site = place.site
         val h = site.height
-        if (place == Place.Throne) return throne(site.x, h, site.z + .1f, show)
+        if (place == Place.Throne) return throne(site.x, h, site.z + .1f, show, occupied)
         val lift = show.lifted(place)
         val prop = propAt(place)
         BUSHES[place]?.let { (x, z) -> if (salons) candelabra(site.x + x, h, site.z + z) else bush(site.x + x, h, site.z + z) }
@@ -435,11 +467,21 @@ internal object Garden {
         face(listOf(Spot3(x + sway, y + 1.8f + drop, z), Spot3(x + .8f + sway, y + 1.5f + drop, z), Spot3(x + sway * .8f, y + 1.2f + drop, z)), Tint.BRIGHT, 3f)
     }
 
-    private fun Pen.throne(x: Float, y: Float, z: Float, show: Show) {
+    private fun Pen.throne(x: Float, y: Float, z: Float, show: Show, occupied: Boolean) {
         box(x - 1.02f, x + 1.02f, y, .22f, z - .55f, z + .5f, Tint.RED, Tint.RED_DARK, 0xFF6D1C18.toInt(), 3f)
         slab(arch(x, y + .22f, .98f, 2.9f), z, .34f, Tint.GOLD, Tint.GOLD_DARK, 3.4f)
         val inside = arch(x, y + .22f, .8f, 2.7f).map { (a, b) -> Spot3(a, b, z) }
         face(inside, 0xFF7D1F22.toInt(), 3f)
+        if (occupied) occupant(show)
+    }
+
+    /** Celui qui siège sur le trône, et le petit rideau de sa loge. */
+    private fun Pen.occupant(show: Show) {
+        val site = Place.Throne.site
+        val x = site.x
+        val y = site.height
+        val z = site.z + .1f
+        val inside = arch(x, y + .22f, .8f, 2.7f).map { (a, b) -> Spot3(a, b, z) }
         val foot = at(Spot3(x, y + .22f, z))
         val opening = outline(inside)
         clip(opening) {
@@ -562,50 +604,55 @@ internal object Garden {
      * On peint à part la lumière reçue, froide partout et chaude autour des sources, puis on la multiplie avec la scène.
      * Chaque lumière a un sens : la poursuite suit le joueur, les faisceaux désignent les choix, les lanternes le chemin.
      */
-    private fun Pen.light(show: Show, lanterns: List<Spot3>, player: Spot3, calm: Float) {
+    private class Light(val show: Show, val lanterns: List<Spot3>, player: Spot3, val calm: Float) {
         val beams = Place.entries.map { it to show.beam(it) * calm * (1 - works.dark) }.filter { it.second > .01f }
         val focus = if (show.dive > 0f) player.toward(target(show).first, smooth(show.dive * 2.5f)) else player
-        layer(MULTIPLY) {
-            // Pendant le changement, il ne reste que les lumières de service.
-            val cold = mix(0xFF9591CC.toInt(), 0xFF7774B8.toInt(), works.dark)
-            flood(mix(cold, 0xFF4A4678.toInt(), 1 - calm))
-            if (works.fly > 0f) for (x in listOf(-3.1f, 3.1f)) at(Spot3(x, 2.4f, BACK)).let { glow(it.x, it.y, 250f, 230f, CANDLE, works.fly.coerceAtMost(1f)) }
-            val sheet = outline(listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK)))
-            if (show.dive < .3f) clip(sheet) { at(Spot3(SUN_X, 4.9f, BACK)).let { glow(it.x, it.y, 640f, 640f, SKY, calm * (1 - works.fly).coerceIn(0f, 1f)) } }
-            // Les estrades encore voilées, et celle du Valet, se découpent sur la toile éclairée.
-            if (show.dive < .3f) {
-                fun mask(points: List<Spot3>, color: Int, alpha: Float = 1f) {
-                    SOFT_EDGE.color = Color(color)
-                    SOFT_EDGE.alpha = alpha
-                    canvas.drawPath(hull(points), SOFT_EDGE)
-                }
-                val ambient = mix(cold, 0xFF4A4678.toInt(), 1 - calm)
-                for (place in listOf(Place.BackLeft, Place.BackRight)) aboveFloor(place) {
-                    val site = place.site
-                    mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, ambient)
-                    val lift = show.lifted(place)
-                    val y = site.height + 2.6f * lift
-                    if (lift < 1f) mask(ring(site.x, y, site.z + .05f, .58f, 7) + ring(site.x, y + 1f, site.z + .05f, .33f, 7), ambient, 1 - lift)
-                }
-                val site = Place.Throne.site
-                aboveFloor(Place.Throne) {
+    }
+
+    private fun Pen.received(light: Light) = with(light) {
+        // Pendant le changement, il ne reste que les lumières de service.
+        val cold = mix(0xFF9591CC.toInt(), 0xFF7774B8.toInt(), works.dark)
+        flood(mix(cold, 0xFF4A4678.toInt(), 1 - calm))
+        if (works.fly > 0f) for (x in listOf(-3.1f, 3.1f)) at(Spot3(x, 2.4f, BACK)).let { glow(it.x, it.y, 250f, 230f, CANDLE, works.fly.coerceAtMost(1f)) }
+        val sheet = outline(listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK)))
+        if (show.dive < .3f) clip(sheet) { at(Spot3(SUN_X, 4.9f, BACK)).let { glow(it.x, it.y, 640f, 640f, SKY, calm * (1 - works.fly).coerceIn(0f, 1f)) } }
+        // Les estrades encore voilées, et celle du Valet, se découpent sur la toile éclairée.
+        if (show.dive < .3f) {
+            fun mask(points: List<Spot3>, color: Int, alpha: Float = 1f) {
+                SOFT_EDGE.color = Color(color)
+                SOFT_EDGE.alpha = alpha
+                canvas.drawPath(hull(points), SOFT_EDGE)
+            }
+            val ambient = mix(cold, 0xFF4A4678.toInt(), 1 - calm)
+            for (place in listOf(Place.BackLeft, Place.BackRight)) aboveFloor(place) {
+                val site = place.site
+                mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, ambient)
+                val lift = show.lifted(place)
+                val y = site.height + 2.6f * lift
+                if (lift < 1f) mask(ring(site.x, y, site.z + .05f, .58f, 7) + ring(site.x, y + 1f, site.z + .05f, .33f, 7), ambient, 1 - lift)
+            }
+            val site = Place.Throne.site
+            aboveFloor(Place.Throne) {
                 mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, mix(0xFFB9A3C4.toInt(), 0xFF4A4678.toInt(), 1 - calm))
                 mask(deck(site, .88f, site.height + .1f) + arch(site.x, site.height + .2f, 1f, 2.9f).map { (x, y) -> Spot3(x, y, site.z) }, mix(0xFFFFF1D6.toInt(), 0xFF4A4678.toInt(), 1 - calm))
-                }
             }
-            glow(620f, 718f, 640f, 215f, CANDLE, (.3f + .65f * show.candleLight / 3) * calm)
-            for ((place, k) in beams) {
-                val p = at(Spot3(place.site.x, place.site.height + .3f, place.site.z))
-                val size = camera.scale(place.site.height, place.site.z)
-                glow(p.x, p.y, size * 2.05f, size * 1.85f, WARM, k * if (show.focus == place) 1f else .82f)
-                if (show.focus == place) glow(p.x, p.y, size * 1.5f, size * 1.4f, WARM, .6f * k)
-            }
-            for (p in lanterns) at(p.copy(y = p.y - .35f)).let { glow(it.x, it.y, 62f, 50f, CANDLE, .8f * calm) }
-            val p = at(focus)
-            val size = camera.scale(focus.y, focus.z)
-            glow(p.x, p.y, size * 1.02f, size * .72f, SHARP)
-            glow(p.x, p.y - size * .75f * calm, size * 1.15f, size * 1.5f, SPOT, .9f)
         }
+        glow(620f, 718f, 640f, 215f, CANDLE, (.3f + .65f * show.candleLight / 3) * calm)
+        for ((place, k) in beams) {
+            val p = at(Spot3(place.site.x, place.site.height + .3f, place.site.z))
+            val size = camera.scale(place.site.height, place.site.z)
+            glow(p.x, p.y, size * 2.05f, size * 1.85f, WARM, k * if (show.focus == place) 1f else .82f)
+            if (show.focus == place) glow(p.x, p.y, size * 1.5f, size * 1.4f, WARM, .6f * k)
+        }
+        for (p in lanterns) at(p.copy(y = p.y - .35f)).let { glow(it.x, it.y, 62f, 50f, CANDLE, .8f * calm) }
+        val p = at(focus)
+        val size = camera.scale(focus.y, focus.z)
+        glow(p.x, p.y, size * 1.02f, size * .72f, SHARP)
+        glow(p.x, p.y - size * .75f * calm, size * 1.15f, size * 1.5f, SPOT, .9f)
+    }
+
+    /** Les faisceaux des projecteurs, dans l'air. */
+    private fun Pen.beams(light: Light) = with(light) {
         for ((place, k) in beams) beam(Spot3(place.site.x, place.site.height, place.site.z), .85f, .42f * k)
         beam(focus, .8f, calm)
     }
