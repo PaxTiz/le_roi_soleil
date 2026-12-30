@@ -1,13 +1,11 @@
 package solitaire.app.journey
 
-import org.jetbrains.skia.BlendMode
-import org.jetbrains.skia.Color4f
-import org.jetbrains.skia.FilterTileMode
-import org.jetbrains.skia.Gradient
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.PathBuilder
-import org.jetbrains.skia.Point
-import org.jetbrains.skia.Shader
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import solitaire.app.blurred
 import solitaire.app.families.LadyLayers
 import solitaire.app.families.LadyMotion
 import solitaire.app.families.ValetLayers
@@ -147,10 +145,10 @@ internal object Garden {
     }
 
     /** Un point du décor à l'écran, gros plan compris. */
-    fun onScreen(show: Show, p: Spot3): Point = shot(show).let { val at = camera(show).project(p); Point(at.x * it.zoom + it.x, at.y * it.zoom + it.y) }
+    fun onScreen(show: Show, p: Spot3): Offset = shot(show).let { val at = camera(show).project(p); Offset(at.x * it.zoom + it.x, at.y * it.zoom + it.y) }
 
     /** Le contour d'une estrade et de son objet, pour savoir ce que la souris désigne. */
-    fun outline(camera: Camera, place: Place): List<Point> {
+    fun outline(camera: Camera, place: Place): List<Offset> {
         val site = place.site
         val volume = deck(site).flatMap { listOf(it, it.copy(y = site.height)) } + ring(site.x, site.height + if (place == Place.Throne) 3f else 1.5f, site.z, .5f, 8)
         return hullOf(volume.map(camera::project))
@@ -182,7 +180,7 @@ internal object Garden {
         pen.canvas.translate(shot.x, shot.y)
         pen.canvas.scale(shot.zoom, shot.zoom)
         val calm = 1 - smooth(show.dive * 2.2f)
-        pen.canvas.drawPaint(Paint().apply { color = HALL })
+        pen.flood(HALL)
         if (works.running) pen.backstage(show.change * 1500, works.fly)
         if (works.fly < 1f) pen.raised(FLIES * works.fly) { pen.backdrop(); if (works.fly > 0f) pen.batten() }
         pen.boards()
@@ -211,7 +209,7 @@ internal object Garden {
         if (works.running && !works.aboard) pen.cloud(works.cloud, works.sway, front = true)
         if (show.blackout < 1f) pen.villager(show, player)
         if (works.running && works.aboard) pen.cloud(works.cloud, works.sway, front = true)
-        if (show.blackout > 0f) pen.canvas.drawPaint(Paint().apply { color = NIGHT; setAlphaf(show.blackout * .93f) })
+        if (show.blackout > 0f) pen.flood(NIGHT, show.blackout * .93f)
         pen.canvas.restore()
     }
 
@@ -221,13 +219,10 @@ internal object Garden {
         val sheet = listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK))
         if (sheet.any { camera.depth(it.y, it.z) < 2f }) return
         val path = outline(sheet)
-        if (salons) return gallery(path, SUN_X).also { path.close() }
+        if (salons) return gallery(path, SUN_X)
         val top = at(sheet[3]).y
         val bottom = at(sheet[0]).y
-        canvas.drawPath(path, Paint().apply {
-            isAntiAlias = true
-            shader = Shader.makeLinearGradient(0f, top, 0f, bottom, Gradient(Gradient.Colors(arrayOf(Color4f(0xFFDD6A4E.toInt()), Color4f(0xFFFFDC92.toInt())), floatArrayOf(0f, 1f), FilterTileMode.CLAMP)))
-        })
+        canvas.drawPath(path, Paint().apply { shader = linear(0f, top, 0f, bottom, 0f to 0xFFDD6A4E.toInt(), 1f to 0xFFFFDC92.toInt()) })
         line(path, 4f)
         clip(path) {
             val sun = at(Spot3(SUN_X, 4.9f, BACK))
@@ -251,7 +246,6 @@ internal object Garden {
             wall(-.2f, .2f, .4f, 1.5f, BACK, pane, 1.4f)
             for ((x, y, k) in listOf(Triple(-4.6f, 3.9f, .8f), Triple(.2f, 4.6f, .9f))) at(Spot3(x, y, BACK)).let { p -> at(p.x, p.y, k) { fill(CLOUD, 0xFFFFF6DC.toInt(), .85f) } }
         }
-        path.close()
     }
 
     private fun Pen.roof(x0: Float, x1: Float, t0: Float, t1: Float, low: Float, high: Float, color: Int) =
@@ -262,7 +256,7 @@ internal object Garden {
 
     private fun Pen.boards() {
         floor(-9.5f, 9.5f, -.5f, BACK, 0f, 0xFFA86F42.toInt(), 4f)
-        for (i in -19 until 20) trace(listOf(Spot3(i * .5f, 0f, -.5f), Spot3(i * .5f, 0f, BACK))).use { line(it, 1.8f, 0xFF6F4526.toInt()) }
+        for (i in -19 until 20) trace(listOf(Spot3(i * .5f, 0f, -.5f), Spot3(i * .5f, 0f, BACK))).let { line(it, 1.8f, 0xFF6F4526.toInt()) }
     }
 
     /** Le plancher peint de l'acte. Pendant le changement, un rouleau l'emporte vers le fond, puis ramène le suivant. */
@@ -273,7 +267,6 @@ internal object Garden {
         val edge = 1.75f + 10.35f * works.bare
         val rest = outline(listOf(Spot3(-7.2f, 0f, edge), Spot3(7.2f, 0f, edge), Spot3(7.2f, 0f, 12.3f), Spot3(-7.2f, 0f, 12.3f)))
         clip(rest) { cloth() }
-        rest.close()
         roll(edge, works.bare)
     }
 
@@ -281,7 +274,7 @@ internal object Garden {
     private fun Pen.cloth() {
         if (salons) return parquet()
         floor(-6.9f, 6.9f, 1.75f, 12.1f, .01f, 0xFF47743F.toInt(), 3f)
-        fun stroke(points: List<Spot3>, width: Float, color: Int, alpha: Float = 1f) = trace(points).use { line(it, width, color, alpha) }
+        fun stroke(points: List<Spot3>, width: Float, color: Int, alpha: Float = 1f) = trace(points).let { line(it, width, color, alpha) }
         for ((d, w) in listOf(.16f to 5f, .34f to 2f)) stroke(
             listOf(-6.9f + d to 1.75f + d, 6.9f - d to 1.75f + d, 6.9f - d to 12.1f - d, -6.9f + d to 12.1f - d, -6.9f + d to 1.75f + d).map { Spot3(it.first, .015f, it.second) }, w, 0xFFE2CF9A.toInt(), .8f,
         )
@@ -335,7 +328,6 @@ internal object Garden {
         if (up >= 1f) return draw()
         val well = hull(deck(place.site, 1.03f).flatMap { listOf(it, it.copy(y = 9f)) })
         clip(well) { raised(-(1 - up) * Machinery.depth(place)) { draw() } }
-        well.close()
     }
 
     private fun Pen.platform(place: Place) {
@@ -362,7 +354,7 @@ internal object Garden {
                 // Des boiseries : un panneau crème, un filet doré à coins rentrants.
                 panel(0f, 1f, 0f, h, if (dark) 0xFFC9B48A.toInt() else 0xFFEBD9B4.toInt(), 2.4f)
                 panel(.16f, .84f, .14f, h - .4f, if (dark) 0xFFB9A272.toInt() else 0xFFE0CBA0.toInt(), 1.6f)
-                trace(listOf(on(.2f, .2f), on(.8f, .2f), on(.8f, h - .46f), on(.2f, h - .46f), on(.2f, .2f))).use { line(it, 1.8f, Tint.GOLD) }
+                trace(listOf(on(.2f, .2f), on(.8f, .2f), on(.8f, h - .46f), on(.2f, h - .46f), on(.2f, .2f))).let { line(it, 1.8f, Tint.GOLD) }
             } else {
                 fun beam(p: Spot3, q: Spot3, size: Float) = rod(listOf(p, q), size, wood)
                 panel(0f, 1f, 0f, h, 0xFF2A1A1C.toInt(), 2f)
@@ -372,7 +364,7 @@ internal object Garden {
                 beam(on(0f, .06f), on(1f, .06f), .10f)
             }
             panel(-.02f, 1.02f, h - .26f, h, cream, 2.6f)
-            trace(listOf(on(.04f, h - .13f), on(.96f, h - .13f))).use { line(it, 2.2f, Tint.GOLD) }
+            trace(listOf(on(.04f, h - .13f), on(.96f, h - .13f))).let { line(it, 2.2f, Tint.GOLD) }
         }
         face(deck(site, 1f, h), Tint.STONE, 3f)
         face(deck(site, .9f, h + .01f), if (royal) 0xFF7D6AA8.toInt() else if (salons) VELVET else 0xFF83AD55.toInt(), 2f)
@@ -412,20 +404,20 @@ internal object Garden {
     private fun Pen.sheet(x: Float, y: Float, z: Float, alpha: Float, masked: Boolean = false) {
         val low = List(56) { val a = 2 * PI.toFloat() * it / 56; val r = .56f + .05f * cos(7 * a); Spot3(x + r * cos(a), y, z + r * sin(a)) }
         val dome = listOf(0f, .4f, .8f, 1.2f).flatMap { p -> ring(x, y + .72f + .3f * sin(p), z, .36f * cos(p), 20) }
-        if (alpha < 1f) canvas.saveLayer(null, Paint().apply { setAlphaf(alpha) })
-        shadow(x, y, z, .6f)
-        val a = at(Spot3(x + .16f, y + 1.1f, z))
-        val b = at(Spot3(x + .3f, y, z - .5f))
-        val (cloth, fold) = if (masked) 0xFF3E2F58.toInt() to 0xFF261B3A.toInt() else 0xFFEFE6D6.toInt() to 0xFFB9A9BD.toInt()
-        shaded(hull(low + dome), cloth, fold, polygonOf(a.x to a.y - 20, b.x to b.y + 30, b.x + 200 to b.y + 30, b.x + 200 to a.y - 20), 3f)
-        for (u in listOf(-.36f, -.12f, .14f, .36f)) trace(listOf(Spot3(x + u * .8f, y + .5f, z - .42f), Spot3(x + u * 1.15f, y + .02f, z - .52f))).use { line(it, 2.2f, if (masked) 0xFF5E4A80.toInt() else 0xFF9D8CA6.toInt()) }
-        val mark = at(Spot3(x, y + .72f, z - .34f))
-        if (masked) at(mark.x, mark.y) {
-            shape(LOUP, Tint.GOLD, 3f)
-            for (s in listOf(-1, 1)) oval(s * 10f, -1f, 4.5f, 3f, 0xFF261B3A.toInt())
-            line(svg("M20,-6 Q30,-12 34,-24"), 3f, Tint.GOLD)
-        } else at(mark.x, mark.y) { line(QUESTION, 5.5f, 0xFF5A3F78.toInt()); dot(0f, 12f, 3.4f, 0xFF5A3F78.toInt()) }
-        if (alpha < 1f) canvas.restore()
+        layer(alpha) {
+            shadow(x, y, z, .6f)
+            val a = at(Spot3(x + .16f, y + 1.1f, z))
+            val b = at(Spot3(x + .3f, y, z - .5f))
+            val (cloth, fold) = if (masked) 0xFF3E2F58.toInt() to 0xFF261B3A.toInt() else 0xFFEFE6D6.toInt() to 0xFFB9A9BD.toInt()
+            shaded(hull(low + dome), cloth, fold, polygonOf(a.x to a.y - 20, b.x to b.y + 30, b.x + 200 to b.y + 30, b.x + 200 to a.y - 20), 3f)
+            for (u in listOf(-.36f, -.12f, .14f, .36f)) trace(listOf(Spot3(x + u * .8f, y + .5f, z - .42f), Spot3(x + u * 1.15f, y + .02f, z - .52f))).let { line(it, 2.2f, if (masked) 0xFF5E4A80.toInt() else 0xFF9D8CA6.toInt()) }
+            val mark = at(Spot3(x, y + .72f, z - .34f))
+            if (masked) at(mark.x, mark.y) {
+                shape(LOUP, Tint.GOLD, 3f)
+                for (s in listOf(-1, 1)) oval(s * 10f, -1f, 4.5f, 3f, 0xFF261B3A.toInt())
+                line(svg("M20,-6 Q30,-12 34,-24"), 3f, Tint.GOLD)
+            } else at(mark.x, mark.y) { line(QUESTION, 5.5f, 0xFF5A3F78.toInt()); dot(0f, 12f, 3.4f, 0xFF5A3F78.toInt()) }
+        }
     }
 
     private fun Pen.flag(x: Float, y: Float, z: Float, up: Float) {
@@ -456,7 +448,6 @@ internal object Garden {
             }
             veil(x, y + .22f, z, .8f, 2.7f, show.veil)
         }
-        opening.close()
     }
 
     // --- Les passerelles ---
@@ -480,11 +471,11 @@ internal object Garden {
         val part = show.travelled(bridge)
         if (part > 0f) {
             face(strip(12, part, -half * .62f) + strip(12, part, half * .62f).reversed(), Tint.RED, 0f)
-            for (s in listOf(-1, 1)) trace(strip(12, part, s * half * .62f)).use { line(it, 2.6f, Tint.GOLD) }
+            for (s in listOf(-1, 1)) trace(strip(12, part, s * half * .62f)).let { line(it, 2.6f, Tint.GOLD) }
         }
         for (s in listOf(half, -half)) {
             for (t in listOf(.04f, .5f, .96f)) if (t <= laid) rod(listOf(bridge.on(t, s), bridge.on(t, s, .34f)), .07f, Tint.WOOD)
-            trace(List(13) { val t = laid * it / 12f; bridge.on(t, s, .34f - .10f * sin(2 * PI.toFloat() * t).let { v -> v * v }) }).use {
+            trace(List(13) { val t = laid * it / 12f; bridge.on(t, s, .34f - .10f * sin(2 * PI.toFloat() * t).let { v -> v * v }) }).let {
                 line(it, 4.4f)
                 line(it, 2f, 0xFFF0D9A8.toInt())
             }
@@ -556,7 +547,6 @@ internal object Garden {
         val float = if (show.fall > .1f) .10f + .02f * sin(show.fall * 60) else 0f
         val well = hull(holeAt(show).flatMap { listOf(it, it.copy(y = it.y + 5f)) })
         clip(well) { standing(p.copy(y = p.y + float - 3.4f * drop * drop), .92f) { picture(image, -120f, -250f, 240f, 270f) } }
-        well.close()
     }
 
     // --- La lumière ---
@@ -568,47 +558,47 @@ internal object Garden {
     private fun Pen.light(show: Show, lanterns: List<Spot3>, player: Spot3, calm: Float) {
         val beams = Place.entries.map { it to show.beam(it) * calm * (1 - works.dark) }.filter { it.second > .01f }
         val focus = if (show.dive > 0f) player.toward(target(show).first, smooth(show.dive * 2.5f)) else player
-        canvas.saveLayer(null, Paint().apply { blendMode = BlendMode.MULTIPLY })
-        // Pendant le changement, il ne reste que les lumières de service.
-        val cold = mix(0xFF9591CC.toInt(), 0xFF7774B8.toInt(), works.dark)
-        canvas.drawPaint(Paint().apply { color = mix(cold, 0xFF4A4678.toInt(), 1 - calm) })
-        if (works.fly > 0f) for (x in listOf(-3.1f, 3.1f)) at(Spot3(x, 2.4f, BACK)).let { glow(it.x, it.y, 250f, 230f, CANDLE, works.fly.coerceAtMost(1f)) }
-        val sheet = outline(listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK)))
-        if (show.dive < .3f) clip(sheet) { at(Spot3(SUN_X, 4.9f, BACK)).let { glow(it.x, it.y, 640f, 640f, SKY, calm * (1 - works.fly).coerceIn(0f, 1f)) } }
-        sheet.close()
-        // Les estrades encore voilées, et celle du Valet, se découpent sur la toile éclairée.
-        if (show.dive < .3f) {
-            fun mask(points: List<Spot3>, color: Int, alpha: Float = 1f) = hull(points).use { path ->
-                val paint = Paint().apply { isAntiAlias = true; this.color = color; setAlphaf(alpha); maskFilter = SOFT_EDGE }
-                canvas.drawPath(path, paint)
+        layer(MULTIPLY) {
+            // Pendant le changement, il ne reste que les lumières de service.
+            val cold = mix(0xFF9591CC.toInt(), 0xFF7774B8.toInt(), works.dark)
+            flood(mix(cold, 0xFF4A4678.toInt(), 1 - calm))
+            if (works.fly > 0f) for (x in listOf(-3.1f, 3.1f)) at(Spot3(x, 2.4f, BACK)).let { glow(it.x, it.y, 250f, 230f, CANDLE, works.fly.coerceAtMost(1f)) }
+            val sheet = outline(listOf(Spot3(-6.6f, 0f, BACK), Spot3(6.6f, 0f, BACK), Spot3(6.6f, 9f, BACK), Spot3(-6.6f, 9f, BACK)))
+            if (show.dive < .3f) clip(sheet) { at(Spot3(SUN_X, 4.9f, BACK)).let { glow(it.x, it.y, 640f, 640f, SKY, calm * (1 - works.fly).coerceIn(0f, 1f)) } }
+            // Les estrades encore voilées, et celle du Valet, se découpent sur la toile éclairée.
+            if (show.dive < .3f) {
+                fun mask(points: List<Spot3>, color: Int, alpha: Float = 1f) {
+                    SOFT_EDGE.color = Color(color)
+                    SOFT_EDGE.alpha = alpha
+                    canvas.drawPath(hull(points), SOFT_EDGE)
+                }
+                val ambient = mix(cold, 0xFF4A4678.toInt(), 1 - calm)
+                for (place in listOf(Place.BackLeft, Place.BackRight)) aboveFloor(place) {
+                    val site = place.site
+                    mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, ambient)
+                    val lift = show.lifted(place)
+                    val y = site.height + 2.6f * lift
+                    if (lift < 1f) mask(ring(site.x, y, site.z + .05f, .58f, 7) + ring(site.x, y + 1f, site.z + .05f, .33f, 7), ambient, 1 - lift)
+                }
+                val site = Place.Throne.site
+                aboveFloor(Place.Throne) {
+                mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, mix(0xFFB9A3C4.toInt(), 0xFF4A4678.toInt(), 1 - calm))
+                mask(deck(site, .88f, site.height + .1f) + arch(site.x, site.height + .2f, 1f, 2.9f).map { (x, y) -> Spot3(x, y, site.z) }, mix(0xFFFFF1D6.toInt(), 0xFF4A4678.toInt(), 1 - calm))
+                }
             }
-            val ambient = mix(cold, 0xFF4A4678.toInt(), 1 - calm)
-            for (place in listOf(Place.BackLeft, Place.BackRight)) aboveFloor(place) {
-                val site = place.site
-                mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, ambient)
-                val lift = show.lifted(place)
-                val y = site.height + 2.6f * lift
-                if (lift < 1f) mask(ring(site.x, y, site.z + .05f, .58f, 7) + ring(site.x, y + 1f, site.z + .05f, .33f, 7), ambient, 1 - lift)
+            glow(620f, 718f, 640f, 215f, CANDLE, (.3f + .65f * show.candleLight / 3) * calm)
+            for ((place, k) in beams) {
+                val p = at(Spot3(place.site.x, place.site.height + .3f, place.site.z))
+                val size = camera.scale(place.site.height, place.site.z)
+                glow(p.x, p.y, size * 2.05f, size * 1.85f, WARM, k * if (show.focus == place) 1f else .82f)
+                if (show.focus == place) glow(p.x, p.y, size * 1.5f, size * 1.4f, WARM, .6f * k)
             }
-            val site = Place.Throne.site
-            aboveFloor(Place.Throne) {
-            mask(deck(site).flatMap { listOf(it, it.copy(y = site.height)) }, mix(0xFFB9A3C4.toInt(), 0xFF4A4678.toInt(), 1 - calm))
-            mask(deck(site, .88f, site.height + .1f) + arch(site.x, site.height + .2f, 1f, 2.9f).map { (x, y) -> Spot3(x, y, site.z) }, mix(0xFFFFF1D6.toInt(), 0xFF4A4678.toInt(), 1 - calm))
-            }
+            for (p in lanterns) at(p.copy(y = p.y - .35f)).let { glow(it.x, it.y, 62f, 50f, CANDLE, .8f * calm) }
+            val p = at(focus)
+            val size = camera.scale(focus.y, focus.z)
+            glow(p.x, p.y, size * 1.02f, size * .72f, SHARP)
+            glow(p.x, p.y - size * .75f * calm, size * 1.15f, size * 1.5f, SPOT, .9f)
         }
-        glow(620f, 718f, 640f, 215f, CANDLE, (.3f + .65f * show.candleLight / 3) * calm)
-        for ((place, k) in beams) {
-            val p = at(Spot3(place.site.x, place.site.height + .3f, place.site.z))
-            val size = camera.scale(place.site.height, place.site.z)
-            glow(p.x, p.y, size * 2.05f, size * 1.85f, WARM, k * if (show.focus == place) 1f else .82f)
-            if (show.focus == place) glow(p.x, p.y, size * 1.5f, size * 1.4f, WARM, .6f * k)
-        }
-        for (p in lanterns) at(p.copy(y = p.y - .35f)).let { glow(it.x, it.y, 62f, 50f, CANDLE, .8f * calm) }
-        val p = at(focus)
-        val size = camera.scale(focus.y, focus.z)
-        glow(p.x, p.y, size * 1.02f, size * .72f, SHARP)
-        glow(p.x, p.y - size * .75f * calm, size * 1.15f, size * 1.5f, SPOT, .9f)
-        canvas.restore()
         for ((place, k) in beams) beam(Spot3(place.site.x, place.site.height, place.site.z), .85f, .42f * k)
         beam(focus, .8f, calm)
     }
@@ -619,16 +609,10 @@ internal object Garden {
         val p = at(target)
         val r = camera.scale(target.y, target.z) * radius
         val top = p.x - .42f * p.y - 60
-        val cone = PathBuilder().moveTo(top - 9, -20f).lineTo(top + 9, -20f).lineTo(p.x + r, p.y).quadTo(p.x, p.y + r * .95f, p.x - r, p.y).closePath().detach()
-        val light = Gradient(Gradient.Colors(arrayOf(Color4f(1f, .94f, .78f, 0f), Color4f(1f, .94f, .78f, .3f), Color4f(1f, .94f, .78f, .07f)), floatArrayOf(0f, .25f, 1f), FilterTileMode.CLAMP))
-        canvas.drawPath(cone, Paint().apply {
-            isAntiAlias = true
-            blendMode = BlendMode.SCREEN
-            maskFilter = HAZE
-            shader = Shader.makeLinearGradient(0f, -20f, 0f, p.y + r * .5f, light)
-            setAlphaf(alpha.coerceAtMost(1f))
-        })
-        cone.close()
+        val cone = Path().apply { moveTo(top - 9, -20f); lineTo(top + 9, -20f); lineTo(p.x + r, p.y); quadraticTo(p.x, p.y + r * .95f, p.x - r, p.y); close() }
+        HAZE.shader = linear(0f, -20f, 0f, p.y + r * .5f, 0f to 0x00FFF0C7, .25f to 0x4DFFF0C7, 1f to 0x12FFF0C7)
+        HAZE.alpha = alpha.coerceAtMost(1f)
+        canvas.drawPath(cone, HAZE)
     }
 
     private fun Pen.lantern(p: Spot3) = at(p).let {
@@ -689,11 +673,12 @@ internal object Garden {
     private val CANDLE = Glow(0xFFFFB866.toInt(), *SOFT)
     private val SKY = Glow(-1, 0f to 1f, .45f to .95f, 1f to .55f)
     val EMBER = Glow(0xFFFFB04A.toInt(), 0f to .85f, .12f to .55f, .3f to .24f, .6f to .07f, 1f to 0f)
-    private val HAZE = blur(7f)
-    private val SOFT_EDGE = blur(1.2f)
+    private val HAZE = Paint().apply { blendMode = BlendMode.Screen }.blurred(7f)
+    private val SOFT_EDGE = Paint().blurred(1.2f)
+    private val MULTIPLY = Paint().apply { blendMode = BlendMode.Multiply }
 }
 
-internal fun polygonOf(vararg points: Pair<Float, Float>) = Pen.polygon(points.map { Point(it.first, it.second) }, closed = true)
+internal fun polygonOf(vararg points: Pair<Float, Float>) = Pen.polygon(points.map { Offset(it.first, it.second) }, closed = true)
 
 internal fun mix(a: Int, b: Int, t: Float): Int {
     fun part(shift: Int) = ((a ushr shift and 255) + ((b ushr shift and 255) - (a ushr shift and 255)) * t.coerceIn(0f, 1f)).toInt() shl shift

@@ -1,25 +1,23 @@
 package solitaire.app.journey
 
-import org.jetbrains.skia.BlendMode
-import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.Color4f
-import org.jetbrains.skia.FilterBlurMode
-import org.jetbrains.skia.FilterMipmap
-import org.jetbrains.skia.FilterMode
-import org.jetbrains.skia.FilterTileMode
-import org.jetbrains.skia.Gradient
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.MaskFilter
-import org.jetbrains.skia.MipmapMode
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.PaintMode
-import org.jetbrains.skia.PaintStrokeCap
-import org.jetbrains.skia.PaintStrokeJoin
-import org.jetbrains.skia.Path
-import org.jetbrains.skia.PathBuilder
-import org.jetbrains.skia.Point
-import org.jetbrains.skia.Rect
-import org.jetbrains.skia.Shader
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.toPath
+import solitaire.app.drawArtwork
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.cos
@@ -39,9 +37,9 @@ class Camera(val eyeX: Float, val eyeY: Float, val eyeZ: Float, val pitch: Float
 
     fun depth(y: Float, z: Float) = -(y - eyeY) * s + (z - eyeZ) * c
     private fun rise(y: Float, z: Float) = (y - eyeY) * c + (z - eyeZ) * s
-    fun project(p: Spot3): Point {
+    fun project(p: Spot3): Offset {
         val d = depth(p.y, p.z).coerceAtLeast(0.05f)
-        return Point(centerX + focal * (p.x - eyeX) / d, centerY - focal * rise(p.y, p.z) / d)
+        return Offset(centerX + focal * (p.x - eyeX) / d, centerY - focal * rise(p.y, p.z) / d)
     }
 
     /** Pixels par unité du monde, à cet endroit. */
@@ -77,26 +75,33 @@ fun smooth(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
 /** Dessine au trait d'encre, à plat ou dans la perspective de [camera]. L'unité est celle de l'écran de jeu, 1240 × 780. */
 class Pen(val canvas: Canvas, var camera: Camera) {
-    private val filler = Paint().apply { isAntiAlias = true }
+    private val filler = Paint()
     private val liner = Paint().apply {
-        isAntiAlias = true
-        mode = PaintMode.STROKE
-        strokeCap = PaintStrokeCap.ROUND
-        strokeJoin = PaintStrokeJoin.ROUND
+        style = PaintingStyle.Stroke
+        strokeCap = StrokeCap.Round
+        strokeJoin = StrokeJoin.Round
     }
+    private val tinted = Paint()
+
+    // Des tracés de brouillon pour les formes les plus fréquentes : on en dessine des centaines par image, et un tracé
+    // neuf ne libère sa mémoire qu'au passage du ramasse-miettes, d'où des à-coups.
+    private val facet = Path()
+    private val stick = Path()
+    private val bulk = Path()
+    private val umbra = Path()
 
     // --- À plat ---
 
     fun fill(path: Path, color: Int, alpha: Float = 1f) {
-        filler.color = color
-        if (alpha < 1f) filler.setAlphaf(alpha.coerceAtLeast(0f))
+        filler.color = Color(color)
+        if (alpha < 1f) filler.alpha = alpha.coerceAtLeast(0f)
         canvas.drawPath(path, filler)
     }
 
     fun line(path: Path, width: Float, color: Int = INK, alpha: Float = 1f) {
-        liner.color = color
+        liner.color = Color(color)
         liner.strokeWidth = width
-        if (alpha < 1f) liner.setAlphaf(alpha.coerceAtLeast(0f))
+        if (alpha < 1f) liner.alpha = alpha.coerceAtLeast(0f)
         canvas.drawPath(path, liner)
     }
 
@@ -107,7 +112,7 @@ class Pen(val canvas: Canvas, var camera: Camera) {
 
     inline fun clip(path: Path, draw: () -> Unit) {
         canvas.save()
-        canvas.clipPath(path, true)
+        canvas.clipPath(path)
         draw()
         canvas.restore()
     }
@@ -120,22 +125,22 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     }
 
     fun dot(x: Float, y: Float, r: Float, color: Int, alpha: Float = 1f) {
-        filler.color = color
-        if (alpha < 1f) filler.setAlphaf(alpha.coerceAtLeast(0f))
-        canvas.drawCircle(x, y, r, filler)
+        filler.color = Color(color)
+        if (alpha < 1f) filler.alpha = alpha.coerceAtLeast(0f)
+        canvas.drawCircle(Offset(x, y), r, filler)
     }
 
     fun coin(x: Float, y: Float, r: Float, color: Int, width: Float) {
         dot(x, y, r, color)
-        liner.color = INK
+        liner.color = Color(INK)
         liner.strokeWidth = width
-        canvas.drawCircle(x, y, r, liner)
+        canvas.drawCircle(Offset(x, y), r, liner)
     }
 
     fun oval(x: Float, y: Float, rx: Float, ry: Float, color: Int, alpha: Float = 1f) {
-        filler.color = color
-        if (alpha < 1f) filler.setAlphaf(alpha.coerceAtLeast(0f))
-        canvas.drawOval(Rect.makeLTRB(x - rx, y - ry, x + rx, y + ry), filler)
+        filler.color = Color(color)
+        if (alpha < 1f) filler.alpha = alpha.coerceAtLeast(0f)
+        canvas.drawOval(x - rx, y - ry, x + rx, y + ry, filler)
     }
 
     inline fun at(x: Float, y: Float, scale: Float = 1f, turn: Float = 0f, draw: () -> Unit) {
@@ -153,19 +158,36 @@ class Pen(val canvas: Canvas, var camera: Camera) {
         canvas.save()
         canvas.translate(x, y)
         canvas.scale(rx, ry)
-        light.paint.setAlphaf(alpha.coerceAtMost(1f))
-        canvas.drawCircle(0f, 0f, 1f, light.paint)
+        light.paint.alpha = alpha.coerceAtMost(1f)
+        canvas.drawCircle(Offset.Zero, 1f, light.paint)
         canvas.restore()
     }
 
-    fun picture(image: Image, left: Float, top: Float, width: Float, height: Float, alpha: Float = 1f) {
-        val paint = if (alpha < 1f) Paint().apply { setAlphaf(alpha) } else null
-        canvas.drawImageRect(image, 0f, 0f, image.width.toFloat(), image.height.toFloat(), left, top, left + width, top + height, FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR), paint, false)
+    /** Une image étirée dans ce rectangle. */
+    fun picture(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, alpha: Float = 1f) {
+        tinted.alpha = alpha.coerceIn(0f, 1f)
+        canvas.drawArtwork(image, left, top, width, height, tinted)
     }
+
+    /** Recouvre tout ce qu'on voit. */
+    fun flood(color: Int, alpha: Float = 1f) {
+        filler.color = Color(color)
+        if (alpha < 1f) filler.alpha = alpha.coerceAtLeast(0f)
+        canvas.drawRect(EVERYWHERE, filler)
+    }
+
+    /** Dessine à part, puis pose le résultat avec [paint] : sa transparence, sa façon de se mélanger. */
+    inline fun layer(paint: Paint, draw: () -> Unit) {
+        canvas.saveLayer(EVERYWHERE, paint)
+        draw()
+        canvas.restore()
+    }
+
+    fun layer(alpha: Float, draw: () -> Unit) = if (alpha >= 1f) draw() else layer(Paint().apply { this.alpha = alpha.coerceAtLeast(0f) }, draw)
 
     // --- Dans le décor ---
 
-    fun at(p: Spot3): Point = camera.project(p)
+    fun at(p: Spot3): Offset = camera.project(p)
 
     fun outline(points: List<Spot3>): Path = polygon(points.map(::at), closed = true)
     fun trace(points: List<Spot3>): Path = polygon(points.map(::at), closed = false)
@@ -175,10 +197,9 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     /** Une face plane. */
     fun face(points: List<Spot3>, color: Int, width: Float = 2.6f, alpha: Float = 1f) {
         if (!visible(points)) return
-        val path = outline(points)
+        val path = polygon(points.map(::at), closed = true, into = facet)
         fill(path, color, alpha)
         if (width > 0) line(path, width)
-        path.close()
     }
 
     fun wall(x0: Float, x1: Float, y0: Float, y1: Float, z: Float, color: Int, width: Float = 2.2f) =
@@ -199,11 +220,10 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     /** Une barre ronde. */
     fun rod(points: List<Spot3>, thickness: Float, color: Int) {
         if (!visible(points)) return
-        val path = trace(points)
+        val path = polygon(points.map(::at), closed = false, into = stick)
         val size = camera.scale(points[0].y, points[0].z) * thickness
         line(path, size + 4.6f)
         line(path, size, color)
-        path.close()
     }
 
     /** Un cylindre ou un cône tronqué, de rayon [r] en bas et [top] en haut. */
@@ -214,12 +234,10 @@ class Pen(val canvas: Canvas, var camera: Camera) {
         if (!visible(low + high)) return
         val foot = at(Spot3(x + r * .3f, y - .3f, z - r))
         val head = at(Spot3(x + top * .3f, y + h, z - top))
-        val body = hull(low + high)
-        val shade = polygon(listOf(Point(head.x, head.y - 900), head, foot, Point(foot.x + 4000, foot.y), Point(foot.x + 4000, head.y - 900)), true)
+        val body = polygon(hullOf((low + high).map(::at)), closed = true, into = bulk)
+        val shade = polygon(listOf(Offset(head.x, head.y - 900), head, foot, Offset(foot.x + 4000, foot.y), Offset(foot.x + 4000, head.y - 900)), true, into = umbra)
         shaded(body, color, dark, shade, width)
         if (top > .02f) face(high, lid, width)
-        body.close()
-        shade.close()
     }
 
     /** Un disque horizontal, d'autant plus lisse qu'on le voit de près. */
@@ -254,6 +272,9 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     companion object {
         const val INK = 0xFF1C1826.toInt()
         const val NIGHT = 0xFF120A1C.toInt()
+
+        /** Plus grand que tout ce qu'on peut voir, même en gros plan. */
+        val EVERYWHERE = Rect(-1e5f, -1e5f, 1e5f, 1e5f)
         private val BALL = svg("M-1,0 a1,1 0 0 1 2,0 a1,1 0 0 1 -2,0Z")
         private val MOON = svg("M.62,-1.1 Q.75,.55 -.95,.62 V1.2 H1.2 V-1.1Z")
 
@@ -262,18 +283,20 @@ class Pen(val canvas: Canvas, var camera: Camera) {
             Spot3(x + r * cos(a), y, z + r * sin(a))
         }
 
-        fun polygon(points: List<Point>, closed: Boolean): Path = PathBuilder().use { builder ->
-            builder.addPoly(points.toTypedArray(), closed)
-            builder.detach()
+        /** Relie [points] dans [into], vidé d'abord : un tracé neuf par défaut. */
+        fun polygon(points: List<Offset>, closed: Boolean, into: Path = Path()): Path = into.apply {
+            rewind()
+            points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+            if (closed) close()
         }
     }
 }
 
 /** L'enveloppe convexe d'un nuage de points. */
-fun hullOf(points: List<Point>): List<Point> {
+fun hullOf(points: List<Offset>): List<Offset> {
     val sorted = points.sortedWith(compareBy({ it.x }, { it.y }))
-    fun half(list: List<Point>): List<Point> {
-        val out = ArrayList<Point>()
+    fun half(list: List<Offset>): List<Offset> {
+        val out = ArrayList<Offset>()
         for (p in list) {
             while (out.size > 1 && turn(out[out.size - 2], out.last(), p) <= 0) out.removeLast()
             out += p
@@ -283,26 +306,34 @@ fun hullOf(points: List<Point>): List<Point> {
     return half(sorted) + half(sorted.reversed())
 }
 
-private fun turn(a: Point, b: Point, c: Point) = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+private fun turn(a: Offset, b: Offset, c: Offset) = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 
 /** Ce point est-il dans cette enveloppe convexe ? */
-fun List<Point>.surrounds(x: Float, y: Float): Boolean = size > 2 && indices.all { turn(this[it], this[(it + 1) % size], Point(x, y)) >= 0 }
+fun List<Offset>.surrounds(x: Float, y: Float): Boolean = size > 2 && indices.all { turn(this[it], this[(it + 1) % size], Offset(x, y)) >= 0 }
 
 private val paths = ConcurrentHashMap<String, Path>()
 
+/** Le tracé décrit pas à pas, d'une traite. */
+fun PathBuilder.toPath(): Path = nodes.toPath()
+
 /** Un tracé écrit comme dans les maquettes. Lu une seule fois. */
-fun svg(d: String): Path = paths.computeIfAbsent(d) { Path.makeFromSVGString(d) }
+fun svg(d: String): Path = paths.computeIfAbsent(d) { PathParser().parsePathString(it).toPath() }
 
 /** Un dégradé rond, du centre au bord. */
 class Glow(color: Int, vararg stops: Pair<Float, Float>) {
     val paint = Paint().apply {
-        isAntiAlias = true
-        blendMode = BlendMode.SCREEN
-        val base = Color4f(color)
-        shader = Shader.makeRadialGradient(0f, 0f, 1f, Gradient(Gradient.Colors(stops.map { Color4f(base.r, base.g, base.b, it.second) }.toTypedArray(), stops.map { it.first }.toFloatArray(), FilterTileMode.CLAMP)))
+        blendMode = BlendMode.Screen
+        val base = Color(color)
+        shader = RadialGradientShader(Offset.Zero, 1f, stops.map { base.copy(alpha = it.second) }, stops.map { it.first })
     }
 }
 
-fun blur(sigma: Float) = MaskFilter.makeBlur(FilterBlurMode.NORMAL, sigma)
+/** Un dégradé en ligne droite, de ([x0], [y0]) à ([x1], [y1]) : chaque arrêt donne une position de 0 à 1 et une couleur. */
+fun linear(x0: Float, y0: Float, x1: Float, y1: Float, vararg stops: Pair<Float, Int>): Shader =
+    LinearGradientShader(Offset(x0, y0), Offset(x1, y1), stops.map { Color(it.second) }, stops.map { it.first })
+
+/** Un dégradé rond, de [x], [y] jusqu'à [r]. */
+fun radial(x: Float, y: Float, r: Float, vararg stops: Pair<Float, Int>): Shader =
+    RadialGradientShader(Offset(x, y), r, stops.map { Color(it.second) }, stops.map { it.first })
 
 fun flatDistance(a: Spot3, b: Spot3) = hypot(b.x - a.x, b.z - a.z)

@@ -1,5 +1,6 @@
 package solitaire.app.journey
 
+import androidx.compose.ui.graphics.vector.PathBuilder
 import solitaire.app.journey.Pen.Companion.INK
 import solitaire.app.journey.Pen.Companion.ring
 import solitaire.engine.families.Stop
@@ -70,7 +71,7 @@ private fun Pen.supper(x: Float, y: Float, z: Float) {
     disc(x, y + .59f, z, .42f, 0xFFCFD6DA.toInt(), 2f)
     val dome = (0..8).flatMap { p -> val a = p * PI.toFloat() / 16; ring(x, y + .6f + .32f * sin(a), z, .32f * cos(a)) }
     val p = at(Spot3(x + .08f, y + .6f, z))
-    val shade = org.jetbrains.skia.PathBuilder().moveTo(p.x, p.y - 70).quadTo(p.x + 14, p.y - 10, p.x - 6, p.y + 40).lineTo(p.x + 80, p.y + 40).lineTo(p.x + 80, p.y - 70).closePath().detach()
+    val shade = PathBuilder().moveTo(p.x, p.y - 70).quadTo(p.x + 14, p.y - 10, p.x - 6, p.y + 40).lineTo(p.x + 80, p.y + 40).lineTo(p.x + 80, p.y - 70).close().toPath()
     shaded(hull(dome), 0xFFEEF1F5.toInt(), 0xFFAEB6C4.toInt(), shade, 2.6f)
     ball(x, y + .96f, z, .06f, Tint.GOLD, Tint.GOLD_DARK, width = 2.2f)
 }

@@ -18,15 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.Paint
 import solitaire.app.GameController
 import solitaire.app.Sfx
+import solitaire.app.artwork
 import solitaire.app.families.Ink
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
@@ -163,12 +162,7 @@ fun IntroScreen(controller: GameController) {
     }
 }
 
-private object IntroArt
-
-private fun load(path: String): Image {
-    val encoded = Image.makeFromEncoded(IntroArt::class.java.getResourceAsStream(path)!!.readBytes())
-    return Image.makeFromBitmap(Bitmap.makeFromImage(encoded).apply { setImmutable() })
-}
+private fun load(path: String) = artwork(path)
 
 private fun smooth(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
@@ -184,7 +178,7 @@ private fun titleDrop(time: Float): Float {
 /** La salle reste dans la pénombre pendant la construction, et s'éclaire quand le titre arrive. */
 private fun Pen.dim(time: Float) {
     val dark = (.92f - .22f * smooth(time / .4f)) * (1 - smooth((time - TITLE) / .9f))
-    if (dark > 0f) canvas.drawPaint(Paint().apply { color = 0xFF07040B.toInt(); setAlphaf(dark) })
+    if (dark > 0f) flood(0xFF07040B.toInt(), dark)
 }
 
 /** Le soleil du rideau s'éclaire quand le titre arrive devant lui. */
@@ -194,7 +188,7 @@ private fun Pen.sunrise(time: Float) {
     glow(620f, 168f, 330f, 220f, SUN, .9f * exp(-t * 1.6f))
 }
 
-private fun Pen.house(time: Float, slots: List<Slot>, faces: List<Image>, back: Image, floor: Float, margin: Offset) {
+private fun Pen.house(time: Float, slots: List<Slot>, faces: List<ImageBitmap>, back: ImageBitmap, floor: Float, margin: Offset) {
     // Le rond de lumière sur le château, qui se fond dans la salle éclairée.
     val spot = smooth(time / .4f) * (1 - smooth((time - TITLE) / .9f))
     glow(620f, floor - 190, 440f, 320f, SPOT, .8f * spot)
@@ -252,7 +246,7 @@ private fun fall(slot: Slot, t: Float, floor: Float): Fall {
     return Fall(drift * landed, ground + bounce, turn + (rest - turn) * smooth(since / .25f))
 }
 
-private fun Pen.card(slot: Slot, x: Float, y: Float, turn: Float, face: Image, back: Image, alpha: Float) {
+private fun Pen.card(slot: Slot, x: Float, y: Float, turn: Float, face: ImageBitmap, back: ImageBitmap, alpha: Float) {
     at(x, y, turn = turn) {
         if (slot.flat && abs(turn) < 1f) {
             // Posée à plat, on ne voit que sa tranche.

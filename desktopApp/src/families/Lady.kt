@@ -19,12 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.skia.Canvas as Sheet
+import androidx.compose.ui.graphics.Canvas as Sheet
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.random.Random
@@ -95,7 +94,7 @@ fun Lady(mood: Mood, width: Float, height: Float, modifier: Modifier = Modifier,
 }
 
 private fun DrawScope.lady(mood: Mood, motion: LadyMotion) = drawIntoCanvas {
-    val canvas = it.skiaCanvas
+    val canvas = it
     canvas.save()
     canvas.scale(size.width / LadyLayers.WIDTH, size.width / LadyLayers.WIDTH)
     canvas.lady(mood, motion)

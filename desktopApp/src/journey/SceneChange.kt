@@ -1,6 +1,6 @@
 package solitaire.app.journey
 
-import org.jetbrains.skia.Point
+import androidx.compose.ui.geometry.Offset
 import solitaire.app.journey.Pen.Companion.INK
 import solitaire.engine.families.Place
 import kotlin.math.PI
@@ -118,8 +118,8 @@ internal fun Pen.backstage(turn: Float, fly: Float) {
     wall(-6.6f, 6.6f, 0f, 9f, z, 0xFF6B566E.toInt(), 3f)
     for (row in 0 until 16) {
         val y = row * .5f
-        trace(listOf(Spot3(-6.6f, y, z), Spot3(6.6f, y, z))).use { line(it, 1.6f, MORTAR) }
-        for (i in -7..6) ((i + if (row % 2 == 0) .25f else .75f) * .9f).let { x -> trace(listOf(Spot3(x, y, z), Spot3(x, y + .5f, z))).use { line(it, 1.6f, MORTAR) } }
+        trace(listOf(Spot3(-6.6f, y, z), Spot3(6.6f, y, z))).let { line(it, 1.6f, MORTAR) }
+        for (i in -7..6) ((i + if (row % 2 == 0) .25f else .75f) * .9f).let { x -> trace(listOf(Spot3(x, y, z), Spot3(x, y + .5f, z))).let { line(it, 1.6f, MORTAR) } }
     }
     for (x in listOf(-5.1f, 0f, 5.1f)) rod(listOf(Spot3(x, 0f, z), Spot3(x, 9f, z)), .26f, Tint.WOOD)
     rod(listOf(Spot3(-6.6f, 5.3f, z), Spot3(6.6f, 5.3f, z)), .26f, Tint.WOOD)
@@ -159,11 +159,11 @@ private fun Pen.treadwheel(turn: Float) {
         canvas.scale(if (turn < 0) -1.15f else 1.15f, 1.15f)
         for (s in listOf(-1f, 1f)) {
             val x = 25 * stride * s
-            polygonOf(0f to -44f, x * .7f + 5 to -22f, x to -3f).let { leg -> line(leg, 17f); line(leg, 11f, 0xFFF1E5CF.toInt()); leg.close() }
+            polygonOf(0f to -44f, x * .7f + 5 to -22f, x to -3f).let { leg -> line(leg, 17f); line(leg, 11f, 0xFFF1E5CF.toInt()) }
         }
         shape(svg("M-17,-40 Q-20,-84 4,-88 Q24,-84 20,-40Z"), 0xFF3F6A8C.toInt(), 4f)
-        val hand = Point(24 - 12 * stride, -62 + 6 * stride)
-        polygonOf(4f to -76f, hand.x to hand.y).let { arm -> line(arm, 14f); line(arm, 8f, 0xFF3F6A8C.toInt()); arm.close() }
+        val hand = Offset(24 - 12 * stride, -62 + 6 * stride)
+        polygonOf(4f to -76f, hand.x to hand.y).let { arm -> line(arm, 14f); line(arm, 8f, 0xFF3F6A8C.toInt()) }
         coin(8f, -104f, 18f, Tint.SKIN, 4f)
         dot(15f, -106f, 2.6f, INK)
         line(svg("M12,-96 Q17,-92 21,-97"), 3f)
@@ -181,7 +181,6 @@ internal fun Pen.trapdoor(deck: List<Spot3>, x: Float, radius: Float, open: Floa
         face(listOf(deck.minOf { it.z }, deck.maxOf { it.z }).let { (a, b) -> listOf(Spot3(x - half, 0f, a), Spot3(x + half, 0f, a), Spot3(x + half, 0f, b), Spot3(x - half, 0f, b)) }, 0xFF0B0612.toInt(), 3f)
     }
     line(frame, 2.6f)
-    frame.close()
 }
 
 /** Le plancher peint, à moitié enroulé : le rouleau avance en grossissant. */
@@ -193,13 +192,14 @@ internal fun Pen.roll(z: Float, share: Float) {
 
 /** Le nuage de machinerie, une « gloire » de bois peint pendue à deux cordes. [front] : ce qui passe devant les pieds. */
 internal fun Pen.cloud(p: Spot3, sway: Float, front: Boolean) = standing(p, .92f) {
-    canvas.rotate(sway, 0f, -700f)
+    canvas.translate(0f, -700f)
+    canvas.rotate(sway)
+    canvas.translate(0f, 700f)
     if (!front) {
         for (s in listOf(-1f, 1f)) {
             val rope = polygonOf(s * 104 to -50f, s * 96 to -2400f)
             line(rope, 9f)
             line(rope, 4.5f, ROPE)
-            rope.close()
         }
         // Les rayons dorés, comme derrière les dieux qui descendaient des cintres.
         for (i in -5..5) at(0f, -118f, turn = i * 21f) { shape(if (i % 2 == 0) svg("M-13,-60 L0,-176 L13,-60Z") else svg("M-11,-60 L0,-142 L11,-60Z"), if (i % 2 == 0) Tint.GOLD else Tint.BRIGHT, 4f) }
@@ -242,10 +242,10 @@ internal fun Pen.veil(x: Float, y: Float, z: Float, half: Float, height: Float, 
         fun across(k: Float) = x + side * (edge + (half + .05f - edge) * k)
         face(listOf(Spot3(across(0f), y, z), Spot3(across(1f), y, z), Spot3(across(1f), y + height, z), Spot3(across(0f), y + height, z)), 0xFFA92F29.toInt(), 2.6f)
         for (k in listOf(.2f, .45f, .7f, .92f)) {
-            trace(listOf(Spot3(across(k), y, z), Spot3(across(k), y + height, z))).use { line(it, 3f, 0xFF6D1C1C.toInt()) }
-            trace(listOf(Spot3(across(k - .1f), y, z), Spot3(across(k - .1f), y + height, z))).use { line(it, 2f, 0xFFC8443A.toInt()) }
+            trace(listOf(Spot3(across(k), y, z), Spot3(across(k), y + height, z))).let { line(it, 3f, 0xFF6D1C1C.toInt()) }
+            trace(listOf(Spot3(across(k - .1f), y, z), Spot3(across(k - .1f), y + height, z))).let { line(it, 2f, 0xFFC8443A.toInt()) }
         }
-        trace(listOf(Spot3(across(0f), y + .1f, z), Spot3(across(1f), y + .1f, z))).use { line(it, 5f, Tint.GOLD) }
+        trace(listOf(Spot3(across(0f), y + .1f, z), Spot3(across(1f), y + .1f, z))).let { line(it, 5f, Tint.GOLD) }
     }
 }
 
@@ -255,7 +255,6 @@ internal fun Pen.sign() {
         val rope = polygonOf(x to 14f, x to -1400f)
         line(rope, 10f)
         line(rope, 5f, ROPE)
-        rope.close()
     }
     at(7f, 9f) { fill(CARTOUCHE, Pen.NIGHT, .35f) }
     shaded(CARTOUCHE, Tint.GOLD, Tint.GOLD_DARK, svg("M0,170 Q260,196 520,150 V230 H0Z"), 6f)

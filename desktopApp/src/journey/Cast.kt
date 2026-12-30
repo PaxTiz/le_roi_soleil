@@ -1,12 +1,12 @@
 package solitaire.app.journey
 
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import solitaire.app.artwork
 import java.util.concurrent.ConcurrentHashMap
 
 /** Les personnages de la carte, dessinés par art/exporter.sh. Une image fait 240 × 270 unités, les pieds à 250. */
 internal object Cast {
-    private val cache = ConcurrentHashMap<String, Image>()
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
 
     fun warmUp() {
         front
@@ -19,6 +19,6 @@ internal object Cast {
 
     private fun image(name: String) = cache.computeIfAbsent(name) {
         // Décodée tout de suite, et non au premier affichage.
-        Image.makeFromBitmap(Bitmap.makeFromImage(Image.makeFromEncoded(Cast::class.java.getResourceAsStream("/journey/$name.webp")!!.readBytes())).apply { setImmutable() })
+        artwork("/journey/$name.webp")
     }
 }

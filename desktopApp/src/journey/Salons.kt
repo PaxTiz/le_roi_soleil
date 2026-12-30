@@ -1,11 +1,8 @@
 package solitaire.app.journey
 
-import org.jetbrains.skia.Color4f
-import org.jetbrains.skia.FilterTileMode
-import org.jetbrains.skia.Gradient
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.Path
-import org.jetbrains.skia.Shader
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -35,21 +32,18 @@ private val MIRRORS = (-3..3).map { it * 1.8f }
 internal fun Pen.gallery(sheet: Path, sunX: Float) {
     val top = at(Spot3(0f, 9f, BACK)).y
     val bottom = at(Spot3(0f, 0f, BACK)).y
-    canvas.drawPath(sheet, Paint().apply {
-        isAntiAlias = true
-        shader = Shader.makeLinearGradient(0f, top, 0f, bottom, Gradient(Gradient.Colors(arrayOf(Color4f(WALL_TOP), Color4f(WALL_LOW)), floatArrayOf(0f, 1f), FilterTileMode.CLAMP)))
-    })
+    canvas.drawPath(sheet, Paint().apply { shader = linear(0f, top, 0f, bottom, 0f to WALL_TOP, 1f to WALL_LOW) })
     line(sheet, 4f)
     clip(sheet) {
         // Le plafond à caissons, et ses médaillons de ciel peint : le soleil du Roi y veille déjà.
         wall(-6.6f, 6.6f, 3.85f, 9f, BACK, VAULT, 0f)
-        for (x in MIRRORS.zipWithNext { a, b -> (a + b) / 2 }) trace(listOf(Spot3(x, 3.95f, BACK), Spot3(x, 9f, BACK))).use { line(it, 3f, Tint.GOLD_DARK) }
-        trace(listOf(Spot3(-6.6f, 5.9f, BACK), Spot3(6.6f, 5.9f, BACK))).use { line(it, 3f, Tint.GOLD_DARK) }
+        for (x in MIRRORS.zipWithNext { a, b -> (a + b) / 2 }) trace(listOf(Spot3(x, 3.95f, BACK), Spot3(x, 9f, BACK))).let { line(it, 3f, Tint.GOLD_DARK) }
+        trace(listOf(Spot3(-6.6f, 5.9f, BACK), Spot3(6.6f, 5.9f, BACK))).let { line(it, 3f, Tint.GOLD_DARK) }
         for ((x, sun) in listOf(-3.6f to false, 0f to false, sunX to true)) {
             fun oval(rx: Float, ry: Float) = List(40) { val a = 2 * PI.toFloat() * it / 40; Spot3(x + rx * cos(a), 4.92f + ry * sin(a), BACK) }
             face(oval(.82f, .62f), Tint.GOLD, 2.4f)
             val sky = outline(oval(.7f, .5f))
-            canvas.drawPath(sky, Paint().apply { isAntiAlias = true; color = CEILING })
+            canvas.drawPath(sky, Paint().apply { color = Color(CEILING) })
             clip(sky) {
                 at(Spot3(x, 4.92f, BACK)).let { p ->
                     if (sun) at(p.x, p.y, .55f) {
@@ -59,7 +53,6 @@ internal fun Pen.gallery(sheet: Path, sunX: Float) {
                 }
             }
             line(sky, 2.4f)
-            sky.close()
         }
         wall(-6.6f, 6.6f, 3.55f, 3.85f, BACK, Tint.GOLD, 2.4f)
         wall(-6.6f, 6.6f, 3.85f, 3.95f, BACK, Tint.GOLD_DARK, 2f)
@@ -82,21 +75,20 @@ private fun Pen.mirror(x: Float) {
     val glass = arch(x, .58f, .6f, 2.8f).map { (a, b) -> Spot3(a, b, BACK) }
     face(frame, Tint.GOLD, 2.4f)
     val pane = outline(glass)
-    canvas.drawPath(pane, Paint().apply { isAntiAlias = true; color = MIRROR })
+    canvas.drawPath(pane, Paint().apply { color = Color(MIRROR) })
     clip(pane) {
-        for (u in listOf(-.2f, .2f)) trace(listOf(Spot3(x + u, .58f, BACK), Spot3(x + u, 3.4f, BACK))).use { line(it, 1.4f, MIRROR_LINE) }
-        for (k in 1..5) trace(listOf(Spot3(x - .6f, .58f + k * .48f, BACK), Spot3(x + .6f, .58f + k * .48f, BACK))).use { line(it, 1.4f, MIRROR_LINE) }
+        for (u in listOf(-.2f, .2f)) trace(listOf(Spot3(x + u, .58f, BACK), Spot3(x + u, 3.4f, BACK))).let { line(it, 1.4f, MIRROR_LINE) }
+        for (k in 1..5) trace(listOf(Spot3(x - .6f, .58f + k * .48f, BACK), Spot3(x + .6f, .58f + k * .48f, BACK))).let { line(it, 1.4f, MIRROR_LINE) }
         for ((u, w) in listOf(-.3f to .16f, .05f to .07f)) face(
             listOf(Spot3(x + u, .58f, BACK), Spot3(x + u + w, .58f, BACK), Spot3(x + u + w + .5f, 3.4f, BACK), Spot3(x + u + .5f, 3.4f, BACK)), -1, 0f, .35f,
         )
     }
     line(pane, 2.4f)
-    pane.close()
 }
 
 /** Un lustre peint, pendu à la corniche. */
 private fun Pen.chandelier(x: Float) {
-    trace(listOf(Spot3(x, 3.55f, BACK), Spot3(x, 3.0f, BACK))).use { line(it, 2.2f) }
+    trace(listOf(Spot3(x, 3.55f, BACK), Spot3(x, 3.0f, BACK))).let { line(it, 2.2f) }
     val p = at(Spot3(x, 2.85f, BACK))
     at(p.x, p.y) {
         glow(0f, -6f, 70f, 54f, Garden.EMBER, .55f)
@@ -114,7 +106,7 @@ private fun Pen.drape(side: Float) {
     val edge = List(13) { val t = it / 12f; Spot3(side * (5.25f + .75f * t * t), 3.9f - 3.7f * t, BACK) }
     val cloth = listOf(Spot3(side * 6.6f, 3.9f, BACK)) + edge + listOf(Spot3(side * 6.6f, .2f, BACK))
     face(cloth, DRAPE, 2.4f)
-    for (k in listOf(.35f, .65f)) trace(List(9) { val t = it / 8f; Spot3(side * (5.25f + .75f * t * t + (6.6f - 5.25f) * k * (1 - t * .6f)), 3.9f - 3.7f * t, BACK) }).use { line(it, 1.6f, DRAPE_DARK) }
+    for (k in listOf(.35f, .65f)) trace(List(9) { val t = it / 8f; Spot3(side * (5.25f + .75f * t * t + (6.6f - 5.25f) * k * (1 - t * .6f)), 3.9f - 3.7f * t, BACK) }).let { line(it, 1.6f, DRAPE_DARK) }
     at(Spot3(side * 5.9f, 1.7f, BACK)).let { at(it.x, it.y) { shape(svg("M-5,-8 H5 L7,10 H-7Z"), Tint.GOLD, 2f) } }
 }
 
@@ -127,14 +119,14 @@ internal fun Pen.parquet() {
         val z = 1.75f + j * size
         if (z + size > 12.11f) continue
         fun p(u: Float, v: Float) = Spot3(x + u * size, .015f, z + v * size)
-        trace(listOf(p(0f, 0f), p(1f, 1f))).use { line(it, 1.6f, HONEY_LIGHT) }
-        trace(listOf(p(1f, 0f), p(0f, 1f))).use { line(it, 1.6f, HONEY_LIGHT) }
-        trace(listOf(p(.5f, 0f), p(1f, .5f), p(.5f, 1f), p(0f, .5f), p(.5f, 0f))).use { line(it, 1.4f, HONEY_DARK) }
-        trace(listOf(p(0f, 0f), p(1f, 0f), p(1f, 1f))).use { line(it, 2f, HONEY_DARK) }
+        trace(listOf(p(0f, 0f), p(1f, 1f))).let { line(it, 1.6f, HONEY_LIGHT) }
+        trace(listOf(p(1f, 0f), p(0f, 1f))).let { line(it, 1.6f, HONEY_LIGHT) }
+        trace(listOf(p(.5f, 0f), p(1f, .5f), p(.5f, 1f), p(0f, .5f), p(.5f, 0f))).let { line(it, 1.4f, HONEY_DARK) }
+        trace(listOf(p(0f, 0f), p(1f, 0f), p(1f, 1f))).let { line(it, 2f, HONEY_DARK) }
     }
     for ((d, w) in listOf(.16f to 5f, .34f to 2f)) trace(
         listOf(-6.9f + d to 1.75f + d, 6.9f - d to 1.75f + d, 6.9f - d to 12.1f - d, -6.9f + d to 12.1f - d, -6.9f + d to 1.75f + d).map { Spot3(it.first, .02f, it.second) },
-    ).use { line(it, w, 0xFFE2CF9A.toInt(), .85f) }
+    ).let { line(it, w, 0xFFE2CF9A.toInt(), .85f) }
 }
 
 /** Un candélabre à trois bougies, là où les jardins ont leurs buis. */

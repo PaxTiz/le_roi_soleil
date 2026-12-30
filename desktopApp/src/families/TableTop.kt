@@ -1,27 +1,22 @@
 package solitaire.app.families
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import org.jetbrains.skia.Color4f
-import org.jetbrains.skia.FilterTileMode
-import org.jetbrains.skia.Gradient
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.Path
-import org.jetbrains.skia.PathBuilder
-import org.jetbrains.skia.Picture
-import org.jetbrains.skia.PictureRecorder
-import org.jetbrains.skia.Point
-import org.jetbrains.skia.Rect
-import org.jetbrains.skia.Shader
-import org.jetbrains.skia.Surface
+import androidx.compose.ui.graphics.vector.PathBuilder
 import solitaire.app.journey.Camera
 import solitaire.app.journey.Glow
 import solitaire.app.journey.Pen
+import solitaire.app.journey.radial
 import solitaire.app.journey.stage
 import solitaire.app.journey.svg
+import solitaire.app.journey.toPath
 import solitaire.engine.families.Family
 import kotlin.math.hypot
 import kotlin.math.min
@@ -50,17 +45,8 @@ internal object TableTop {
     private const val IRON = 0xFF5B5870.toInt()
     private val CANDLE = Glow(0xFFFFC978.toInt(), 0f to .5f, .5f to .22f, 1f to 0f)
 
-    private var recorded: Pair<Any, Picture>? = null
-
-    /** Le dessin ne dépend que de la taille et du nombre de colonnes : on le prépare une fois, puis on le rejoue. */
-    fun draw(pen: Pen, layout: FamilyLayout) {
-        val key = Triple(layout.width, layout.height, layout.lanes.size)
-        val picture = recorded?.takeIf { it.first == key }?.second ?: PictureRecorder().run {
-            paint(Pen(beginRecording(Rect.makeWH(layout.width, layout.height)), pen.camera), layout)
-            finishRecordingAsPicture()
-        }.also { recorded = key to it }
-        pen.canvas.drawPicture(picture)
-    }
+    /** Le dessin ne dépend que de la taille et du nombre de colonnes : l'écran le garde dans son calque et ne le refait qu'à ce moment-là. */
+    fun draw(pen: Pen, layout: FamilyLayout) = paint(pen, layout)
 
     private fun paint(pen: Pen, layout: FamilyLayout) = with(pen) {
         val w = layout.width
@@ -122,12 +108,12 @@ internal object TableTop {
         val bottom = a.y + CARD_HEIGHT * HOSTAGE_SCALE + 6
         for (index in 0..1) for (x in listOf(.45f, .94f)) {
             val at = layout.hostage(index).x + CARD_WIDTH * HOSTAGE_SCALE * x
-            val bar = PathBuilder().moveTo(at, a.y - 6).lineTo(at, bottom).detach()
+            val bar = PathBuilder().moveTo(at, a.y - 6).lineTo(at, bottom).toPath()
             line(bar, 7.5f)
             line(bar, 3.5f, IRON)
         }
         for (y in listOf(a.y - 7, bottom + 1)) {
-            val rail = PathBuilder().moveTo(a.x - 9, y).lineTo(a.x + 177, y).detach()
+            val rail = PathBuilder().moveTo(a.x - 9, y).lineTo(a.x + 177, y).toPath()
             line(rail, 10f)
             line(rail, 5.5f, IRON)
         }
@@ -147,10 +133,7 @@ internal object TableTop {
         val under = layout.stock.y + CARD_HEIGHT + 12
         val cloth = rounded(listOf(RAIL + RIM to 22f, shelf to 22f, shelf to under, right to under, right to bottom, RAIL + RIM to bottom), 14f)
         val middle = (RAIL + layout.width) / 2
-        canvas.drawPath(cloth, Paint().apply {
-            isAntiAlias = true
-            shader = Shader.makeRadialGradient(middle, layout.height * .42f, layout.width * .5f, colors(0f to 0xFF3A8379.toInt(), .55f to Ink.Table.toArgb(), 1f to 0xFF1B4748.toInt()))
-        })
+        canvas.drawPath(cloth, Paint().apply { shader = radial(middle, layout.height * .42f, layout.width * .5f, 0f to 0xFF3A8379.toInt(), .55f to Ink.Table.toArgb(), 1f to 0xFF1B4748.toInt()) })
         clip(cloth) {
             emblem(middle, (layout.tableau + bottom) / 2 + 40)
             for (x in layout.lanes) {
@@ -172,7 +155,7 @@ internal object TableTop {
     /** Un soleil brodé, ton sur ton. */
     private fun Pen.emblem(x: Float, y: Float) = at(x, y, 1.9f) {
         for (a in 0 until 360 step 15) at(0f, 0f, turn = a.toFloat()) { line(if (a % 30 == 0) svg("M-10,-50 L0,-88 L10,-50") else svg("M-9,-50 L0,-72 L9,-50"), 1.6f, THREAD, .3f) }
-        for (r in listOf(24f, 28f)) line(PathBuilder().addCircle(0f, 0f, r * 1.7f).detach(), 1.4f, THREAD, .3f)
+        for (r in listOf(24f, 28f)) line(Path().apply { addOval(Rect(Offset.Zero, r * 1.7f)) }, 1.4f, THREAD, .3f)
     }
 
     /** Une niche creusée dans le bois, doublée de velours aux couleurs de la famille. */
@@ -202,7 +185,7 @@ internal object TableTop {
         val plate = round(left, top, right, bottom, 26f)
         at(4f, 9f) { fill(plate, Pen.NIGHT, .35f) }
         for ((x, side) in listOf(left to -1f, right to 1f)) {
-            val handle = PathBuilder().moveTo(x, middle - 34).quadTo(x + side * 21, middle - 30, x + side * 13, middle).quadTo(x + side * 21, middle + 30, x, middle + 34).detach()
+            val handle = PathBuilder().moveTo(x, middle - 34).quadTo(x + side * 21, middle - 30, x + side * 13, middle).quadTo(x + side * 21, middle + 30, x, middle + 34).toPath()
             line(handle, 11f)
             line(handle, 5.5f, SILVER)
         }
@@ -223,10 +206,10 @@ internal object TableTop {
         val bar = box(-10f, y, width + 10, y + 26)
         fill(bar, WALNUT)
         clip(bar) { grain(0f, y, width, y + 26, 9f) }
-        line(PathBuilder().moveTo(0f, y + 4).lineTo(width, y + 4).detach(), 3f, WALNUT_LIGHT)
+        line(PathBuilder().moveTo(0f, y + 4).lineTo(width, y + 4).toPath(), 3f, WALNUT_LIGHT)
         inlay(20f, width - 20, y + 14)
         line(bar, 4.5f)
-        val bead = PathBuilder().moveTo(-10f, y + 28).lineTo(width + 10, y + 28).detach()
+        val bead = PathBuilder().moveTo(-10f, y + 28).lineTo(width + 10, y + 28).toPath()
         line(bead, 9f)
         line(bead, 4f, BRASS)
     }
@@ -241,7 +224,7 @@ internal object TableTop {
         }
     }
 
-    private fun Pen.dotLine(step: Float) = line(PathBuilder().moveTo(12f, 0f).lineTo(step - 12, 0f).detach(), 1.6f, MAPLE, .7f)
+    private fun Pen.dotLine(step: Float) = line(PathBuilder().moveTo(12f, 0f).lineTo(step - 12, 0f).toPath(), 1.6f, MAPLE, .7f)
 
     /** Les veines du bois : de longs traits qui ondulent un peu. */
     internal fun Pen.grain(left: Float, top: Float, right: Float, bottom: Float, gap: Float) {
@@ -255,7 +238,7 @@ internal object TableTop {
                 x += 60
                 path.quadTo(x - 30, y + sway * 1.6f, x, y + sway)
             }
-            line(path.detach(), if (i % 3 == 0) 2.4f else 1.4f, WALNUT_DARK, if (i % 3 == 0) .5f else .35f)
+            line(path.toPath(), if (i % 3 == 0) 2.4f else 1.4f, WALNUT_DARK, if (i % 3 == 0) .5f else .35f)
             y += gap * (.7f + .5f * sin(i * 2.3f).let { it * it })
             i++
         }
@@ -267,12 +250,12 @@ internal object TableTop {
     }
 
     /** Le plateau en image, pour fondre les jardins dedans à la fin de la plongée sans ralentir. */
-    fun image(layout: FamilyLayout, scale: Float): Image = Surface.makeRasterN32Premul((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).use { surface ->
-        surface.canvas.scale(scale, scale)
-        val pen = Pen(surface.canvas, Camera.following(0f, 0f, 0f))
+    fun image(layout: FamilyLayout, scale: Float): ImageBitmap = ImageBitmap((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).also { image ->
+        val canvas = Canvas(image)
+        canvas.scale(scale, scale)
+        val pen = Pen(canvas, Camera.following(0f, 0f, 0f))
         paint(pen, layout)
         ledge(pen)
-        surface.makeImageSnapshot()
     }
 }
 
@@ -300,25 +283,23 @@ internal fun Pen.symbol(family: Family, color: Int, eyes: Int = family.color.toA
     }
 }
 
-internal fun box(left: Float, top: Float, right: Float, bottom: Float): Path = Pen.polygon(listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom)), closed = true)
+internal fun box(left: Float, top: Float, right: Float, bottom: Float): Path = Pen.polygon(listOf(Offset(left, top), Offset(right, top), Offset(right, bottom), Offset(left, bottom)), closed = true)
 
 internal fun round(left: Float, top: Float, right: Float, bottom: Float, r: Float) = rounded(listOf(left to top, right to top, right to bottom, left to bottom), r)
 
 /** Un contour à angles vifs, puis adoucis. */
-internal fun rounded(corners: List<Pair<Float, Float>>, r: Float): Path = PathBuilder().apply {
+internal fun rounded(corners: List<Pair<Float, Float>>, r: Float): Path = Path().apply {
     corners.forEachIndexed { i, (x, y) ->
-        fun toward(other: Pair<Float, Float>): Point {
+        fun toward(other: Pair<Float, Float>): Offset {
             val length = hypot(other.first - x, other.second - y)
             val t = min(r, length / 2) / length
-            return Point(x + (other.first - x) * t, y + (other.second - y) * t)
+            return Offset(x + (other.first - x) * t, y + (other.second - y) * t)
         }
         val before = toward(corners[(i + corners.size - 1) % corners.size])
         val after = toward(corners[(i + 1) % corners.size])
         if (i == 0) moveTo(before.x, before.y) else lineTo(before.x, before.y)
-        quadTo(x, y, after.x, after.y)
+        quadraticTo(x, y, after.x, after.y)
     }
-    closePath()
-}.detach()
+    close()
+}
 
-private fun colors(vararg stops: Pair<Float, Int>) =
-    Gradient(Gradient.Colors(stops.map { Color4f(it.second) }.toTypedArray(), stops.map { it.first }.toFloatArray(), FilterTileMode.CLAMP))

@@ -1,14 +1,10 @@
 package solitaire.app.journey
 
-import org.jetbrains.skia.BlendMode
-import org.jetbrains.skia.Color4f
-import org.jetbrains.skia.FilterTileMode
-import org.jetbrains.skia.Gradient
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.PathBuilder
-import org.jetbrains.skia.Point
-import org.jetbrains.skia.Rect
-import org.jetbrains.skia.Shader
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.vector.PathBuilder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -54,7 +50,7 @@ internal object FrontStage {
     }
 
     /** Où passe la tête de celui qui regarde par le rideau : son visage. */
-    val peekFace = Point(905f, hem - 280)
+    val peekFace = Offset(905f, hem - 280)
 
     /**
      * Le rideau s'entrouvre, une tête en sort, et deux mains gantées le tiennent fermé sous le menton. [p] va de 0 à 1,
@@ -64,8 +60,8 @@ internal object FrontStage {
         val open = smooth(p / .45f)
         val chin = y + 66
         val w = 150f * open
-        val slit = PathBuilder().moveTo(x, y - 190).cubicTo(x - w * .7f, y - 170, x - w, y - 40, x - w * .5f, chin + 14)
-            .lineTo(x + w * .5f, chin + 14).cubicTo(x + w, y - 40, x + w * .7f, y - 170, x, y - 190).closePath().detach()
+        val slit = PathBuilder().moveTo(x, y - 190).curveTo(x - w * .7f, y - 170, x - w, y - 40, x - w * .5f, chin + 14)
+            .lineTo(x + w * .5f, chin + 14).curveTo(x + w, y - 40, x + w * .7f, y - 170, x, y - 190).close().toPath()
         fill(slit, 0xFF12080C.toInt())
         // Les deux pans écartés : leur bord accroche la lumière.
         line(slit, 12f, 0xFFC8443A.toInt())
@@ -91,7 +87,7 @@ internal object FrontStage {
 
     /** La rampe : le bord de la scène, ses coquilles et ses trois bougies. */
     private fun Pen.footlights(show: Show, marginX: Float, marginY: Float) {
-        canvas.drawRect(Rect.makeLTRB(-marginX, edge, 1240 + marginX, 780 + marginY + 200), Paint().apply { color = 0xFF1D1226.toInt() })
+        canvas.drawRect(-marginX, edge, 1240 + marginX, 780 + marginY + 200, Paint().apply { color = Color(0xFF1D1226) })
         val side = 9.5f + marginX / 50
         wall(-side, side, -.9f, 0f, -.5f, Tint.WOOD_DARK, 4f)
         box(-side, side, -.12f, .14f, -.62f, -.46f, Tint.GOLD, Tint.GOLD_DARK, 0xFF8A5A14.toInt(), 3f)
@@ -149,15 +145,15 @@ internal object FrontStage {
             for (i in first..last) quadTo(i * 160f + 60, y + 50, i * 160f + 140, y)
             if (close) {
                 lineTo(last * 160f + 140, -40 - marginY)
-                closePath()
+                close()
             }
-        }.detach()
+        }.toPath()
         val body = swags(24f, close = true)
         shape(body, 0xFFB3352D.toInt(), 6f)
         clip(body) {
             for (i in first..last) for (d in listOf(-44, -16, 16, 44)) {
                 val x = i * 160f + 60
-                line(PathBuilder().moveTo(x + d, -40 - marginY).lineTo(x + d, -20f).quadTo(x + d * .8f, 16f, x + d * .4f, 54f).detach(), 4.5f, FOLD)
+                line(PathBuilder().moveTo(x + d, -40 - marginY).lineTo(x + d, -20f).quadTo(x + d * .8f, 16f, x + d * .4f, 54f).toPath(), 4.5f, FOLD)
             }
         }
         val braid = swags(18f, close = false)
@@ -177,8 +173,8 @@ internal object FrontStage {
             moveTo(left, high).lineTo(left, y)
             // S'il est tombé sur quelqu'un, l'étoffe fait une bosse.
             if (caught) lineTo(MARK - 100, y).quadTo(MARK - 60, y, MARK - 44, y - 14).quadTo(MARK, y - 30, MARK + 44, y - 14).quadTo(MARK + 60, y, MARK + 100, y)
-            lineTo(right, y).lineTo(right, high).closePath()
-        }.detach()
+            lineTo(right, y).lineTo(right, high).close()
+        }.toPath()
         val cloth = edge(low)
         fill(cloth, 0xFFA92F29.toInt())
         clip(cloth) {
@@ -202,9 +198,8 @@ internal object FrontStage {
             }
         }
         canvas.drawPath(cloth, Paint().apply {
-            isAntiAlias = true
-            blendMode = BlendMode.MULTIPLY
-            shader = Shader.makeLinearGradient(0f, low - DROP, 0f, low, Gradient(Gradient.Colors(arrayOf(Color4f(0xFF8A7BB4.toInt()), Color4f(0xFFB79FAE.toInt()), Color4f(0xFFFFF0D8.toInt())), floatArrayOf(0f, .5f, 1f), FilterTileMode.CLAMP)))
+            blendMode = BlendMode.Multiply
+            shader = linear(0f, low - DROP, 0f, low, 0f to 0xFF8A7BB4.toInt(), .5f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
         })
         line(cloth, 5f)
         emblem(620f, low - crest)
@@ -266,8 +261,7 @@ internal object FrontStage {
 
     /** La rampe éclaire les étoffes par en dessous. */
     private val FOOTLIT = Paint().apply {
-        isAntiAlias = true
-        blendMode = BlendMode.MULTIPLY
-        shader = Shader.makeLinearGradient(0f, -20f, 0f, 800f, Gradient(Gradient.Colors(arrayOf(Color4f(0xFF8A7BB4.toInt()), Color4f(0xFFB79FAE.toInt()), Color4f(0xFFFFF0D8.toInt())), floatArrayOf(0f, .45f, 1f), FilterTileMode.CLAMP)))
+        blendMode = BlendMode.Multiply
+        shader = linear(0f, -20f, 0f, 800f, 0f to 0xFF8A7BB4.toInt(), .45f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
     }
 }

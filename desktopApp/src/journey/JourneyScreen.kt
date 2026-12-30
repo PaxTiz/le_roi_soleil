@@ -24,11 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
@@ -42,7 +42,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import kotlinx.coroutines.withContext
-import org.jetbrains.skia.Image
 import solitaire.app.families.Choice
 import solitaire.app.Voice
 import solitaire.app.families.LocalLively
@@ -114,7 +113,7 @@ fun JourneyScreen(controller: JourneyController) {
             }
         }
         val size = Offset(MIN_WIDTH + 2 * margin.x, MIN_HEIGHT + 2 * margin.y)
-        val tabletop by produceState<Image?>(null, scale, size) {
+        val tabletop by produceState<ImageBitmap?>(null, scale, size) {
             val layout = FamilyLayout(controller.table.shown, size.x, size.y)
             value = withContext(Dispatchers.Default) { TableTop.image(layout, scale) }
         }
@@ -166,7 +165,7 @@ fun JourneyScreen(controller: JourneyController) {
 
 /** Dessine dans le repère de la scène, centrée dans la fenêtre. */
 internal fun DrawScope.stage(margin: Offset, draw: (Pen) -> Unit) = drawIntoCanvas {
-    val canvas = it.skiaCanvas
+    val canvas = it
     canvas.save()
     canvas.scale(density, density)
     canvas.translate(margin.x, margin.y)

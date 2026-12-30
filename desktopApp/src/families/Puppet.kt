@@ -20,20 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Canvas as Sheet
-import org.jetbrains.skia.FilterMipmap
-import org.jetbrains.skia.FilterMode
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.MipmapMode
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import solitaire.app.artwork
+import solitaire.app.drawArtwork
+import androidx.compose.ui.graphics.Canvas as Sheet
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
@@ -60,15 +56,12 @@ internal class PuppetLayers(private val folder: String, private val face: Offset
             name to IntOffset(x.toInt(), y.toInt())
         }
     }
-    private val images = ConcurrentHashMap<String, Image>()
+    private val images = ConcurrentHashMap<String, ImageBitmap>()
 
     fun has(name: String) = name in places
     fun at(name: String) = places.getValue(name)
-    fun image(name: String): Image = images.computeIfAbsent(name) {
-        // Décodée tout de suite, et non au premier affichage.
-        val encoded = Image.makeFromEncoded(PuppetLayers::class.java.getResourceAsStream("/$folder/$name.webp")!!.readBytes())
-        Image.makeFromBitmap(Bitmap.makeFromImage(encoded).apply { setImmutable() })
-    }
+    // Décodée tout de suite, et non au premier affichage.
+    fun image(name: String): ImageBitmap = images.computeIfAbsent(name) { artwork("/$folder/$name.webp") }
 
     fun warmUp() = places.keys.forEach(::image)
 
@@ -79,8 +72,8 @@ internal class PuppetLayers(private val folder: String, private val face: Offset
     fun draw(sheet: Sheet, name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) {
         val image = image(name)
         val at = at(name)
-        val paint = if (alpha < 1f) faded.apply { setAlphaf(alpha) } else null
-        sheet.drawImageRect(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeXYWH(at.x + shift.x, at.y + shift.y, image.width.toFloat(), image.height.toFloat()), sampling, paint, false)
+        layered.alpha = alpha.coerceIn(0f, 1f)
+        sheet.drawArtwork(image, at.x + shift.x, at.y + shift.y, image.width.toFloat(), image.height.toFloat(), layered)
     }
 }
 
@@ -151,7 +144,7 @@ fun Valet(mood: Mood, width: Float, height: Float, modifier: Modifier = Modifier
 }
 
 private fun DrawScope.valet(mood: Mood, motion: ValetMotion) = drawIntoCanvas {
-    val canvas = it.skiaCanvas
+    val canvas = it
     canvas.save()
     canvas.scale(size.width / ValetLayers.WIDTH, size.width / ValetLayers.WIDTH)
     canvas.valet(mood, motion)
@@ -318,8 +311,7 @@ private fun Sheet.extras(mood: Mood, name: String, motion: Motion) {
     }
 }
 
-private val sampling = FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR)
-private val faded = Paint()
+private val layered = Paint()
 
 private fun Sheet.layer(name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) = ValetLayers.draw(this, name, shift, alpha)
 
