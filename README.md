@@ -14,8 +14,9 @@ L'application contient deux jeux :
 - **Le classique**, un Klondike en pixel art : le point de départ du projet, gardé en souvenir.
 
 Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md), ce qu'il reste à faire dans
-[docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md), et le catalogue des mini-jeux dans
-[docs/MINI-JEUX.md](docs/MINI-JEUX.md).
+[docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md), le catalogue des mini-jeux dans
+[docs/MINI-JEUX.md](docs/MINI-JEUX.md), et ce qu'il faut adapter au téléphone et à la tablette dans
+[docs/MOBILE.md](docs/MOBILE.md).
 
 ```sh
 ./kotlin run -m desktopApp   # jouer

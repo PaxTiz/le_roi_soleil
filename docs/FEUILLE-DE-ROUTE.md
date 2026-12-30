@@ -11,8 +11,9 @@ une ligne ici.
 **Jouable** : l'aventure en deux actes, avec une carte tirée au hasard et un caprice par boss ; les deux adversaires à une
 table seule ; la collection ; le solitaire classique. Les tests passent.
 
-**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). L'interface est dans `shared/` et compile pour iOS ; il
-faut maintenant l'afficher sur un vrai écran, Android puis iOS.
+**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Le jeu se lance dans le simulateur de l'iPhone ; ce
+qu'il reste à adapter est détaillé dans [MOBILE.md](MOBILE.md), en commençant par la zone sûre, la carte « Quitter » et
+les raccourcis affichés.
 
 **À juger en jouant** :
 
@@ -84,7 +85,7 @@ taille de l'écran**.
 | Sujet | Ce qui coince |
 |---|---|
 | **Dessin** | Au départ, 16 fichiers (4 200 lignes sur 9 800) appelaient directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique. **Fait** : seul `Platform.kt` appelle encore Skia |
-| **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle serait réduite d'environ moitié, donc illisible. Une tablette l'affiche presque en taille réelle |
+| **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle est réduite de moitié, donc illisible : texte de 8 points, boutons de 21. Une tablette l'affiche presque en taille réelle. Chiffres et pistes dans [MOBILE.md](MOBILE.md#1-la-taille-de-lécran) |
 | **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). Piste : l'appui long |
 | **Sons, sauvegardes** | Séparés du reste : `Speaker` et `SaveFile`. Sur iOS, le son est encore muet et les sauvegardes vont dans les réglages de l'application, à vérifier sur un appareil |
 
@@ -105,11 +106,16 @@ taille de l'écran**.
    dossier. Le dessin qui demande Skia reste dans `shared/src/Skia.kt` : toutes les plateformes construites dessinent
    avec Skia, et le Toolchain 0.13 ne relie pas au code commun un groupe de sources qui les couvre toutes. Avec Android,
    ce fichier passera dans `src@skia/`.
-3. Afficher les jardins et une table sur Android, puis sur iOS, et mesurer la fluidité. Android demande d'accepter la
-   licence de son SDK, que le Toolchain télécharge. Sur iOS, vérifier que les ressources arrivent dans le paquet de
-   l'application, là où `resource()` les cherche.
-4. Remplacer le survol par un geste qui marche partout.
-5. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
+3. **Fait pour iOS** : lancer le jeu sur un téléphone. Le module `iosApp/` l'affiche dans un écran Compose ; le menu
+   s'affiche dans le simulateur de l'iPhone 17 Pro. Les images et la police sont passées dans
+   `shared/composeResources/files/` : sur iOS, le Toolchain ne copie que les ressources rangées à la façon de Compose.
+   Le projet Xcode demande iOS 17, pour tourner sur les simulateurs installés. Reste à mesurer la fluidité dans les
+   jardins et à une table, puis à faire de même sur Android, qui demande d'accepter la licence de son SDK.
+4. Les petites choses décidées : retirer « Quitter », cacher les raccourcis clavier, garder l'interface dans la zone sûre.
+5. Remplacer le survol par un geste qui marche partout.
+6. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
+
+Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
 
 **L'outil** : Kotlin Toolchain construit des applications
 [Android](https://kotlin-toolchain.org/latest/user-guide/product-types/android-app/) et
@@ -119,7 +125,7 @@ alpha](https://kotlinlang.org/docs/multiplatform/kotlin-toolchain.html). Les pag
 encore sortie ; le projet utilise la 0.13, à vérifier. Android n'a besoin de rien d'autre. iOS demande Xcode, installé
 sur cette machine (version 27.3).
 
-**À trancher** : le téléphone se joue-t-il couché, ou aussi debout ? Debout demande une table entièrement différente.
+**Décidé** : le jeu se joue couché, sur téléphone comme sur tablette.
 
 ## 2. La boucle du jeu
 
@@ -277,8 +283,9 @@ Dès maintenant, pour ne pas alourdir le portage :
 
 1. Dessiner avec `Pen` ou le dessin commun de Compose, jamais en appelant Skia directement. Les images passent par
    `Pen.picture` ou `drawArtwork`, pas par `drawImage` de Compose.
-2. Ne rien rendre accessible uniquement au survol ou au clavier.
-3. Rester lisible sur un petit écran.
+2. Ne rien rendre accessible uniquement au survol ou au clavier, et n'afficher de touche que si l'appareil a un clavier.
+3. Rester lisible sur un petit écran : 11 points pour le texte, 44 pour une cible, une fois la scène réduite.
+4. Garder boutons, bulles et panneaux dans la zone sûre ; seuls les décors vont jusqu'aux bords.
 
 ## Ce qui dépend du joueur
 
