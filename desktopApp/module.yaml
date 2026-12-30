@@ -1,5 +1,6 @@
 product: jvm/app
 
+# Le lancement sur ordinateur : la fenêtre et le clavier. Le jeu lui-même est dans shared/.
 # Pas de Material : toute l'interface est dessinée à la main.
 # `$compose.desktop.currentOs` l'ajouterait en dépendance indirecte, d'où Skiko
 # (le moteur de rendu natif de Compose) déclaré directement.
@@ -7,7 +8,7 @@ product: jvm/app
 # `./kotlin show dependencies -m desktopApp` montre la version de Skiko attendue par Compose.
 # Pour d'autres systèmes, ajouter skiko-awt-runtime-{macos-x64,windows-x64,linux-x64}.
 dependencies:
-  - //engine
+  - //shared
   - $compose.foundation
   - $compose.ui
   - org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.156.1: runtime-only

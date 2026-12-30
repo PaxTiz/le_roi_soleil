@@ -69,6 +69,7 @@ import solitaire.app.journey.Show
 import solitaire.app.journey.Tint
 import solitaire.app.journey.stage
 import solitaire.app.journey.svg
+import kotlin.math.PI
 
 /** Le nom du jeu, écrit une seule fois. */
 internal const val GAME_NAME = "Le Roi Soleil"
@@ -234,7 +235,7 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
         drawRoundRect(Color(0xFF6B2A3A), art, artSize, CornerRadius(4 * u))
         clipRect(art.x, art.y, art.x + artSize.width, art.y + artSize.height) {
             for (i in 0 until 16) {
-                val a = i * Math.PI.toFloat() / 8
+                val a = i * PI.toFloat() / 8
                 val c = Offset(this.size.width / 2, art.y + 96 * u)
                 drawLine(Color(0xFF8A3A48), c, c + Offset(kotlin.math.cos(a), kotlin.math.sin(a)) * 160f * u, 14 * u)
             }

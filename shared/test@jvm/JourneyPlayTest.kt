@@ -44,13 +44,13 @@ private val SCALE = if (shots != null) 1.6f else 0.6f
 /** Parcourt l'aventure dans la vraie interface, rendue hors écran. */
 class JourneyPlayTest {
     private val folder = Files.createTempDirectory("aventure")
-    private val store = JourneyStore(folder.resolve("aventure.properties"))
-    private val tables = FamilyStore(folder.resolve("aventure-table.properties"))
+    private val store = JourneyStore(PropertiesFile(folder.resolve("aventure.properties")))
+    private val tables = FamilyStore(PropertiesFile(folder.resolve("aventure-table.properties")))
 
     private inner class Screenplay(saved: SavedJourney? = null, private val width: Float = MIN_WIDTH, private val height: Float = MIN_HEIGHT) : AutoCloseable {
         val app = run {
             saved?.let(store::store)
-            GameController(SaveStore(folder.resolve("save.properties")), Sound(available = false))
+            GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
         }
         val play get() = app.journey
         private val scene = ImageComposeScene((width * SCALE).toInt(), (height * SCALE).toInt(), Density(1f)) {

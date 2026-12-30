@@ -1,12 +1,10 @@
 package solitaire.app.journey
 
-import solitaire.app.families.readProperties
-import solitaire.app.families.writeProperties
+import solitaire.app.SaveFile
 import solitaire.engine.families.Act
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
-import java.nio.file.Path
 
 /** L'aventure en cours, et ce qui reste acquis d'une aventure à l'autre. */
 data class SavedJourney(
@@ -17,11 +15,11 @@ data class SavedJourney(
     val acts: Int = 0,
 )
 
-class JourneyStore(private val file: Path) {
+class JourneyStore(private val file: SaveFile) {
     fun load(): SavedJourney {
-        val values = readProperties(file)
-        val skills = values.getProperty("skills")?.toAges() ?: FamilyGame.FIRST_SKILLS
-        return SavedJourney(values.getProperty("seed")?.toLongOrNull()?.let { restore(it, skills, values::getProperty) }, skills, values.getProperty("acts")?.toIntOrNull() ?: 0)
+        val values = file.read()
+        val skills = values["skills"]?.toAges() ?: FamilyGame.FIRST_SKILLS
+        return SavedJourney(values["seed"]?.toLongOrNull()?.let { restore(it, skills, values::get) }, skills, values["acts"]?.toIntOrNull() ?: 0)
     }
 
     /** `null` si la sauvegarde ne correspond plus à la carte. Un acte entamé avant les cartes tirées au hasard garde l'ancienne. */
@@ -33,8 +31,7 @@ class JourneyStore(private val file: Path) {
         return Journey(seed, skills, path, value("settled") != "false", number("candles").coerceAtMost(Journey.CANDLES), number("coins"), number("passes"), value("sprung") == "true", act, value("drawn")?.toBoolean() ?: path.isEmpty()).takeIf { !it.over }
     }
 
-    fun store(saved: SavedJourney) = writeProperties(
-        file,
+    fun store(saved: SavedJourney) = file.write(
         buildMap {
             put("skills", saved.skills.sorted().joinToString(","))
             put("acts", saved.acts.toString())

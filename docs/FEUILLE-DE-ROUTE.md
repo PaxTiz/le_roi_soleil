@@ -11,8 +11,8 @@ une ligne ici.
 **Jouable** : l'aventure en deux actes, avec une carte tirée au hasard et un caprice par boss ; les deux adversaires à une
 table seule ; la collection ; le solitaire classique. Les tests passent.
 
-**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Plus rien n'appelle Skia hors de `Platform.kt` ; il faut
-maintenant séparer l'interface commune du lancement sur ordinateur.
+**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). L'interface est dans `shared/` et compile pour iOS ; il
+faut maintenant l'afficher sur un vrai écran, Android puis iOS.
 
 **À juger en jouant** :
 
@@ -86,7 +86,7 @@ taille de l'écran**.
 | **Dessin** | Au départ, 16 fichiers (4 200 lignes sur 9 800) appelaient directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique. **Fait** : seul `Platform.kt` appelle encore Skia |
 | **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle serait réduite d'environ moitié, donc illisible. Une tablette l'affiche presque en taille réelle |
 | **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). Piste : l'appui long |
-| **Sons, sauvegardes** | Écrits pour le bureau, à refaire par plateforme. Quelques petits fichiers |
+| **Sons, sauvegardes** | Séparés du reste : `Speaker` et `SaveFile`. Sur iOS, le son est encore muet et les sauvegardes vont dans les réglages de l'application, à vérifier sur un appareil |
 
 **Les étapes**
 
@@ -98,8 +98,16 @@ taille de l'écran**.
    leur tracé : un tracé neuf attend le ramasse-miettes pour libérer sa mémoire, d'où de petits à-coups. Le fond animé
    du solitaire classique est un shader écrit en SkSL : `Effect` le charge. Sur iOS, Compose dessine aussi avec Skia ;
    sur Android, AGSL en dérive et le lit presque tel quel, à partir d'Android 13 ; en deçà, il faudra un fond fixe.
-2. Séparer l'interface commune du lancement sur ordinateur.
-3. Afficher les jardins et une table sur Android, puis sur iOS, et mesurer la fluidité.
+2. **Fait** : séparer l'interface commune du lancement sur ordinateur. `shared/` contient l'interface, ses ressources
+   et ses tests, et compile pour l'ordinateur et pour iOS ; `desktopApp/` ne garde que la fenêtre et le clavier. Ce qui
+   dépend d'une plateforme est déclaré `expect` et écrit dans `src@jvm/` et `src@ios/` : les ressources, un cache à
+   accès concurrents, les sauvegardes et la sortie audio. Les sauvegardes de l'ordinateur gardent leur format et leur
+   dossier. Le dessin qui demande Skia reste dans `shared/src/Skia.kt` : toutes les plateformes construites dessinent
+   avec Skia, et le Toolchain 0.13 ne relie pas au code commun un groupe de sources qui les couvre toutes. Avec Android,
+   ce fichier passera dans `src@skia/`.
+3. Afficher les jardins et une table sur Android, puis sur iOS, et mesurer la fluidité. Android demande d'accepter la
+   licence de son SDK, que le Toolchain télécharge. Sur iOS, vérifier que les ressources arrivent dans le paquet de
+   l'application, là où `resource()` les cherche.
 4. Remplacer le survol par un geste qui marche partout.
 5. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
 

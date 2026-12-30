@@ -58,6 +58,7 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import solitaire.app.Memo
 import solitaire.app.artwork
 import solitaire.app.blurred
 import solitaire.app.drawArtwork
@@ -431,10 +432,10 @@ private val PAINT = Paint()
 
 /** Les cartes en grand (art/exporter.sh les rend trois fois plus fines que celles de la table). */
 object CollectionArt {
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+    private val cache = Memo<String, ImageBitmap>()
     fun face(who: Member) = image("${who.family.ordinal}-${who.age}")
     val back get() = image("dos")
-    private fun image(name: String) = cache.computeIfAbsent(name) {
+    private fun image(name: String) = cache.get(name) {
         artwork("/collection/$name.webp")
     }
 }

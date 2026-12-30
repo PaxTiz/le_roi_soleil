@@ -27,10 +27,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import solitaire.app.Memo
 import solitaire.app.artwork
 import solitaire.app.drawArtwork
+import solitaire.app.resource
 import androidx.compose.ui.graphics.Canvas as Sheet
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -51,17 +52,17 @@ internal class PuppetLayers(private val folder: String, private val face: Offset
     val HEIGHT = 1120f
 
     private val places: Map<String, IntOffset> by lazy {
-        String(PuppetLayers::class.java.getResourceAsStream("/$folder/calques.txt")!!.readBytes()).lines().filter { it.isNotBlank() }.associate { line ->
+        resource("/$folder/calques.txt").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
             val (name, x, y) = line.split(' ')
             name to IntOffset(x.toInt(), y.toInt())
         }
     }
-    private val images = ConcurrentHashMap<String, ImageBitmap>()
+    private val images = Memo<String, ImageBitmap>()
 
     fun has(name: String) = name in places
     fun at(name: String) = places.getValue(name)
     // Décodée tout de suite, et non au premier affichage.
-    fun image(name: String): ImageBitmap = images.computeIfAbsent(name) { artwork("/$folder/$name.webp") }
+    fun image(name: String): ImageBitmap = images.get(name) { artwork("/$folder/$name.webp") }
 
     fun warmUp() = places.keys.forEach(::image)
 

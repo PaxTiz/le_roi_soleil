@@ -556,12 +556,12 @@ terminé 3 % des tables. C'est un premier adversaire, volontairement facile.
 ### Dans le code
 
 - `engine/src/families/` : les règles, indépendantes du Klondike. `Advisor` donne les indices et joue les simulations.
-- `desktopApp/src/families/` : la table, la bataille, les 7 familles (`LadyScene.kt`) et les marionnettes (`Puppet.kt`,
+- `shared/src/families/` : la table, la bataille, les 7 familles (`LadyScene.kt`) et les marionnettes (`Puppet.kt`,
   `Lady.kt`). Tous les textes sont dans `Words.kt`.
 - La sauvegarde (`valet.properties` pour « Une table », quel que soit l'adversaire) rejoue les actions depuis la graine,
   choix de l'adversaire compris.
 - `engine/src/families/Journey.kt` : les règles de l'aventure, ses deux actes, les cartes tirées au
-  hasard (`Maps`) et les caprices. `desktopApp/src/journey/` :
+  hasard (`Maps`) et les caprices. `shared/src/journey/` :
   la scène (`Garden.kt` pour les jardins, `Salons.kt` pour les salons, `SceneChange.kt` pour l'entracte), les transitions
   et les panneaux. Tous les textes sont dans `JourneyWords.kt`. L'aventure se sauvegarde dans `aventure.properties`, sa table en cours dans
   `aventure-table.properties`.

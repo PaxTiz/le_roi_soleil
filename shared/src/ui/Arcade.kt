@@ -31,11 +31,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.Dp
 import solitaire.app.art.Palette
+import solitaire.app.fontOf
 import kotlin.math.roundToInt
 
 /** Taille à l'écran d'un pixel d'art, en pixels physiques. Toute l'interface se mesure avec [px]. */
@@ -48,12 +47,4 @@ fun px(count: Int): Dp = with(LocalDensity.current) { (count * LocalPixel.curren
  * Lexend, une police dessinée pour le confort de lecture. Les dessins sont en pixels, les textes jamais :
  * ils doivent se lire sans effort en fin de soirée.
  */
-internal val TextFont: FontFamily by lazy {
-    val bytes = LocalPixel::class.java.getResourceAsStream("/fonts/Lexend.ttf")!!.readBytes()
-    FontFamily(
-        Font(
-            "Lexend", bytes, FontWeight.SemiBold,
-            variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.SemiBold.weight)),
-        ),
-    )
-}
+internal val TextFont: FontFamily by lazy { fontOf("/fonts/Lexend.ttf", FontWeight.SemiBold) }

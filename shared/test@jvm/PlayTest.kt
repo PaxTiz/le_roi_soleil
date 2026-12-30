@@ -32,7 +32,7 @@ private val HEIGHT = 312 * UNIT
 /** Joue dans la vraie interface, rendue hors écran. SOLITAIRE_SHOTS=dossier enregistre des captures. */
 class PlayTest {
     private val folder = Files.createTempDirectory("solitaire")
-    private val store = SaveStore(folder.resolve("save.properties"))
+    private val store = SaveStore(PropertiesFile(folder.resolve("save.properties")))
 
     private inner class Table(save: SavedGame, resume: Boolean = true) : AutoCloseable {
         var hasQuit = false

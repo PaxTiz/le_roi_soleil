@@ -19,7 +19,7 @@ class IntroTest {
     private val shots = System.getenv("SOLITAIRE_SHOTS")?.let(Path::of)
 
     private inner class Launch : AutoCloseable {
-        val app = GameController(SaveStore(Files.createTempDirectory("solitaire").resolve("save.properties")), Sound(available = false), intro = true)
+        val app = GameController(SaveStore(PropertiesFile(Files.createTempDirectory("solitaire").resolve("save.properties"))), Sound(available = false), intro = true)
         val scene = ImageComposeScene(1240, 780, Density(1f)) { App(app) }
         var time = 0L
             private set

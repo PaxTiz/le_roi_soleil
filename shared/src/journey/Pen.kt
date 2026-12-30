@@ -17,11 +17,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.toPath
+import solitaire.app.Memo
 import solitaire.app.drawArtwork
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** Un point du décor : x vers la droite, y vers le haut, z vers le fond. */
@@ -52,7 +53,7 @@ class Camera(val eyeX: Float, val eyeY: Float, val eyeZ: Float, val pitch: Float
         val near = depth(target.y, target.z)
         val distance = near + (7f - near) * smooth(t)
         val zoom = scale(target.y, target.z).toDouble()
-        val wanted = zoom * Math.pow(820.0 / radius / zoom, (t * t * (1.6f - 0.6f * t)).toDouble())
+        val wanted = zoom * (820.0 / radius / zoom).pow((t * t * (1.6f - 0.6f * t)).toDouble())
         val left = 1 - smooth(t)
         // La cible garde sa place dans l'image au départ, puis glisse vers le centre.
         val view = project(target)
@@ -311,13 +312,13 @@ private fun turn(a: Offset, b: Offset, c: Offset) = (b.x - a.x) * (c.y - a.y) - 
 /** Ce point est-il dans cette enveloppe convexe ? */
 fun List<Offset>.surrounds(x: Float, y: Float): Boolean = size > 2 && indices.all { turn(this[it], this[(it + 1) % size], Offset(x, y)) >= 0 }
 
-private val paths = ConcurrentHashMap<String, Path>()
+private val paths = Memo<String, Path>()
 
 /** Le tracé décrit pas à pas, d'une traite. */
 fun PathBuilder.toPath(): Path = nodes.toPath()
 
 /** Un tracé écrit comme dans les maquettes. Lu une seule fois. */
-fun svg(d: String): Path = paths.computeIfAbsent(d) { PathParser().parsePathString(it).toPath() }
+fun svg(d: String): Path = paths.get(d) { PathParser().parsePathString(it).toPath() }
 
 /** Un dégradé rond, du centre au bord. */
 class Glow(color: Int, vararg stops: Pair<Float, Float>) {

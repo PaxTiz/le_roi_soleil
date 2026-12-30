@@ -32,7 +32,7 @@ private val SCALE = if (shots != null) 1.6f else 0.6f
 /** Feuillette la collection dans la vraie interface, rendue hors écran. */
 class CollectionPlayTest {
     private val folder = Files.createTempDirectory("collection")
-    private val app = GameController(SaveStore(folder.resolve("save.properties")), Sound(available = false))
+    private val app = GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
     private val collection get() = app.collection
     private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) { App(app) }
     private var time = 0L

@@ -78,27 +78,32 @@ La collection (carte « La collection » du menu) :
 ## Organisation
 
 `engine/` contient les règles, en Kotlin pur, sans affichage : états immuables, et chaque coup renvoie le nouvel état
-avec la liste de ce qui s'est passé. `desktopApp/` contient l'interface. Les deux jeux y sont indépendants.
+avec la liste de ce qui s'est passé. `shared/` contient l'interface, commune à l'ordinateur et à iOS (Android
+viendra) : les deux jeux y sont indépendants. Ce qui dépend d'une plateforme y est déclaré `expect` dans `src/`
+(`Platform.kt`, `SaveFile.kt`, le son dans `Sound.kt`) et écrit dans `src@jvm/` et `src@ios/` ; le dessin qui
+demande Skia est dans `Skia.kt`. `desktopApp/` ne fait que lancer le jeu sur ordinateur : la fenêtre et le clavier.
+Les tests, qui jouent dans l'interface rendue hors écran, sont dans `shared/test@jvm/`, ceux des règles dans
+`engine/test@jvm/`.
 
 Le jeu des familles :
 
 - `engine/src/families/` : règles, bataille, 7 familles, indices et sauvegarde rejouable.
-- `desktopApp/src/families/` : la table, la bataille (`BattleScene.kt`) et les 7 familles (`LadyScene.kt`). Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
+- `shared/src/families/` : la table, la bataille (`BattleScene.kt`) et les 7 familles (`LadyScene.kt`). Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
 - `engine/src/families/Journey.kt` : les règles de l'aventure, les cartes tirées au hasard et les caprices des boss.
-- `desktopApp/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `Salons.kt`, `SceneChange.kt`, `FrontStage.kt`), et l'enchaînement des
+- `shared/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `Salons.kt`, `SceneChange.kt`, `FrontStage.kt`), et l'enchaînement des
   transitions (`JourneyController.kt`). Tous les textes sont dans `JourneyWords.kt`.
 - `art/` : scripts qui dessinent les cartes, le Valet et la Dame. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).
 
 Solitaire classique :
 
 - `engine/src/` : règles du Klondike et mécaniques.
-- `desktopApp/src/art/` : palette et sprites, dessinés en texte dans le code.
-- `desktopApp/src/board/` : placement et animation des cartes, souris, lumière de la table (`Backdrop.kt`).
+- `shared/src/art/` : palette et sprites, dessinés en texte dans le code.
+- `shared/src/board/` : placement et animation des cartes, souris, lumière de la table (`Backdrop.kt`).
 
-La collection : `desktopApp/src/collection/`. Ses cartes sont rendues trois fois plus fines que celles de la table
-(`desktopApp/resources/collection/`), pour rester nettes quand on zoome.
+La collection : `shared/src/collection/`. Ses cartes sont rendues trois fois plus fines que celles de la table
+(`shared/resources/collection/`), pour rester nettes quand on zoome.
 
-En commun : `desktopApp/src/ui/` (le menu en cartes, `MenuScreen.kt`, et l'interface du classique) et `desktopApp/src/GameController.kt`, qui relie le tout.
+En commun : `shared/src/ui/` (le menu en cartes, `MenuScreen.kt`, et l'interface du classique) et `shared/src/GameController.kt`, qui relie le tout.
 
 `SOLITAIRE_SIMULATION=300 ./kotlin test -m engine` simule 300 tables par réglage, contre le Valet et la Dame,
 duels et caprices compris, pour juger la difficulté.
@@ -129,6 +134,6 @@ compétences acquises ; la carte et les caprices se retrouvent depuis la graine.
 
 Le jeu doit rester jouable avec une vue floue ou fatiguée : textes en Lexend (jamais en pixels), chiffres épais, une
 couleur et un symbole par famille (ou par figure au solitaire classique). Pour vérifier un changement, flouter une
-capture : `SOLITAIRE_SHOTS=/chemin/captures ./kotlin test -m desktopApp` les enregistre.
+capture : `SOLITAIRE_SHOTS=/chemin/captures ./kotlin test -m shared` les enregistre.
 
-Police : Lexend, licence OFL (`desktopApp/resources/fonts/OFL.txt`).
+Police : Lexend, licence OFL (`shared/resources/fonts/OFL.txt`).

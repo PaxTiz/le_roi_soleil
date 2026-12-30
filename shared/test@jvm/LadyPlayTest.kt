@@ -31,7 +31,7 @@ class LadyPlayTest {
     private val folder = Files.createTempDirectory("dame")
 
     private inner class Screenplay : AutoCloseable {
-        val app = GameController(SaveStore(folder.resolve("save.properties")), Sound(available = false))
+        val app = GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
         val table: FamilyController get() = app.families
         private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {
             CompositionLocalProvider(LocalLively provides false) { App(app) }

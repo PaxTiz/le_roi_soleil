@@ -1,0 +1,24 @@
+# L'interface du jeu, commune à toutes les plateformes. Ce qui dépend d'une plateforme est déclaré `expect` dans
+# src/ et écrit dans src@<plateforme>/. Pas de Material : toute l'interface est dessinée à la main.
+product:
+  type: kmp/lib
+  platforms: [jvm, iosArm64, iosSimulatorArm64]
+
+dependencies:
+  - //engine: exported
+  - $compose.foundation: exported
+  - $compose.ui: exported
+
+# Les tests jouent dans la vraie interface, rendue hors écran : il leur faut le moteur de rendu natif de Compose
+# (voir desktopApp/module.yaml pour sa version) et la boucle d'événements du bureau.
+test-dependencies@jvm:
+  - org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.156.1
+  - $libs.kotlinx.coroutines.swing
+
+settings:
+  compose:
+    enabled: true
+    version: 1.13.0 # va de pair avec la version de Skiko de desktopApp/module.yaml
+  kotlin:
+    # Memo et Speaker sont des classes `expect` : encore en bêta dans Kotlin, mais stables pour un usage aussi simple.
+    freeCompilerArgs: [-Xexpect-actual-classes]

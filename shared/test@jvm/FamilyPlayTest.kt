@@ -40,12 +40,12 @@ private val SCALE = if (shots != null) 1.6f else 0.6f
 /** Joue contre le Valet dans la vraie interface, rendue hors écran. */
 class FamilyPlayTest {
     private val folder = Files.createTempDirectory("valet")
-    private val store = FamilyStore(folder.resolve("valet.properties"))
+    private val store = FamilyStore(PropertiesFile(folder.resolve("valet.properties")))
 
     private inner class Screenplay(save: SavedTable) : AutoCloseable {
         val app = run {
             store.store(save)
-            GameController(SaveStore(folder.resolve("save.properties")), Sound(available = false))
+            GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
         }
         val table: FamilyController get() = app.families
         private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {

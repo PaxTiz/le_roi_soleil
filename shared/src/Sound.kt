@@ -1,13 +1,17 @@
 package solitaire.app
 
-import java.util.concurrent.Executors
-import javax.sound.sampled.AudioFormat
-import javax.sound.sampled.AudioSystem
-import javax.sound.sampled.Clip
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private const val RATE = 44_100f
+/** Échantillons par seconde, sur 16 bits signés, petit-boutistes, en mono. */
+internal const val RATE = 44_100f
+
+/** La sortie audio de la plateforme. Elle joue au plus un son par [key] à la fois, et le garde pour la fois suivante. */
+internal expect class Speaker() {
+    /** Joue le son [key], calculé par [samples] la première fois. Sans sortie audio, appelle [failed]. */
+    fun play(key: Any, samples: () -> ByteArray, failed: () -> Unit)
+}
 
 /** Une note de synthé : [from] et [to] en hertz (glissando), durée en millisecondes. */
 class Note(val from: Float, val to: Float, val ms: Int, val volume: Float = 1f) {
@@ -53,10 +57,9 @@ class Voice(val pitch: Float, val fall: Float = 0.85f, val volume: Float = 0.45f
 }
 
 /** Bips d'arcade synthétisés à la volée, sans aucun fichier audio. */
-class Sound(private val available: Boolean = true) {
+class Sound(available: Boolean = true) {
     var enabled = true
-    private val clips = HashMap<Any, Clip>()
-    private val thread = Executors.newSingleThreadExecutor { Thread(it, "sound").apply { isDaemon = true } }
+    private val speaker = if (available) Speaker() else null
 
     fun play(sfx: Sfx) = play(sfx, sfx.notes.asList())
 
@@ -64,32 +67,21 @@ class Sound(private val available: Boolean = true) {
     fun playFoundation(rank: Int) {
         val scale = intArrayOf(0, 2, 4, 7, 9)
         val semitones = scale[(rank - 1) % scale.size] + 12 * ((rank - 1) / scale.size)
-        val pitch = 392f * Math.pow(2.0, semitones / 12.0).toFloat()
+        val pitch = 392f * 2f.pow(semitones / 12f)
         play("foundation$rank", listOf(Note(pitch, 55), Note(pitch * 1.5f, 95)))
     }
 
     /** Une syllabe de babil : quatre hauteurs voisines, pour qu'une phrase ne sonne pas comme un bip répété. */
     fun babble(voice: Voice, syllable: Int) {
         val step = intArrayOf(0, 3, -2, 5)[syllable % 4]
-        val pitch = voice.pitch * Math.pow(2.0, step / 12.0).toFloat()
+        val pitch = voice.pitch * 2f.pow(step / 12f)
         play(voice to step, listOf(Note(pitch, pitch * voice.fall, 45, voice.volume)))
     }
 
     private fun play(key: Any, notes: List<Note>) {
-        if (!enabled || !available) return
-        thread.execute {
-            try {
-                val clip = clips.getOrPut(key) {
-                    val samples = synthesize(notes)
-                    AudioSystem.getClip().apply { open(AudioFormat(RATE, 16, 1, true, false), samples, 0, samples.size) }
-                }
-                clip.stop()
-                clip.framePosition = 0
-                clip.start()
-            } catch (_: Exception) {
-                enabled = false // pas de sortie audio : le jeu reste jouable en silence
-            }
-        }
+        if (!enabled) return
+        // Pas de sortie audio : le jeu reste jouable en silence.
+        speaker?.play(key, { synthesize(notes) }) { enabled = false }
     }
 
     private fun synthesize(notes: List<Note>): ByteArray {
