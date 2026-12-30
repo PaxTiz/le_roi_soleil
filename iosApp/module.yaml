@@ -1,0 +1,11 @@
+# Le jeu sur iPhone et iPad : un écran Compose qui affiche l'interface de shared/.
+product: ios/app
+
+dependencies:
+  - //shared
+  - $compose.ui
+
+settings:
+  compose:
+    enabled: true
+    version: 1.13.0

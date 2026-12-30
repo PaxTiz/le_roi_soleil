@@ -4,3 +4,4 @@ release/
 *.iml
 .DS_Store
 __pycache__/
+xcuserdata/

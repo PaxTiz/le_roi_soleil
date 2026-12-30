@@ -21,7 +21,11 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ./kotlin run -m desktopApp   # jouer
 ./kotlin test                # tests du moteur et de l'interface
 ./packaging/macos.sh         # fabrique release/Solitaire.app
+./kotlin build -m iosApp -p iosSimulatorArm64   # construit l'app pour le simulateur iOS
 ```
+
+Pour jouer sur iPhone ou iPad : ouvrir `iosApp/module.xcodeproj` dans Xcode et lancer (⌘R) sur un simulateur ou un
+appareil. L'app demande iOS 17 ou plus récent.
 
 Ne pas utiliser `kotlin package -f executable-jar` ni `kotlin run -v release` : avec le Toolchain 0.13,
 le jar produit perd une bibliothèque de Compose et plante (détails dans `packaging/macos.sh`).
@@ -101,7 +105,7 @@ Solitaire classique :
 - `shared/src/board/` : placement et animation des cartes, souris, lumière de la table (`Backdrop.kt`).
 
 La collection : `shared/src/collection/`. Ses cartes sont rendues trois fois plus fines que celles de la table
-(`shared/resources/collection/`), pour rester nettes quand on zoome.
+(`shared/composeResources/files/collection/`), pour rester nettes quand on zoome.
 
 En commun : `shared/src/ui/` (le menu en cartes, `MenuScreen.kt`, et l'interface du classique) et `shared/src/GameController.kt`, qui relie le tout.
 
@@ -136,4 +140,4 @@ Le jeu doit rester jouable avec une vue floue ou fatiguée : textes en Lexend (j
 couleur et un symbole par famille (ou par figure au solitaire classique). Pour vérifier un changement, flouter une
 capture : `SOLITAIRE_SHOTS=/chemin/captures ./kotlin test -m shared` les enregistre.
 
-Police : Lexend, licence OFL (`shared/resources/fonts/OFL.txt`).
+Police : Lexend, licence OFL (`shared/composeResources/files/fonts/OFL.txt`).

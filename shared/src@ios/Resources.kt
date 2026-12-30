@@ -12,7 +12,7 @@ import platform.posix.memcpy
 /** Les ressources sont rangées dans le paquet de l'application, avec leurs dossiers. */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun resource(path: String): ByteArray {
-    val data = NSData.dataWithContentsOfFile("${NSBundle.mainBundle.resourcePath}$path") ?: error("Ressource introuvable : $path")
+    val data = NSData.dataWithContentsOfFile("${NSBundle.mainBundle.resourcePath}/compose-resources/$RESOURCES$path") ?: error("Ressource introuvable : $path")
     val bytes = ByteArray(data.length.toInt())
     if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
     return bytes

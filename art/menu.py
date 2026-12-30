@@ -1,7 +1,7 @@
 # Les six cartes du menu, dans le cadre des cartes du jeu : un chiffre romain, une scene, et un bandeau vide pour le titre.
 import base64
 from images import *
-VILLAGEOIS=Path(__file__).resolve().parent.parent/"shared/resources/journey/face.webp"
+VILLAGEOIS=Path(__file__).resolve().parent.parent/"shared/composeResources/files/journey/face.webp"
 def image(f,x,y,w,h): return f'<image href="data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}" x="{x}" y="{y}" width="{w}" height="{h}"/>'
 def lampion(x,y): return L(f"M{x},{y} V{y+58}",9,INK)+L(f"M{x},{y} V{y+58}",4,"#8a5434")+P(f"M{x-10},{y-24} h20 v24 h-20Z","#ffe27f",4)+P(f"M{x-13},{y-24} L{x},{y-36} L{x+13},{y-24}Z","#6b3d22",4)
 def aventure(): # les jardins, le chateau peint, et quelqu'un de beaucoup trop content d'y aller

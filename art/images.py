@@ -5,7 +5,7 @@ from dessin import *
 from portraits import *
 from valet import valet, calques, commun, COMMUNS
 import dame
-FONT=Path(__file__).resolve().parent.parent/"shared/resources/fonts/Lexend.ttf"
+FONT=Path(__file__).resolve().parent.parent/"shared/composeResources/files/fonts/Lexend.ttf"
 FAMILLES=("pirate","dino","fantome","robot")   # meme ordre que Family dans le moteur
 COULEUR={"pirate":"#c8402f","dino":"#4c8a3f","fantome":"#6a58b8","robot":"#cf7f1f"}
 FOND={"pirate":("#e8b765",OR),"dino":("#b9cf7c","#fff3c0"),"fantome":("#35386b","#a9b0ff"),"robot":("#54475f","#d9b8f0")}

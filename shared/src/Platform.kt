@@ -6,6 +6,9 @@ package solitaire.app
 /** Le contenu d'un fichier des ressources du jeu. [path] commence par « / », comme `/journey/face.webp`. */
 internal expect fun resource(path: String): ByteArray
 
+/** Où le Toolchain range les fichiers de shared/composeResources/files/, une fois l'application construite. */
+internal const val RESOURCES = "composeResources/solitaire.app.resources/files"
+
 /** Un cache qu'on peut lire et remplir depuis plusieurs fils d'exécution à la fois. */
 internal expect class Memo<K : Any, V : Any>() {
     /** La valeur de [key], calculée par [make] la première fois. */

@@ -19,6 +19,10 @@ settings:
   compose:
     enabled: true
     version: 1.13.0 # va de pair avec la version de Skiko de desktopApp/module.yaml
+    # Les images et la police sont dans composeResources/files/ : le Toolchain les copie dans l'application de chaque
+    # plateforme, ce qu'il ne fait pas pour resources/ sur iOS. resource() les lit sous ce nom.
+    resources:
+      packageName: solitaire.app.resources
   kotlin:
     # Memo et Speaker sont des classes `expect` : encore en bêta dans Kotlin, mais stables pour un usage aussi simple.
     freeCompilerArgs: [-Xexpect-actual-classes]

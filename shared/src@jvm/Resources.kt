@@ -3,7 +3,7 @@ package solitaire.app
 import java.util.concurrent.ConcurrentHashMap
 
 internal actual fun resource(path: String): ByteArray =
-    Resources::class.java.getResourceAsStream(path)?.use { it.readBytes() } ?: error("Ressource introuvable : $path")
+    Resources::class.java.getResourceAsStream("/$RESOURCES$path")?.use { it.readBytes() } ?: error("Ressource introuvable : $path")
 
 private object Resources
 
