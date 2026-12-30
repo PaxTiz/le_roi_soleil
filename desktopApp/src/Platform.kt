@@ -1,9 +1,12 @@
 package solitaire.app
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.skiaPaint
@@ -15,6 +18,8 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.MaskFilter
 import org.jetbrains.skia.MipmapMode
 import org.jetbrains.skia.Rect
+import org.jetbrains.skia.RuntimeEffect
+import org.jetbrains.skia.RuntimeShaderBuilder
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -45,5 +50,22 @@ private val SMOOTH = FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR)
 internal fun Paint.blurred(sigma: Float): Paint = apply { skiaPaint.maskFilter = blurs.computeIfAbsent(sigma) { MaskFilter.makeBlur(FilterBlurMode.NORMAL, it) } }
 
 private val blurs = ConcurrentHashMap<Float, MaskFilter>()
+
+/**
+ * Un dégradé calculé pixel par pixel par [code], écrit en SkSL. Sur Android, AGSL en dérive et le lit presque tel
+ * quel, à partir d'Android 13 ; sur iOS, Compose dessine aussi avec Skia.
+ */
+internal class Effect(code: String) {
+    private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(code))
+
+    fun uniform(name: String, vararg values: Float) = when (values.size) {
+        1 -> builder.uniform(name, values[0])
+        2 -> builder.uniform(name, values[0], values[1])
+        3 -> builder.uniform(name, values[0], values[1], values[2])
+        else -> builder.uniform(name, values[0], values[1], values[2], values[3])
+    }
+
+    fun brush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
+}
 
 private object Platform

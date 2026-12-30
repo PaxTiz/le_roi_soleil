@@ -2,10 +2,9 @@ package solitaire.app.families
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import org.jetbrains.skia.Image
+import solitaire.app.artwork
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 import java.util.concurrent.ConcurrentHashMap
@@ -62,7 +61,6 @@ object FamilyArt {
     val symbolSize = IntSize(98, 98)
 
     private fun image(name: String) = cache.computeIfAbsent(name) {
-        val bytes = FamilyArt::class.java.getResourceAsStream("/families/$name.webp")!!.readBytes()
-        Image.makeFromEncoded(bytes).toComposeImageBitmap()
+        artwork("/families/$name.webp")
     }
 }

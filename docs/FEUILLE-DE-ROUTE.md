@@ -11,8 +11,8 @@ une ligne ici.
 **Jouable** : l'aventure en deux actes, avec une carte tirée au hasard et un caprice par boss ; les deux adversaires à une
 table seule ; la collection ; le solitaire classique. Les tests passent.
 
-**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). `Pen` et tout ce qui dessine avec lui n'appellent plus
-Skia ; il reste la collection, le fond du solitaire classique et deux décodages d'images.
+**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Plus rien n'appelle Skia hors de `Platform.kt` ; il faut
+maintenant séparer l'interface commune du lancement sur ordinateur.
 
 **À juger en jouant** :
 
@@ -83,22 +83,21 @@ taille de l'écran**.
 
 | Sujet | Ce qui coince |
 |---|---|
-| **Dessin** | Au départ, 16 fichiers (4 200 lignes sur 9 800) appelaient directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique. Il en reste 4, plus `Platform.kt` |
+| **Dessin** | Au départ, 16 fichiers (4 200 lignes sur 9 800) appelaient directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique. **Fait** : seul `Platform.kt` appelle encore Skia |
 | **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle serait réduite d'environ moitié, donc illisible. Une tablette l'affiche presque en taille réelle |
 | **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). Piste : l'appui long |
 | **Sons, sauvegardes** | Écrits pour le bureau, à refaire par plateforme. Quelques petits fichiers |
 
 **Les étapes**
 
-1. Remplacer Skia par le dessin commun de Compose. **Fait pour `Pen`** et ce qui dessine avec lui : les décors, les
-   marionnettes, le plateau, l'écran de lancement. Les captures avant et après ne diffèrent que par le hasard des
+1. **Fait** : remplacer Skia par le dessin commun de Compose. Les captures avant et après ne diffèrent que par le hasard des
    parties, et par les bords des images tournées, désormais lissés. Ce que Compose ne fait pas seul est rangé dans
    `Platform.kt`, le seul fichier à écrire pour chaque plateforme : le flou, le décodage des images, et leur dessin.
    Compose refait l'image native à chaque dessin et ne mêle pas deux tailles réduites : le personnage changeait de
    netteté en marchant, et le rendu de l'aventure prenait 40 % de plus. Les formes les plus fréquentes de `Pen` réutilisent
-   leur tracé : un tracé neuf attend le ramasse-miettes pour libérer sa mémoire, d'où de petits à-coups. Restent
-   `CollectionScreen`, `Backdrop` (le fond animé, un shader Skia), et le décodage des images de `MenuScreen` et
-   `FamilyArt`.
+   leur tracé : un tracé neuf attend le ramasse-miettes pour libérer sa mémoire, d'où de petits à-coups. Le fond animé
+   du solitaire classique est un shader écrit en SkSL : `Effect` le charge. Sur iOS, Compose dessine aussi avec Skia ;
+   sur Android, AGSL en dérive et le lit presque tel quel, à partir d'Android 13 ; en deçà, il faudra un fond fixe.
 2. Séparer l'interface commune du lancement sur ordinateur.
 3. Afficher les jardins et une table sur Android, puis sur iOS, et mesurer la fluidité.
 4. Remplacer le survol par un geste qui marche partout.

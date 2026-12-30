@@ -39,10 +39,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isShiftPressed
@@ -56,16 +58,9 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.jetbrains.skia.FilterBlurMode
-import org.jetbrains.skia.FilterMipmap
-import org.jetbrains.skia.FilterMode
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.MaskFilter
-import org.jetbrains.skia.Matrix33
-import org.jetbrains.skia.MipmapMode
-import org.jetbrains.skia.Paint
-import org.jetbrains.skia.RRect
-import org.jetbrains.skia.Rect
+import solitaire.app.artwork
+import solitaire.app.blurred
+import solitaire.app.drawArtwork
 import solitaire.app.families.FamilyArt
 import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
@@ -391,7 +386,7 @@ private fun Details(controller: CollectionController, who: Member) {
 
 /**
  * La carte, en perspective : sa face tant qu'elle regarde le joueur, son dos sinon.
- * Un plan qui tourne puis s'éloigne revient à une homographie, que Skia applique telle quelle.
+ * Un plan qui tourne puis s'éloigne revient à une homographie, que le dessin applique telle quelle.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.card(who: Member, center: Offset, spin: Spin, zoom: Float, pan: Offset, appear: Float) {
     val unit = density
@@ -400,43 +395,46 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.card(who: Member, c
     val m = spin.matrix()
     val distance = 3.4f * height
     val front = m[8] > 0
-    val perspective = Matrix33(m[0], m[1], 0f, m[3], m[4], 0f, -m[6] / distance, -m[7] / distance, 1f)
+    // Compose range ses matrices 4 × 4 colonne par colonne : la ligne du bas porte la perspective.
+    val perspective = Matrix().apply {
+        values[Matrix.ScaleX] = m[0]
+        values[Matrix.SkewX] = m[1]
+        values[Matrix.SkewY] = m[3]
+        values[Matrix.ScaleY] = m[4]
+        values[Matrix.Perspective0] = -m[6] / distance
+        values[Matrix.Perspective1] = -m[7] / distance
+    }
     val at = (center + pan) * unit
     drawIntoCanvas {
-        val canvas = it.skiaCanvas
+        val canvas = it
         // L'ombre tombe un peu plus bas que la carte, comme posée sous une lampe.
         canvas.save()
         canvas.translate(at.x + 10 * unit, at.y + 24 * unit)
         canvas.concat(perspective)
-        canvas.drawRRect(RRect.makeXYWH(-width * .48f, -height * .48f, width * .96f, height * .96f, width * .06f), shadow(unit))
+        canvas.drawRoundRect(-width * .48f, -height * .48f, width * .48f, height * .48f, width * .06f, width * .06f, shadow(unit))
         canvas.restore()
         canvas.save()
         canvas.translate(at.x, at.y)
         canvas.concat(perspective)
         if (!front) canvas.scale(-1f, 1f)
         val image = if (front) CollectionArt.face(who) else CollectionArt.back
-        canvas.drawImageRect(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeXYWH(-width / 2, -height / 2, width, height), SMOOTH, PAINT, true)
+        canvas.drawArtwork(image, -width / 2, -height / 2, width, height, PAINT)
         canvas.restore()
     }
 }
 
 private val shadows = HashMap<Float, Paint>()
 private fun shadow(unit: Float) = shadows.getOrPut(unit) {
-    Paint().apply {
-        color = 0x8C000000.toInt()
-        isAntiAlias = true
-        maskFilter = MaskFilter.makeBlur(FilterBlurMode.NORMAL, 16 * unit)
-    }
+    Paint().apply { color = Color(0x8C000000) }.blurred(16 * unit)
 }
-private val PAINT = Paint().apply { isAntiAlias = true }
-private val SMOOTH = FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR)
+private val PAINT = Paint()
 
 /** Les cartes en grand (art/exporter.sh les rend trois fois plus fines que celles de la table). */
 object CollectionArt {
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, Image>()
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
     fun face(who: Member) = image("${who.family.ordinal}-${who.age}")
     val back get() = image("dos")
     private fun image(name: String) = cache.computeIfAbsent(name) {
-        Image.makeFromEncoded(CollectionArt::class.java.getResourceAsStream("/collection/$name.webp")!!.readBytes())
+        artwork("/collection/$name.webp")
     }
 }

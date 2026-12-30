@@ -30,7 +30,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
@@ -40,10 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.skia.Image
 import solitaire.app.CARDS
 import solitaire.app.GameController
 import solitaire.app.MenuItem
+import solitaire.app.artwork
 import solitaire.app.Screen
 import solitaire.app.families.Choice
 import solitaire.app.families.InkButton
@@ -282,6 +281,6 @@ internal fun Pen.ribbon() = at(620f, 166f) {
 }
 
 private object MenuArt {
-    private val images = ART.map { name -> lazy { Image.makeFromEncoded(MenuArt::class.java.getResourceAsStream("/menu/$name.webp")!!.readBytes()).toComposeImageBitmap() } }
+    private val images = ART.map { name -> lazy { artwork("/menu/$name.webp") } }
     operator fun get(index: Int): ImageBitmap = images[index].value
 }

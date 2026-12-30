@@ -4,10 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.asComposeShader
-import org.jetbrains.skia.RuntimeEffect
-import org.jetbrains.skia.RuntimeShaderBuilder
+import solitaire.app.Effect
 
 /**
  * Lumière de la table, calculée sur la même grille de pixels que les cartes et tramée comme sur une
@@ -49,14 +46,14 @@ half4 main(float2 coord) {
 
 @Composable
 fun Backdrop(stage: Stage, unit: Int, boardLeft: Int, modifier: Modifier) {
-    val builder = remember { RuntimeShaderBuilder(RuntimeEffect.makeForShader(SHADER)) }
+    val effect = remember { Effect(SHADER) }
     Canvas(modifier) {
         stage.frame // abonne ce dessin à l'animation
-        builder.uniform("size", size.width, size.height)
-        builder.uniform("unit", unit.toFloat())
-        builder.uniform("phase", stage.phase)
-        builder.uniform("progress", stage.progress)
-        builder.uniform("pulse", stage.pulseCenter.x + boardLeft, stage.pulseCenter.y, stage.pulse)
-        drawRect(ShaderBrush(builder.makeShader().asComposeShader()))
+        effect.uniform("size", size.width, size.height)
+        effect.uniform("unit", unit.toFloat())
+        effect.uniform("phase", stage.phase)
+        effect.uniform("progress", stage.progress)
+        effect.uniform("pulse", stage.pulseCenter.x + boardLeft, stage.pulseCenter.y, stage.pulse)
+        drawRect(effect.brush())
     }
 }
