@@ -20,7 +20,13 @@ internal expect class Memo<K : Any, V : Any>() {
 
 // --- Le chronomètre d'images (ui/Chrono.kt) ---
 
-/** Le chronomètre est-il demandé ? Décidé une fois pour toutes au lancement. */
+/**
+ * Le drapeau du chronomètre. À `false`, il n'existe pas : le compilateur retire son code de l'application iOS, et aucun
+ * argument de lancement ne le réveille. À passer à `true` le temps d'une mesure, sans le commiter.
+ */
+internal const val CHRONO = false
+
+/** Le chronomètre est-il demandé au lancement ? Jamais sans [CHRONO]. */
 internal expect val chronoAsked: Boolean
 
 /** L'heure en nanosecondes, sur l'horloge qui date les [MemoryPass]. */

@@ -2,7 +2,7 @@ package solitaire.app
 
 import java.lang.management.ManagementFactory
 
-internal actual val chronoAsked: Boolean = System.getenv("SOLITAIRE_CHRONO") != null
+internal actual val chronoAsked: Boolean get() = CHRONO && System.getenv("SOLITAIRE_CHRONO") != null
 
 internal actual fun clockNanos(): Long = System.nanoTime()
 

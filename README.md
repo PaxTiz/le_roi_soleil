@@ -26,7 +26,8 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ```
 
 Pour jouer sur iPhone ou iPad : ouvrir `iosApp/module.xcodeproj` dans Xcode et lancer (⌘R) sur un simulateur ou un
-appareil. L'app demande iOS 17 ou plus récent.
+appareil. L'app demande iOS 17 ou plus récent. Le schéma `app` sert à jouer ; `iosApp` sert à
+[mesurer la fluidité](#mesurer-la-fluidité).
 
 Ne pas utiliser `kotlin package -f executable-jar` ni `kotlin run -v release` : avec le Toolchain 0.13,
 le jar produit perd une bibliothèque de Compose et plante (détails dans `packaging/macos.sh`).
@@ -128,6 +129,19 @@ class RedCardsPayDouble(private val base: Rules) : Rules by base {
 
 Elle s'active dans `gameFor` (`GameController.kt`) : `Game(Klondike(drawCount).with(::RedCardsPayDouble))`.
 Elles s'empilent, et l'interface, les indices et le score suivent. `MechanicsTest` en montre deux.
+
+## Mesurer la fluidité
+
+Un chronomètre d'images (`shared/src/ui/Chrono.kt`) affiche la cadence et écrit dans la console chaque image de plus de
+20 ms, avec la scène où elle est tombée. Il est éteint par un drapeau, et absent de l'application iOS :
+
+1. Passer `CHRONO` à `true` dans `shared/src/Platform.kt`, sans commiter ce changement.
+2. Sur iPhone, lancer le schéma `iosApp` : il construit en Release, passe l'argument `-chrono-direct` et affiche le cadre
+   d'Apple. `-chrono` mesure le rendu habituel, mais ne voit pas les images sautées par le fil de rendu.
+   Sur ordinateur : `SOLITAIRE_CHRONO=1 ./kotlin run -m desktopApp`.
+3. Remettre `CHRONO` à `false`.
+
+Mesurer en Release : en Debug, tout est bien plus lent.
 
 ## Sauvegardes
 
