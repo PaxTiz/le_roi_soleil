@@ -291,7 +291,8 @@ règle.
   rebondit. Si l'aventure est perdue, il tombe *sur* le villageois.
 - **Une cinématique ne se passe qu'avec son bouton « Passer »** (le lever de rideau, l'entracte) : un clic ou une touche
   de trop la gâchait. Le bouton saute à la fin, sur un fondu. Les petites animations, elles, s'accélèrent d'un clic.
-- **La trappe** est la première surprise : le villageois a le temps de regarder le joueur avant de tomber.
+- **La trappe** est la première surprise : le villageois a le temps de regarder le joueur avant de tomber. Plus large que
+  le trou, il s'étire pour y passer.
 - Plus tard : la canne qui tire le villageois hors de scène, et le noir complet.
 
 ### Un acte par adversaire

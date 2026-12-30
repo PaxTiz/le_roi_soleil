@@ -533,6 +533,7 @@ internal object Garden {
     // --- Le joueur ---
 
     const val HOLE = .36f
+    private const val FAR = 9000f
 
     private fun holeAt(show: Show): List<Spot3> {
         val p = standAt(show.at)
@@ -588,8 +589,32 @@ internal object Garden {
         val drop = ((show.fall - .62f) / .3f).coerceAtLeast(0f)
         if (drop >= 1f) return
         val float = if (show.fall > .1f) .10f + .02f * sin(show.fall * 60) else 0f
-        val well = hull(holeAt(show).flatMap { listOf(it, it.copy(y = it.y + 5f)) })
-        clip(well) { standing(p.copy(y = p.y + float - 3.4f * drop * drop), .92f) { picture(image, -120f, -250f, 240f, 270f) } }
+        if (drop == 0f) return standing(p.copy(y = p.y + float), .92f) { picture(image, -120f, -250f, 240f, 270f) }
+        val deep = p.copy(y = p.y + float - 3.4f * drop * drop)
+        clip(aboveHole(show)) {
+            // La perspective l'écarterait du trou à mesure qu'il s'enfonce.
+            canvas.translate(at(p).x - at(deep).x, 0f)
+            standing(deep, .92f) {
+                // Plus large que le trou, il s'y étire.
+                canvas.scale(1 - .5f * smooth(drop / .45f), 1 + .12f * smooth(drop / .45f))
+                picture(image, -120f, -250f, 240f, 270f)
+            }
+        }
+    }
+
+    /** Tout ce qui est au-dessus du sol, et l'intérieur du trou jusqu'à son bord avant : le sol cache le reste. */
+    private fun Pen.aboveHole(show: Show): Path {
+        val edge = holeAt(show).map(::at)
+        val middle = (edge.minOf { it.y } + edge.maxOf { it.y }) / 2
+        val front = edge.filter { it.y >= middle }.sortedBy { it.x }
+        return Path().apply {
+            moveTo(-FAR, -FAR)
+            lineTo(-FAR, middle)
+            for (point in front) lineTo(point.x, point.y)
+            lineTo(FAR, middle)
+            lineTo(FAR, -FAR)
+            close()
+        }
     }
 
     // --- La lumière ---
