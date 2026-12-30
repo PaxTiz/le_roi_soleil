@@ -11,9 +11,9 @@ une ligne ici.
 **Jouable** : l'aventure en deux actes, avec une carte tirée au hasard et un caprice par boss ; les deux adversaires à une
 table seule ; la collection ; le solitaire classique. Les tests passent.
 
-**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Le jeu se lance dans le simulateur de l'iPhone ; ce
-qu'il reste à adapter est détaillé dans [MOBILE.md](MOBILE.md), en commençant par la zone sûre, la carte « Quitter » et
-les raccourcis affichés.
+**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Le jeu se joue sur un iPhone ; ce qu'il reste à adapter
+est détaillé dans [MOBILE.md](MOBILE.md) : la fluidité des salons, puis Android, et seulement ensuite les corrections
+mobiles, faites une seule fois pour les deux systèmes.
 
 **À juger en jouant** :
 
@@ -109,11 +109,13 @@ taille de l'écran**.
 3. **Fait pour iOS** : lancer le jeu sur un téléphone. Le module `iosApp/` l'affiche dans un écran Compose ; le menu
    s'affiche dans le simulateur de l'iPhone 17 Pro. Les images et la police sont passées dans
    `shared/composeResources/files/` : sur iOS, le Toolchain ne copie que les ressources rangées à la façon de Compose.
-   Le projet Xcode demande iOS 17, pour tourner sur les simulateurs installés. Reste à mesurer la fluidité dans les
-   jardins et à une table, puis à faire de même sur Android, qui demande d'accepter la licence de son SDK.
-4. Les petites choses décidées : retirer « Quitter », cacher les raccourcis clavier, garder l'interface dans la zone sûre.
-5. Remplacer le survol par un geste qui marche partout.
-6. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
+   Le projet Xcode demande iOS 17, pour tourner sur les simulateurs installés. Le jeu tourne aussi sur un iPhone 15, à 60
+   images par seconde presque partout ; ce qui accroche encore est dans [MOBILE.md](MOBILE.md#6-la-plateforme).
+4. **Décidé** : faire de même sur Android, avant toute correction mobile. Les étapes suivantes se feront ainsi une seule
+   fois, proprement, pour les deux systèmes. La licence du SDK s'accepte à la main.
+5. Les petites choses décidées : retirer « Quitter », cacher les raccourcis clavier, garder l'interface dans la zone sûre.
+6. Remplacer le survol par un geste qui marche partout.
+7. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
 
 Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
 

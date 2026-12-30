@@ -1,8 +1,8 @@
 # Adapter le jeu au mobile
 
 Ce qu'il faut changer pour qu'on joue au téléphone et à la tablette aussi bien qu'à l'ordinateur. État au 30 décembre
-2026 : le jeu se lance dans le simulateur de l'iPhone 17 Pro, le menu s'affiche avec ses images, sa police et ses
-dessins. Rien n'est encore adapté au toucher ni à la taille de l'écran.
+2026 : le jeu se joue sur un iPhone 15, fluide presque partout. Rien n'est encore adapté au toucher ni à la taille de
+l'écran.
 
 Ce document détaille le chantier 1 de la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile). Comme elle, tout
 y est proposé tant que ce n'est pas marqué « décidé ».
@@ -41,6 +41,11 @@ quelle ; le téléphone, non.
   maquette de la table sur téléphone » de la feuille de route, à faire avant d'ajouter d'autres écrans.
 - Le format, aussi : un iPhone couché est bien plus allongé que la scène (2,2 contre 1,6). Les décors comblent déjà les
   côtés au menu ; ailleurs, cette largeur peut accueillir les boutons plutôt que les laisser sous la table.
+
+**Déjà vu sur un iPhone 15** : à la table de la Dame, la colonne de gauche porte cinq boutons quand on a un passe-droit,
+et il n'y a de la place que pour quatre. Le premier, le jaune (« Passe-droit »), est coupé : sur une scène de 780 unités
+de haut, il descend jusqu'à 602 et « Indice », dessiné par-dessus, commence à 577 (`LadyRail`, dans `LadyScene.kt`). À la
+table du Valet, le même bouton s'arrête à 577 : il tient tout juste (`Rail`, dans `FamilyScreen.kt`).
 
 ## 2. La zone sûre
 
@@ -134,8 +139,20 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   limiter à 60, ou ralentir quand rien ne bouge.
 - **La mémoire** : les images décodées restent en mémoire pour toute la partie, et celles de la collection sont trois
   fois plus fines que celles de la table. iOS ferme les applications trop gourmandes : à mesurer sur un appareil.
-- **La fluidité** : à mesurer dans les jardins et à une table, d'abord dans le simulateur, puis sur un appareil. Le
-  simulateur ne dit rien de la vitesse réelle.
+- **La fluidité** : mesurée sur un iPhone 15 en Release, pendant une aventure presque entière. Moins d'une image sur cent
+  dépasse 20 ms. Ce qui accroche encore, en part d'images lentes :
+
+  | Scène | Jardins | Salons |
+  |---|---|---|
+  | Marche d'une estrade à l'autre | 2,2 % | 6,6 % |
+  | Plongée vers une table, et retour | 3,4 % | 19,2 % |
+  | Au repos, à une table | moins de 1 % | moins de 1 % |
+
+  À faire, dans l'ordre : les salons quand la caméra bouge (piste : les miroirs et le parquet, redessinés à chaque
+  image), l'entracte (4 % d'images lentes), et l'à-coup au lancement d'une aventure. Pour mesurer, voir le
+  [README](../README.md#mesurer-la-fluidité). Le simulateur sert à comparer deux versions, pas à juger la vitesse réelle.
+- **Le mode jeu** : fait (`LSSupportsGameMode` dans `Info.plist`, à partir d'iOS 18.6). iOS réduit alors ce qui tourne en
+  arrière-plan.
 - **Installer sur un vrai iPhone** : le projet Xcode a son équipe de signature. Avec un compte Apple gratuit,
   l'application installée expire au bout de sept jours.
 - **L'icône et l'écran de lancement** : l'application n'a pas encore d'icône sur iOS ; `packaging/icon.icns` peut servir
@@ -149,11 +166,16 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
 
 ## Dans quel ordre
 
-1. **Les petites choses décidées** : retirer « Quitter », cacher les raccourcis, garder l'interface dans la zone sûre.
+**Décidé** : préparer Android avant les corrections mobiles (la zone sûre, le toucher, la taille de l'écran…), pour les
+faire proprement, une seule fois, sur les deux systèmes.
+
+1. **La fluidité**, en cours sur iOS : restent les salons, l'entracte et le lancement d'une aventure.
+2. **Préparer Android** : que le jeu s'y lance et s'y joue, sans rien adapter encore. La licence du SDK s'accepte à la
+   main, jamais par un script. Il faut un module de lancement, l'équivalent Android de ce qui est écrit dans `src@ios/`,
+   et sortir `Skia.kt` du code commun (voir la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
+3. **Les petites choses décidées** : retirer « Quitter », cacher les raccourcis, garder l'interface dans la zone sûre.
    Peu de code, et le jeu devient montrable sur un téléphone.
-2. **Mesurer la fluidité** dans les jardins et à une table, dans le simulateur puis sur un iPhone.
-3. **Le geste qui remplace le survol**, le même partout.
-4. **La maquette du téléphone** : la taille de la scène, la table, la bataille, la carte, puis la collection et ce qui
+4. **Le geste qui remplace le survol**, le même partout.
+5. **La maquette du téléphone** : la taille de la scène, la table, la bataille, la carte, puis la collection et ce qui
    doit défiler.
-5. **Le son sur iOS**, la pause en arrière-plan, l'icône.
-6. **Android**, une fois tout cela réglé sur iOS.
+6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.
