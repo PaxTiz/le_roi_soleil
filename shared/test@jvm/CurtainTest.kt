@@ -9,51 +9,71 @@ import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.Bitmap
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
-import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Garden
+import solitaire.app.journey.Pen
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
 import solitaire.engine.families.Act
+import solitaire.engine.families.Place
+import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Derrière le rideau fermé, la scène n'est pas dessinée : il faut qu'il la cache vraiment, au pixel près. */
+/** Derrière le rideau, la scène est une image gardée d'une fois sur l'autre : elle doit rester celle qu'on dessinerait. */
 class CurtainTest {
     init {
         // Compose ne prépare de quoi dessiner qu'à sa première fenêtre, et les décors en ont besoin dès leur création.
         ImageComposeScene(1, 1).close()
     }
 
-    private fun pixels(show: Show, margin: Offset, scene: Boolean): ByteArray {
-        val width = ((MIN_WIDTH + 2 * margin.x) * 1.5f).toInt()
-        val height = ((MIN_HEIGHT + 2 * margin.y) * 1.5f).toInt()
-        val window = ImageComposeScene(width, height, Density(1.5f)) {
-            Canvas(Modifier.fillMaxSize()) {
-                if (scene) stage(margin) { Garden.draw(it, show) }
-                stage(margin) { FrontStage.draw(it, show, FrontStage.frame(show), margin.x, margin.y) }
-            }
-        }
+    private fun pixels(margin: Offset, density: Float, draw: (Pen) -> Unit): ByteArray {
+        val width = ((MIN_WIDTH + 2 * margin.x) * density).toInt()
+        val height = ((MIN_HEIGHT + 2 * margin.y) * density).toInt()
+        val window = ImageComposeScene(width, height, Density(density)) { Canvas(Modifier.fillMaxSize()) { stage(margin, draw) } }
         return Bitmap.makeFromImage(window.render(0)).readPixels()!!.also { window.close() }
     }
 
+    /** Les écarts de couleur entre la scène gardée et la scène dessinée. */
+    private fun gaps(show: Show, margin: Offset, density: Float): List<Int> {
+        val still = pixels(margin, density) { Garden.still(it, show, margin.x, margin.y) }
+        val live = pixels(margin, density) { Garden.draw(it, show) }
+        return still.indices.map { abs((still[it].toInt() and 255) - (live[it].toInt() and 255)) }
+    }
+
+    private fun gap(show: Show, margin: Offset, density: Float = 1.5f): Int = gaps(show, margin, density).max()
+
     @Test
-    fun `le rideau fermé cache toute la scène`() {
+    fun `la scène gardée est celle qu'on dessinerait`() {
         // L'écran de l'ordinateur, un téléphone couché, une tablette.
         for (margin in listOf(Offset.Zero, Offset(230f, 0f), Offset(0f, 75f))) for (act in Act.entries) {
-            val show = Show().apply { this.act = act; curtain = 1f }
-            assertTrue(FrontStage.hides(show))
-            // Pas assertContentEquals : son message contiendrait des millions de pixels.
-            assertTrue(pixels(show, margin, scene = true).contentEquals(pixels(show, margin, scene = false)), "$act, marges $margin")
+            val gap = gap(Show().apply { this.act = act }, margin)
+            assertTrue(gap <= 2, "$act, marges $margin : écart de $gap")
         }
     }
 
     @Test
-    fun `on dessine la scène dès qu'elle peut se voir`() {
-        fun hides(change: Show.() -> Unit) = FrontStage.hides(Show().apply { curtain = 1f; change() })
-        assertFalse(hides { curtain = .999f })
-        assertFalse(hides { dive = .1f })
-        assertFalse(hides { close = .1f })
-        assertFalse(hides { blackout = 1f })
+    fun `une tablette la reçoit aussi nette, en deux bandes`() {
+        // Couper en bandes change à peine quelques bords.
+        val gaps = gaps(Show(), Offset(0f, 75f), density = 2.2f)
+        val share = gaps.count { it > 2 } / gaps.size.toFloat()
+        assertTrue(share < .001f, "${share * 100} % d'écarts")
+    }
+
+    @Test
+    fun `elle reste nette à l'échelle d'un iPhone`() {
+        val scale = 1206 / MIN_HEIGHT
+        val gap = gap(Show(), Offset((2622 / scale - MIN_WIDTH) / 2, 0f), scale)
+        assertTrue(gap <= 2, "écart de $gap")
+    }
+
+    @Test
+    fun `elle suit ce qui change`() {
+        val show = Show()
+        val changes = listOf<Show.() -> Unit>({ path = listOf(Place.FrontLeft) }, { open = 1f }, { candles = 1 }, { dive = .3f }, { veil = 1f }, { act = Act.Salons })
+        for ((i, change) in changes.withIndex()) {
+            show.change()
+            val gap = gap(show, Offset.Zero)
+            assertTrue(gap <= 2, "changement $i : écart de $gap")
+        }
     }
 }

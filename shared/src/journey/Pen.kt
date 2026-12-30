@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.toPath
 import solitaire.app.Memo
+import solitaire.app.Still
 import solitaire.app.drawArtwork
 import kotlin.math.PI
 import kotlin.math.abs
@@ -75,8 +76,11 @@ class Camera(val eyeX: Float, val eyeY: Float, val eyeZ: Float, val pitch: Float
 
 fun smooth(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
-/** Dessine au trait d'encre, à plat ou dans la perspective de [camera]. L'unité est celle de l'écran de jeu, 1240 × 780. */
-class Pen(val canvas: Canvas, var camera: Camera) {
+/**
+ * Dessine au trait d'encre, à plat ou dans la perspective de [camera]. L'unité est celle de l'écran de jeu, 1240 × 780, et
+ * [scale] dit combien de pixels elle fait.
+ */
+class Pen(val canvas: Canvas, var camera: Camera, val scale: Float = 1f) {
     private val filler = Paint()
     private val liner = Paint().apply {
         style = PaintingStyle.Stroke
@@ -188,6 +192,10 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     }
 
     fun layer(alpha: Float, draw: () -> Unit) = if (alpha >= 1f) draw() else layer(Paint().apply { this.alpha = alpha.coerceAtLeast(0f) }, draw)
+
+    /** Un dessin qu'on garde tant que [key] ne change pas : voir [Still]. */
+    internal fun still(still: Still, key: Any, left: Float, top: Float, width: Float, height: Float, draw: (Pen) -> Unit) =
+        still.draw(canvas, key, left, top, width, height, scale) { draw(Pen(it, camera, scale)) }
 
     // --- Dans le décor ---
 

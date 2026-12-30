@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import solitaire.app.Still
 import solitaire.app.blurred
 import solitaire.app.families.LadyLayers
 import solitaire.app.families.LadyMotion
@@ -212,6 +213,12 @@ internal object Garden {
         if (show.blackout > 0f) pen.flood(NIGHT, show.blackout * .93f)
         pen.canvas.restore()
     }
+
+    private val still = Still()
+
+    /** La scène figée, avec tout ce que montre la fenêtre : on ne la repeint que si [show] change. */
+    fun still(pen: Pen, show: Show, marginX: Float, marginY: Float, valet: ValetMotion? = null, lady: LadyMotion? = null) =
+        pen.still(still, show.pose, -marginX, -marginY, 1240 + 2 * marginX, 780 + 2 * marginY) { draw(it, show, valet, lady = lady) }
 
     // --- Le théâtre ---
 

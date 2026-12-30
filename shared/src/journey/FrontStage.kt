@@ -8,7 +8,9 @@ import androidx.compose.ui.graphics.vector.PathBuilder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import solitaire.app.Still
 
 /** Ce qui est plus près de nous que la scène : le grand rideau, les draperies, et la rampe dont les bougies sont les vies. */
 internal object FrontStage {
@@ -40,24 +42,19 @@ internal object FrontStage {
         pen.footlights(show, marginX, marginY)
         pen.canvas.restore()
         val away = out * (280 + marginX)
-        pen.at(-away, 0f) { pen.drape(marginX, marginY) }
+        pen.at(-away, 0f) { pen.hanging(marginX, marginY) }
         pen.canvas.save()
         pen.canvas.translate(1240 + away, 0f)
         pen.canvas.scale(-1f, 1f)
-        pen.drape(marginX, marginY)
+        pen.hanging(marginX, marginY)
         pen.canvas.restore()
-        pen.at(0f, -out * (120 + marginY)) { pen.valance(marginX, marginY) }
+        pen.at(0f, -out * (120 + marginY)) {
+            pen.still(valance, marginY, -marginX, -marginY, 1240 + 2 * marginX, 62 + marginY) { it.valance(marginX, marginY) }
+        }
     }
 
     /** Ce que le théâtre encadre encore, debout dans les jardins : la caméra le dépasse en plongeant ou en s'approchant. */
     fun frame(show: Show) = (1 - smooth(show.dive * 1.7f)) * (1 - show.close)
-
-    /**
-     * Le rideau fermé et la rampe cachent toute la scène : la redessiner à chaque image coûterait cher pour rien. Tombé sur
-     * quelqu'un, le rideau fait une bosse et laisse voir dessous. Entrouvert, on dessine tout : découper la scène au bord du
-     * rideau, qui bouge à chaque image, coûte plus cher encore à Skia.
-     */
-    fun hides(show: Show) = show.curtain >= 1f && frame(show) >= 1f && show.blackout == 0f
 
     /** Où passe la tête de celui qui regarde par le rideau : son visage. */
     val peekFace = Offset(905f, hem - 280)
@@ -128,6 +125,14 @@ internal object FrontStage {
         if (u > 0f && u < 1f) dot(12 * sin(u * 7 + it), -72 - u * 150, 7 + 16 * u, 0xFFD9D3E6.toInt(), .55f * (1 - u))
     }
 
+    // Les étoffes ne changent jamais : on les peint une fois. Leurs coins sont ceux de la fenêtre, pour tomber sur des pixels.
+    private val drape = Still()
+    private val valance = Still()
+    private val cloth = Still()
+
+    private fun Pen.hanging(marginX: Float, marginY: Float) =
+        still(drape, marginY, -marginX, -marginY, 190 + marginX, 780 + 2 * marginY) { it.drape(marginX, marginY) }
+
     private fun Pen.drape(marginX: Float, marginY: Float) {
         canvas.save()
         // L'étoffe s'élargit avec la fenêtre, sans que son bord bouge.
@@ -176,6 +181,18 @@ internal object FrontStage {
     private fun Pen.curtain(show: Show, marginX: Float, marginY: Float, crest: Float) {
         val caught = show.blackout > 0f
         val low = (if (caught) apron else hem) - (1 - show.curtain) * (DROP + marginY)
+        if (caught) velvet(low, true, marginX, marginY, crest) else {
+            // Il glisse d'un nombre entier de pixels, pour rester net.
+            val tall = DROP + marginY + 40
+            val top = ((low - tall + marginY) * scale).roundToInt() / scale - marginY
+            still(cloth, crest, -marginX, top, 1240 + 2 * marginX, tall + 4) { it.velvet(top + tall, false, marginX, marginY, crest) }
+        }
+        if (caught && show.curtain >= .98f) lostHat(show)
+        if (show.shake > 0f) dust(show.shake, low, marginX)
+    }
+
+    /** L'étoffe du rideau et son soleil. Son bord est à la hauteur [low], et fait une bosse s'il est tombé sur quelqu'un. */
+    private fun Pen.velvet(low: Float, caught: Boolean, marginX: Float, marginY: Float, crest: Float) {
         val left = -marginX - 20
         val right = 1260 + marginX
         val high = low - DROP - marginY - 40
@@ -213,8 +230,6 @@ internal object FrontStage {
         })
         line(cloth, 5f)
         emblem(620f, low - crest)
-        if (caught && show.curtain >= .98f) lostHat(show)
-        if (show.shake > 0f) dust(show.shake, low, marginX)
     }
 
     /** Le même soleil, sur l'enseigne de l'acte. */
