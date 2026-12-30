@@ -17,3 +17,19 @@ internal expect class Memo<K : Any, V : Any>() {
     /** La valeur de [key], si elle est déjà calculée. */
     fun find(key: K): V?
 }
+
+// --- Le chronomètre d'images (ui/Chrono.kt) ---
+
+/** Le chronomètre est-il demandé ? Décidé une fois pour toutes au lancement. */
+internal expect val chronoAsked: Boolean
+
+/** L'heure en nanosecondes, sur l'horloge qui date les [MemoryPass]. */
+internal expect fun clockNanos(): Long
+
+/** Ce que le ramasse-miettes a fait : [count] passages, le dernier de [start] à [end], et sa plus longue [pause]. */
+internal class MemoryPass(val count: Long, val pause: Long, val start: Long, val end: Long)
+
+internal expect class MemoryPasses() {
+    /** Ce qui s'est terminé depuis l'appel précédent, ou rien. */
+    fun poll(): MemoryPass?
+}

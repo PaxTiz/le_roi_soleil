@@ -289,6 +289,23 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     // --- La mise en scène ---
 
+    /** Ce que la scène joue en ce moment, pour le chronomètre d'images. */
+    internal val phase: String
+        get() = when {
+            seated -> "table"
+            show.change > 0f -> "changement de décor"
+            show.sleeves > 0f -> "manches"
+            show.unseat > 0f -> "trappe du Valet"
+            show.sign > 0f -> "enseigne"
+            show.peek > 0f -> "tête au rideau"
+            show.dive > 0f -> "plongée"
+            show.fall > 0f && show.fall < 1f -> "trappe"
+            show.walking -> "marche"
+            show.curtain > 0f -> "rideau"
+            show.close > 0f -> "gros plan"
+            else -> "scène"
+        }
+
     /** Joue le numéro demandé. Appelé par l'écran, dont l'horloge rythme les animations. */
     suspend fun perform() {
         when (cue) {

@@ -23,9 +23,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import solitaire.app.GameController
 import solitaire.app.Sfx
-import solitaire.app.artwork
+import solitaire.app.families.FamilyArt
 import solitaire.app.families.Ink
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
@@ -37,6 +39,7 @@ import solitaire.app.journey.Pen
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
 import solitaire.app.journey.svg
+import solitaire.engine.families.Member
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -117,10 +120,13 @@ private const val PULLED = 7
  */
 @Composable
 fun IntroScreen(controller: GameController) {
-    val faces = remember { (0 until 24).map { i -> load("/families/${i / 6}-${i % 6 + 1}.webp") } }
-    val back = remember { load("/families/dos.webp") }
+    // Les images de la table, déjà prêtes pour elle ensuite.
+    val faces = remember { Member.all.map(FamilyArt::face) }
+    val back = remember { FamilyArt.back }
     var time by remember { mutableFloatStateOf(0f) }
     val show = remember { Show().apply { curtain = 1f } }
+    // Décodées à leur premier affichage, les cartes du menu le feraient sursauter.
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { MenuArt.warmUp() } }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
         val cues = ArrayList<Pair<Float, Sfx>>()
@@ -161,8 +167,6 @@ fun IntroScreen(controller: GameController) {
         }
     }
 }
-
-private fun load(path: String) = artwork(path)
 
 private fun smooth(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 

@@ -49,6 +49,16 @@ internal object FrontStage {
         pen.at(0f, -out * (120 + marginY)) { pen.valance(marginX, marginY) }
     }
 
+    /** Ce que le théâtre encadre encore, debout dans les jardins : la caméra le dépasse en plongeant ou en s'approchant. */
+    fun frame(show: Show) = (1 - smooth(show.dive * 1.7f)) * (1 - show.close)
+
+    /**
+     * Le rideau fermé et la rampe cachent toute la scène : la redessiner à chaque image coûterait cher pour rien. Tombé sur
+     * quelqu'un, le rideau fait une bosse et laisse voir dessous. Entrouvert, on dessine tout : découper la scène au bord du
+     * rideau, qui bouge à chaque image, coûte plus cher encore à Skia.
+     */
+    fun hides(show: Show) = show.curtain >= 1f && frame(show) >= 1f && show.blackout == 0f
+
     /** Où passe la tête de celui qui regarde par le rideau : son visage. */
     val peekFace = Offset(905f, hem - 280)
 
@@ -198,7 +208,7 @@ internal object FrontStage {
             }
         }
         canvas.drawPath(cloth, Paint().apply {
-            blendMode = BlendMode.Multiply
+            blendMode = SHADE
             shader = linear(0f, low - DROP, 0f, low, 0f to 0xFF8A7BB4.toInt(), .5f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
         })
         line(cloth, 5f)
@@ -261,7 +271,7 @@ internal object FrontStage {
 
     /** La rampe éclaire les étoffes par en dessous. */
     private val FOOTLIT = Paint().apply {
-        blendMode = BlendMode.Multiply
+        blendMode = SHADE
         shader = linear(0f, -20f, 0f, 800f, 0f to 0xFF8A7BB4.toInt(), .45f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
     }
 }

@@ -281,7 +281,10 @@ internal fun Pen.ribbon() = at(620f, 166f) {
     line(svg("M-224,-28 Q0,-39 224,-28 M-224,27 Q0,16 224,27"), 2f, Tint.GOLD)
 }
 
-private object MenuArt {
+internal object MenuArt {
     private val images = ART.map { name -> lazy { artwork("/menu/$name.webp") } }
+
+    /** Décode tout d'avance, pendant l'écran de lancement. */
+    fun warmUp() = images.forEach { it.value }
     operator fun get(index: Int): ImageBitmap = images[index].value
 }

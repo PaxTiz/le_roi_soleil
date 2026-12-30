@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.toPath
 import solitaire.app.Memo
 import solitaire.app.drawArtwork
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
@@ -90,6 +91,8 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     private val stick = Path()
     private val bulk = Path()
     private val umbra = Path()
+    private val rim = Path()
+    private val core = Path()
 
     // --- À plat ---
 
@@ -195,10 +198,116 @@ class Pen(val canvas: Canvas, var camera: Camera) {
 
     private fun visible(points: List<Spot3>) = points.none { camera.depth(it.y, it.z) < 1f }
 
+    // Skia ne sait pas tracer vite un contour à angles ronds : sur iOS, ces contours prenaient presque tout le temps de
+    // rendu. Une forme convexe pleine, elle, ne coûte presque rien. Les traits droits et les faces planes en sont donc faits.
+
+    /** Une ligne brisée à bouts ronds, faite d'une forme pleine par segment. Opaque : les formes se recouvrent aux angles. */
+    fun stroke(points: List<Offset>, width: Float, color: Int) {
+        val r = width / 2
+        // Le demi-tour d'un bout tient en quatre points, ou en treize pour une grosse barre vue de près.
+        val step = if (r > 3) 1 else 4
+        for (i in 0 until points.size - 1) {
+            val a = points[i]
+            val b = points[i + 1]
+            val length = hypot(b.x - a.x, b.y - a.y)
+            if (length < 1e-3f) continue
+            val ux = (b.x - a.x) / length * r
+            val uy = (b.y - a.y) / length * r
+            stick.rewind()
+            for (side in 0..1) for (k in 0..12 step step) {
+                val end = if (side == 0) b else a
+                val c = if (side == 0) CAP_COS[k] else -CAP_COS[k]
+                val s = if (side == 0) CAP_SIN[k] else -CAP_SIN[k]
+                val x = end.x + ux * c - uy * s
+                val y = end.y + uy * c + ux * s
+                if (side == 0 && k == 0) stick.moveTo(x, y) else stick.lineTo(x, y)
+            }
+            stick.close()
+            fill(stick, color)
+        }
+    }
+
+    /**
+     * Une forme convexe et son contour : la forme agrandie à l'encre, puis rétrécie en couleur, qui reste dans [core]. Ne
+     * dessine rien et rend faux si la forme est creuse, ou plus fine que son trait.
+     */
+    private fun inked(points: List<Offset>, color: Int, width: Float): Boolean {
+        if (!core.swell(points, -width / 2) || !rim.swell(points, width / 2)) return false
+        fill(rim, INK)
+        fill(core, color)
+        return true
+    }
+
+    /** Trace [p] en écartant ses bords de [by], ou en les rapprochant s'il est négatif. Faux si c'est impossible. */
+    private fun Path.swell(p: List<Offset>, by: Float): Boolean {
+        val n = p.size
+        if (n < 3) return false
+        var area = 0f
+        for (i in 0 until n) area += turn(p[0], p[i], p[(i + 1) % n])
+        if (abs(area) < 1f) return false
+        val out = if (area > 0) by else -by
+        rewind()
+        // Le bord qui arrive à chaque sommet : son sens, de longueur 1.
+        var inX = p[0].x - p[n - 1].x
+        var inY = p[0].y - p[n - 1].y
+        val last = hypot(inX, inY)
+        if (last < .01f) return false
+        inX /= last
+        inY /= last
+        var firstX = 0f
+        var firstY = 0f
+        var x = 0f
+        var y = 0f
+        for (i in 0 until n) {
+            val a = p[i]
+            val b = p[(i + 1) % n]
+            var outX = b.x - a.x
+            var outY = b.y - a.y
+            val length = hypot(outX, outY)
+            if (length < .01f) return false
+            outX /= length
+            outY /= length
+            // Un angle rentrant, ou un demi-tour.
+            if ((inX * outY - inY * outX) * area < -1e-4f * abs(area)) return false
+            val dot = inX * outX + inY * outY
+            if (dot < -.98f) return false
+            val cornerX = (inY + outY) / (1 + dot) * out
+            val cornerY = -(inX + outX) / (1 + dot) * out
+            if (by > 0 && dot < .94f) {
+                // Dehors, un angle marqué s'arrondit, en trois points.
+                val k = by / hypot(cornerX, cornerY)
+                if (i == 0) moveTo(a.x + inY * out, a.y - inX * out) else lineTo(a.x + inY * out, a.y - inX * out)
+                lineTo(a.x + cornerX * k, a.y + cornerY * k)
+                lineTo(a.x + outY * out, a.y - outX * out)
+            } else {
+                val nextX = a.x + cornerX
+                val nextY = a.y + cornerY
+                if (i == 0) {
+                    moveTo(nextX, nextY)
+                    firstX = nextX
+                    firstY = nextY
+                } else {
+                    // Rétréci au point que le bord s'est retourné : il n'y a plus d'intérieur.
+                    if (by < 0 && (nextX - x) * inX + (nextY - y) * inY <= 0) return false
+                    lineTo(nextX, nextY)
+                }
+                x = nextX
+                y = nextY
+            }
+            inX = outX
+            inY = outY
+        }
+        if (by < 0 && (firstX - x) * inX + (firstY - y) * inY <= 0) return false
+        close()
+        return true
+    }
+
     /** Une face plane. */
     fun face(points: List<Spot3>, color: Int, width: Float = 2.6f, alpha: Float = 1f) {
         if (!visible(points)) return
-        val path = polygon(points.map(::at), closed = true, into = facet)
+        val spots = points.map(::at)
+        if (width > 0 && alpha >= 1f && inked(spots, color, width)) return
+        val path = polygon(spots, closed = true, into = facet)
         fill(path, color, alpha)
         if (width > 0) line(path, width)
     }
@@ -221,10 +330,10 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     /** Une barre ronde. */
     fun rod(points: List<Spot3>, thickness: Float, color: Int) {
         if (!visible(points)) return
-        val path = polygon(points.map(::at), closed = false, into = stick)
+        val spots = points.map(::at)
         val size = camera.scale(points[0].y, points[0].z) * thickness
-        line(path, size + 4.6f)
-        line(path, size, color)
+        stroke(spots, size + 4.6f, INK)
+        stroke(spots, size, color)
     }
 
     /** Un cylindre ou un cône tronqué, de rayon [r] en bas et [top] en haut. */
@@ -235,9 +344,10 @@ class Pen(val canvas: Canvas, var camera: Camera) {
         if (!visible(low + high)) return
         val foot = at(Spot3(x + r * .3f, y - .3f, z - r))
         val head = at(Spot3(x + top * .3f, y + h, z - top))
-        val body = polygon(hullOf((low + high).map(::at)), closed = true, into = bulk)
+        val around = hullOf((low + high).map(::at))
         val shade = polygon(listOf(Offset(head.x, head.y - 900), head, foot, Offset(foot.x + 4000, foot.y), Offset(foot.x + 4000, head.y - 900)), true, into = umbra)
-        shaded(body, color, dark, shade, width)
+        if (width > 0 && inked(around, color, width)) clip(core) { fill(shade, dark) }
+        else shaded(polygon(around, closed = true, into = bulk), color, dark, shade, width)
         if (top > .02f) face(high, lid, width)
     }
 
@@ -271,6 +381,10 @@ class Pen(val canvas: Canvas, var camera: Camera) {
     }
 
     companion object {
+        // Un demi-tour, de 15 en 15 degrés.
+        private val CAP_COS = FloatArray(13) { cos((-90 + 15 * it) * PI.toFloat() / 180) }
+        private val CAP_SIN = FloatArray(13) { sin((-90 + 15 * it) * PI.toFloat() / 180) }
+
         const val INK = 0xFF1C1826.toInt()
         const val NIGHT = 0xFF120A1C.toInt()
 
@@ -319,6 +433,12 @@ fun PathBuilder.toPath(): Path = nodes.toPath()
 
 /** Un tracé écrit comme dans les maquettes. Lu une seule fois. */
 fun svg(d: String): Path = paths.get(d) { PathParser().parsePathString(it).toPath() }
+
+/**
+ * Assombrit ce qui est dessous. Comme [BlendMode.Multiply] tant que tout est opaque, mais la puce graphique sait le faire
+ * seule : sur iOS, Skia interrompt le rendu et recopie l'image à chaque Multiply.
+ */
+internal val SHADE = BlendMode.Modulate
 
 /** Un dégradé rond, du centre au bord. */
 class Glow(color: Int, vararg stops: Pair<Float, Float>) {

@@ -132,6 +132,7 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointerEvent(PointerEventType.Enter) { point(it.changes.first().position) }
                         .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
                 ) {
+                    if (FrontStage.hides(show)) return@Canvas
                     if (show.dive < .98f || tabletop == null) stage(margin) { Garden.draw(it, show, valet, stamp.value, lady, peeker) }
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
@@ -140,7 +141,7 @@ fun JourneyScreen(controller: JourneyController) {
                 if (show.sign > 0f) Billboard(show, margin)
             }
             Canvas(Modifier.fillMaxSize()) {
-                val frame = if (controller.seated) show.curtain else (1 - smooth(show.dive * 1.7f)) * (1 - show.close)
+                val frame = if (controller.seated) show.curtain else FrontStage.frame(show)
                 stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), margin.x, margin.y, peeker = peeker) }
             }
             controller.bill?.let { Announcement(controller, it) }

@@ -256,7 +256,7 @@ internal object Garden {
 
     private fun Pen.boards() {
         floor(-9.5f, 9.5f, -.5f, BACK, 0f, 0xFFA86F42.toInt(), 4f)
-        for (i in -19 until 20) trace(listOf(Spot3(i * .5f, 0f, -.5f), Spot3(i * .5f, 0f, BACK))).let { line(it, 1.8f, 0xFF6F4526.toInt()) }
+        for (i in -19 until 20) stroke(listOf(at(Spot3(i * .5f, 0f, -.5f)), at(Spot3(i * .5f, 0f, BACK))), 1.8f, 0xFF6F4526.toInt())
     }
 
     /** Le plancher peint de l'acte. Pendant le changement, un rouleau l'emporte vers le fond, puis ramène le suivant. */
@@ -675,7 +675,7 @@ internal object Garden {
     val EMBER = Glow(0xFFFFB04A.toInt(), 0f to .85f, .12f to .55f, .3f to .24f, .6f to .07f, 1f to 0f)
     private val HAZE = Paint().apply { blendMode = BlendMode.Screen }.blurred(7f)
     private val SOFT_EDGE = Paint().blurred(1.2f)
-    private val MULTIPLY = Paint().apply { blendMode = BlendMode.Multiply }
+    private val MULTIPLY = Paint().apply { blendMode = SHADE }
 }
 
 internal fun polygonOf(vararg points: Pair<Float, Float>) = Pen.polygon(points.map { Offset(it.first, it.second) }, closed = true)
