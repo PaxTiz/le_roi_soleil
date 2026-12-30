@@ -181,12 +181,10 @@ internal object FrontStage {
     private fun Pen.curtain(show: Show, marginX: Float, marginY: Float, crest: Float) {
         val caught = show.blackout > 0f
         val low = (if (caught) apron else hem) - (1 - show.curtain) * (DROP + marginY)
-        if (caught) velvet(low, true, marginX, marginY, crest) else {
-            // Il glisse d'un nombre entier de pixels, pour rester net.
-            val tall = DROP + marginY + 40
-            val top = ((low - tall + marginY) * scale).roundToInt() / scale - marginY
-            still(cloth, crest, -marginX, top, 1240 + 2 * marginX, tall + 4) { it.velvet(top + tall, false, marginX, marginY, crest) }
-        }
+        // Il glisse d'un nombre entier de pixels, pour rester net.
+        val tall = DROP + marginY + 40
+        val top = ((low - tall + marginY) * scale).roundToInt() / scale - marginY
+        still(cloth, crest to caught, -marginX, top, 1240 + 2 * marginX, tall + 4) { it.velvet(top + tall, caught, marginX, marginY, crest) }
         if (caught && show.curtain >= .98f) lostHat(show)
         if (show.shake > 0f) dust(show.shake, low, marginX)
     }

@@ -154,10 +154,10 @@ class Show {
         passes = journey.passes
     }
 
-    /** Tout ce qui change le dessin de la scène, animations du Valet et de la Dame mises à part. */
+    /** Tout ce qui change le décor et sa lumière. Les personnages et le noir final se dessinent par-dessus. */
     internal val pose: List<Any?>
         get() = listOf(
-            path, act, maskedRow, map, walk, reveal, open, plant, fall, dive, change, close, unseat, sleeves, veil, blackout, candleLight, mood, focus, glimpse,
+            path, act, maskedRow, map, walk, reveal, open, plant, fall, dive, change, close, unseat, sleeves, veil, candleLight, mood, focus, glimpse,
         )
 
     val player: Spot3 get() = if (change > 0f) machinery.rider.aside() else if (close > 0f) Garden.standAt(at).aside() else at?.takeIf { walking }?.let { Garden.walker(path.dropLast(1).lastOrNull(), it, walk).first } ?: Garden.standAt(at)

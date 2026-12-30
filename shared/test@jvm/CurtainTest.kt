@@ -41,7 +41,8 @@ class CurtainTest {
 
     /** Les écarts de couleur entre la scène gardée et la scène dessinée. */
     private fun gaps(show: Show, margin: Offset, density: Float): List<Int> {
-        val still = pixels(margin, density) { Garden.still(it, show, margin.x, margin.y) }
+        show.curtain = .5f
+        val still = pixels(margin, density) { Garden.draw(it, show, window = Rect(-margin.x, -margin.y, MIN_WIDTH + margin.x, MIN_HEIGHT + margin.y)) }
         val live = pixels(margin, density) { Garden.draw(it, show) }
         return still.indices.map { abs((still[it].toInt() and 255) - (live[it].toInt() and 255)) }
     }
@@ -104,7 +105,7 @@ class CurtainTest {
     @Test
     fun `elle suit ce qui change`() {
         val show = Show()
-        val changes = listOf<Show.() -> Unit>({ path = listOf(Place.FrontLeft) }, { open = 1f }, { candles = 1 }, { dive = .3f }, { veil = 1f }, { act = Act.Salons })
+        val changes = listOf<Show.() -> Unit>({ path = listOf(Place.FrontLeft) }, { open = 1f }, { candles = 1 }, { dive = .3f }, { veil = 1f }, { blackout = .5f }, { act = Act.Salons })
         for ((i, change) in changes.withIndex()) {
             show.change()
             val gap = gap(show, Offset.Zero)

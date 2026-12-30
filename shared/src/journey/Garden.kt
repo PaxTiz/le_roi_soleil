@@ -221,14 +221,14 @@ internal object Garden {
     private var last: List<Any?>? = null
 
     /**
-     * La scène est-elle au repos : la même qu'à l'image d'avant, sans numéro en cours ? Pendant une animation, garder des
-     * images qui ne serviraient qu'une fois coûterait plus cher que de tout dessiner.
+     * La scène est-elle au repos : la même qu'à l'image d'avant, ou derrière le rideau, sans numéro en cours ? Pendant une
+     * animation, garder des images qui ne serviraient qu'une fois coûterait plus cher que de tout dessiner.
      */
     private fun settled(show: Show): Boolean {
         val pose = show.pose
         val same = pose == last
         last = pose
-        return same && !works.running && show.close == 0f && show.blackout == 0f && show.unseat == 0f
+        return (same || show.curtain > 0f) && !works.running && show.close == 0f && show.unseat == 0f
     }
 
     /** Le décor, sous la lumière. Le trône est vide s'il n'est pas [occupied] : on y dessine alors l'occupant à part. */
@@ -245,12 +245,6 @@ internal object Garden {
         parts.sortedByDescending { it.first }.forEach { it.second() }
         if (show.fall > 0f) hole(show)
     }
-
-    private val still = Still()
-
-    /** La scène figée, avec tout ce que montre la fenêtre : on ne la repeint que si [show] change. */
-    fun still(pen: Pen, show: Show, marginX: Float, marginY: Float, valet: ValetMotion? = null, lady: LadyMotion? = null) =
-        pen.still(still, show.pose, -marginX, -marginY, 1240 + 2 * marginX, 780 + 2 * marginY) { draw(it, show, valet, lady = lady) }
 
     // --- Le théâtre ---
 

@@ -451,6 +451,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         pause(1.5f)
         show.dive = 1f
         takeSeat()
+        // La première image de la table est longue à dessiner : qu'elle passe avant que le rideau bouge.
+        pause(.15f)
         lift()
     }
 

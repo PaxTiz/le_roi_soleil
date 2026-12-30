@@ -133,10 +133,8 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointerEvent(PointerEventType.Enter) { point(it.changes.first().position) }
                         .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
                 ) {
-                    if (show.dive < .98f || tabletop == null) stage(margin) { pen ->
-                        // Derrière le rideau qui bouge, une image suffit.
-                        if (show.curtain > 0f) Garden.still(pen, show, margin.x, margin.y, valet, lady)
-                        else Garden.draw(pen, show, valet, stamp.value, lady, peeker, Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y))
+                    if (show.dive < .98f || tabletop == null) stage(margin) {
+                        Garden.draw(it, show, valet, stamp.value, lady, peeker, Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y))
                     }
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
