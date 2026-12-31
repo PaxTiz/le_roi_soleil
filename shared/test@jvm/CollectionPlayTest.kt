@@ -7,6 +7,7 @@ import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.collection.CollectionWords
+import solitaire.app.collection.TAB_WIDTH
 import solitaire.app.collection.Spin
 import solitaire.app.collection.VIEW_CENTER
 import solitaire.app.collection.slot
@@ -65,7 +66,7 @@ class CollectionPlayTest {
 
     private fun center(who: Member, tab: Int) = slot(who, tab).let { Offset(it.x + it.width / 2, it.y + it.height / 2) }
 
-    private fun tab(index: Int) = Offset((MIN_WIDTH - 5 * 168 - 4 * 12) / 2 + index * 180 + 84, 120f)
+    private fun tab(index: Int) = Offset(MIN_WIDTH / 2 + (index - 2) * TAB_WIDTH, 122f)
 
     @Test
     fun `the collection shows every card, and a card can be turned in every direction`() {

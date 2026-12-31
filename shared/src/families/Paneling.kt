@@ -10,6 +10,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import solitaire.app.kit.Bleed
+import solitaire.app.kit.Ink
+import solitaire.app.kit.overWindow
+import solitaire.app.kit.panel
 
 /**
  * Le mur des tables, jusqu'aux bords de la fenêtre. Dans la bande d'une encoche, un pilastre du même lambris que le

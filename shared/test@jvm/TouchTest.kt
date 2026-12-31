@@ -11,6 +11,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import java.nio.file.Files
+import java.nio.file.Path
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.art.CARD_W
 import solitaire.app.board.ClassicTable
@@ -39,8 +41,6 @@ import solitaire.engine.families.Place
 import solitaire.engine.families.Rival
 import solitaire.engine.families.Spot
 import solitaire.engine.families.TableRules
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeBytes
 import kotlin.test.Test
@@ -160,7 +160,7 @@ class TouchTest {
         fun find(label: String): Rect {
             val nodes = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
             // Le plus petit : les voiles et les panneaux qui contiennent le bouton se touchent aussi.
-            return nodes.filter { node -> all(node).any { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.replace('\u00A0', ' ') == label } == true } }
+            return nodes.filter { node -> all(node).any { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.replace('\u00A0', ' ') == label } == true || n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true } }
                 .map { it.boundsInRoot }.minBy { it.width * it.height }
         }
 
@@ -182,9 +182,9 @@ class TouchTest {
             on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète")
             on.wait(1f); on.shot("regles")
             assertTrue(table.rulesOpen)
-            on.press("Paramètres"); on.wait(.2f); on.shot("parametres")
+            on.press("Réglages"); on.wait(.2f); on.shot("reglages")
             val sound = on.app.soundOn
-            on.press(if (sound) "Son : activé" else "Son : coupé")
+            on.press("Son")
             assertEquals(!sound, on.app.soundOn)
             on.press("Fermer")
             assertFalse(table.rulesOpen)

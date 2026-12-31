@@ -124,7 +124,9 @@ taille de l'écran**.
 6. **Fait** : remplacer le survol. Garder le doigt posé montre l'aide, et le lever ne joue alors rien ; toucher joue,
    glisser déplace. Le même geste sur tous les écrans (`Pointer.kt`) ; la souris garde son survol.
 7. **En cours** : l'interface à la taille du téléphone. Faits : la table et le détail d'une carte. Restent la bataille, la
-   carte de l'aventure, le menu, la grille de la collection et le solitaire classique.
+   carte de l'aventure, le menu, la grille de la collection et le solitaire classique. Les contrôles sont les mêmes sur tous
+   les écrans et vivent dans `shared/src/kit/`. Le classique et la carte de l'aventure n'ouvrent pas encore les réglages
+   en pleine partie. Les réglages à ajouter, et leurs contrôles : [REGLAGES.md](REGLAGES.md).
 
 Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
 
@@ -256,7 +258,8 @@ ressemblent plus au théâtre. Il n'y a aucune musique.
   jouer les partitions nous-mêmes, commander, ou trouver des enregistrements libres.
 - **Une piste maison** : un clavecin synthétisé par le code, comme les sons actuels. Aucun fichier, aucun droit, et un
   thème qui réagit à la partie. À essayer sur une seule mélodie avant de s'engager.
-- **Deux réglages séparés**, musique et bruitages. Aujourd'hui, le son est tout ou rien.
+- **Des volumes séparés**, musique et bruitages, chacun avec son curseur. Aujourd'hui, le son est tout ou rien. Le détail
+  est dans [REGLAGES.md](REGLAGES.md).
 
 **À trancher** : clavecin de synthèse, enregistrements libres ou compositeur ? Le solitaire classique garde-t-il ses
 bips ?
@@ -306,6 +309,12 @@ Dès maintenant, pour ne pas alourdir le portage :
 4. Garder boutons, bulles et panneaux dans la zone sûre, au-dessus de `Bleed.floor` ; seuls les décors vont jusqu'aux
    bords.
 5. Tout ce qui vient par-dessus le jeu est un `Pane` : hauteur bornée, titre ou onglets et boutons fixes, le reste défile.
+6. Ne se servir que des contrôles de `shared/src/kit/` : trois tailles de bouton, `Tabs`, `Choice`, `Setting`, `Cross`,
+   `BackButton`. S'il en manque un, l'ajouter là, pas dans l'écran.
+7. Le jaune dit « vas-y » : l'action principale (une seule par écran), le choix désigné, un réglage allumé. Un onglet
+   ouvert est en sombre.
+8. Un panneau se referme par sa croix, en haut à droite ; un écran entier se quitte par « Retour », en bas à gauche. On dit
+   « Réglages » partout.
 
 ## Ce qui dépend du joueur
 

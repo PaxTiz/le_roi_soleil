@@ -106,7 +106,7 @@ class PlayTest {
             game.back()
             game.choose("Réglages")
             table.run(1.5f); table.shot("0-parametres")
-            game.choose("Son : activé")
+            game.choose("Son")
             assertFalse(store.load().sound)
             assertEquals(null, store.load().seed, "changer le son ne crée pas de partie à reprendre")
             game.back()

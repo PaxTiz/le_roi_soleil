@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,14 +24,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -43,22 +42,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
@@ -71,13 +69,30 @@ import solitaire.app.Voice
 import solitaire.app.awaitTouch
 import solitaire.app.isFinger
 import solitaire.app.journey.stage
+import solitaire.app.kit.ButtonSize
+import solitaire.app.kit.Handheld
+import solitaire.app.kit.Ink
+import solitaire.app.kit.InkButton
+import solitaire.app.kit.Legible
+import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.Pane
+import solitaire.app.kit.PaneHead
+import solitaire.app.kit.Say
+import solitaire.app.kit.Scrolling
+import solitaire.app.kit.SettingRows
+import solitaire.app.kit.Tabs
+import solitaire.app.kit.Veil
+import solitaire.app.kit.at
+import solitaire.app.kit.atMost
+import solitaire.app.kit.panel
+import solitaire.app.kit.paper
 import solitaire.engine.families.Action
 import solitaire.engine.families.BABY
 import solitaire.engine.families.Camp
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 import solitaire.engine.families.Rival
-import solitaire.engine.families.TableState
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -115,7 +130,7 @@ fun FamilyScreen(controller: FamilyController) {
                 if (controller.inBattle) BattleScene(controller, width, reach)
                 if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, if (handheld == null) height else reach)
                 if (controller.state.over && !controller.inBattle) Legible(handheld) { TheEnd(controller, handheld) }
-                if (controller.rulesOpen) if (handheld == null) Rules(controller) else Legible(handheld) { Infos(controller, handheld) }
+                if (controller.rulesOpen) Legible(handheld) { Infos(controller, handheld) }
                 controller.album.opened?.let { StudyScene(controller, it, layout) }
             }
         }
@@ -406,11 +421,11 @@ internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, pas
         Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 9.dp).width((margin.width - 42).dp), verticalArrangement = Arrangement.spacedBy(handheld.stack.dp)) {
             // Toujours à sa place, même quand on n'en a pas : les boutons ne bougent pas sous le doigt.
             Box {
-                InkButton(pass, Modifier.fillMaxWidth().height(handheld.button.dp), enabled = passes > 0, fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
+                InkButton(pass, Modifier.fillMaxWidth(), enabled = passes > 0, fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
                 if (passes > 0) Canvas(Modifier.at(-8f, handheld.slack - 10).size(34.dp)) { seal(center, 15.dp.toPx()) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                val button = Modifier.weight(1f).height(handheld.button.dp)
+                val button = Modifier.weight(1f)
                 InkButton("Indice", button) { controller.hint() }
                 InkButton("Annuler", button, enabled = controller.canUndo) { controller.undo() }
                 InkButton("Infos", button) { controller.openRules() }
@@ -419,14 +434,14 @@ internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, pas
         return
     }
     if (passes > 0) {
-        InkButton(pass, Modifier.at(22f, passAt).size(206.dp, 42.dp), if (armed) null else "P", fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
+        InkButton(pass, Modifier.at(22f, passAt).width(206.dp), if (armed) null else "P", fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
         Canvas(Modifier.at(10f, passAt - 12).size(30.dp)) { seal(center, 13.dp.toPx()) }
     }
     Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 24.dp).width(206.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        val button = Modifier.fillMaxWidth().height(41.dp)
+        val button = Modifier.fillMaxWidth()
         InkButton("Indice", button, "H") { controller.hint() }
         InkButton("Annuler", button, "Z", enabled = controller.canUndo) { controller.undo() }
-        InkButton("Règles", button, "R") { controller.openRules() }
+        InkButton("Infos", button, "R") { controller.openRules() }
         InkButton(if (!controller.inJourney) "Menu" else if (controller.rival == Rival.Lady) "Les salons" else "Les jardins", button, "Échap") { controller.back() }
     }
 }
@@ -457,61 +472,32 @@ private fun InfoLine(controller: FamilyController, layout: FamilyLayout, width: 
     }
 }
 
-@Composable
-internal fun Veil(alpha: Float = 0.6f, onClick: () -> Unit = {}, content: @Composable () -> Unit) {
-    Box(
-        Modifier.fillMaxSize().bleeding(Ink.Line.copy(alpha = alpha), LocalBleed.current).clickable(interactionSource = null, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-@Composable
-private fun Rules(controller: FamilyController) {
-    Veil(onClick = controller::closeRules) {
-        Pane(
-            Modifier.width(940.dp).atMost(.84f),
-            PaddingValues(38.dp),
-            head = { Say(if (controller.rival == Rival.Lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line) },
-            foot = { InkButton("Compris", Modifier.align(Alignment.End).padding(top = 6.dp).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() } },
-        ) { for (rule in rulesOf(controller)) Say(rule, 19, color = Ink.Line) }
-    }
-}
-
 /** Les règles de cette table, et le geste à connaître là où l'on ne survole pas. */
 @Composable
 private fun rulesOf(controller: FamilyController): List<String> =
     (if (controller.rival == Rival.Lady) LadyWords.rules(controller.game) else Words.rules(controller.game)) + listOfNotNull(Words.HOLD.takeIf { !LocalKeyboard.current })
 
-/** Sur téléphone, un seul panneau pour ce qui ne sert pas à chaque coup : les règles, les paramètres, et la sortie. */
+/** Un seul panneau pour ce qui ne sert pas à chaque coup : les règles, les réglages et, sur téléphone, la sortie. */
 @Composable
-private fun Infos(controller: FamilyController, handheld: Handheld) {
-    var settings by remember { mutableStateOf(false) }
-    val sound = LocalSoundSwitch.current
+private fun Infos(controller: FamilyController, handheld: Handheld?) {
+    var tab by remember { mutableIntStateOf(0) }
     Veil(onClick = controller::closeRules) {
-        // Toujours de la même hauteur : les onglets ne bougent pas quand on passe de l'un à l'autre.
-        Pane(
-            Modifier.width(1130.dp).fillMaxHeight(.8f),
-            PaddingValues(start = 40.dp, end = 40.dp, top = 22.dp, bottom = 34.dp),
-            state = key(settings) { rememberScrollState() },
-            head = {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                    val tab = Modifier.height(handheld.button.dp)
-                    InkButton("Règles", tab.width(180.dp), fill = if (settings) null else Ink.Gold) { settings = false }
-                    InkButton("Paramètres", tab.width(210.dp), fill = if (settings) Ink.Gold else null) { settings = true }
-                    Spacer(Modifier.weight(1f))
-                    InkButton(if (!controller.inJourney) "Retour au menu" else if (controller.rival == Rival.Lady) "Retour aux salons" else "Retour aux jardins", tab.width(290.dp)) {
-                        controller.closeRules()
-                        controller.back()
+        // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
+        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) {
+            Pane(
+                Modifier.width(if (handheld == null) 940.dp else 1130.dp),
+                PaddingValues(start = 38.dp, end = 38.dp, top = if (handheld == null) 28.dp else 20.dp, bottom = if (handheld == null) 34.dp else 24.dp),
+                state = key(tab) { rememberScrollState() },
+                head = { PaneHead(controller::closeRules) { Tabs(listOf("Règles", "Réglages"), tab) { tab = it } } },
+                foot = if (handheld == null) null else {
+                    {
+                        InkButton(if (!controller.inJourney) "Retour au menu" else if (controller.rival == Rival.Lady) "Retour aux salons" else "Retour aux jardins", Modifier.width(290.dp)) {
+                            controller.closeRules()
+                            controller.back()
+                        }
                     }
-                    InkButton("Fermer", tab.width(150.dp)) { controller.closeRules() }
-                }
-            },
-        ) {
-            if (!settings) for (rule in rulesOf(controller)) Say(rule, 17, color = Ink.Line)
-            else if (sound != null) {
-                InkButton(if (sound.on) "Son : activé" else "Son : coupé", Modifier.size(300.dp, handheld.button.dp)) { sound.toggle() }
-                Say("Les cartes, les marionnettes et le cor de chasse.", 17, color = Ink.Line.copy(alpha = .75f))
-            }
+                },
+            ) { if (tab == 0) for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line) else SettingRows() }
         }
     }
 }
@@ -519,7 +505,6 @@ private fun Infos(controller: FamilyController, handheld: Handheld) {
 @Composable
 private fun TheEnd(controller: FamilyController, handheld: Handheld?) {
     val won = controller.state.won
-    val tall = handheld?.button ?: 50f
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(if (won) 1700 else 700)
@@ -536,11 +521,11 @@ private fun TheEnd(controller: FamilyController, handheld: Handheld?) {
                 head = { Say(if (won) (if (lady) "Plus une carte !" else "Démasqué !") else "Table perdue", 36, color = Ink.Line) },
                 foot = {
                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy((handheld?.stack ?: 12f).dp)) {
-                        if (controller.inJourney) InkButton(if (won) "Continuer" else "Remonter", Modifier.fillMaxWidth().height(tall.dp), primary = true, size = 19) { controller.back() }
-                        else InkButton("Nouvelle table", Modifier.fillMaxWidth().height(tall.dp), primary = true, size = 19) { controller.startSame() }
+                        if (controller.inJourney) InkButton(if (won) "Continuer" else "Remonter", Modifier.fillMaxWidth(), primary = true, size = ButtonSize.Large) { controller.back() }
+                        else InkButton("Nouvelle table", Modifier.fillMaxWidth(), primary = true, size = ButtonSize.Large) { controller.startSame() }
                         if (!controller.inJourney) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            InkButton("Même donne", Modifier.weight(1f).height((handheld?.button ?: 46f).dp)) { controller.again() }
-                            InkButton("Menu", Modifier.weight(1f).height((handheld?.button ?: 46f).dp)) { controller.back() }
+                            InkButton("Même donne", Modifier.weight(1f)) { controller.again() }
+                            InkButton("Menu", Modifier.weight(1f)) { controller.back() }
                         }
                     }
                 },

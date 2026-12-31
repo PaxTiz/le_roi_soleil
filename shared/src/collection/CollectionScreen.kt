@@ -38,12 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -62,48 +60,54 @@ import solitaire.app.Memo
 import solitaire.app.artwork
 import solitaire.app.blurred
 import solitaire.app.drawArtwork
-import solitaire.app.families.FamilyArt
 import solitaire.app.families.Fact
-import solitaire.app.families.Handheld
-import solitaire.app.families.Ink
-import solitaire.app.families.InkButton
-import solitaire.app.families.Legible
-import solitaire.app.families.LocalBleed
-import solitaire.app.families.LocalKeyboard
+import solitaire.app.families.FamilyArt
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
-import solitaire.app.families.Pane
-import solitaire.app.families.Say
-import solitaire.app.families.atMost
 import solitaire.app.families.Words
-import solitaire.app.families.at
 import solitaire.app.families.color
 import solitaire.app.families.glow
-import solitaire.app.families.paper
 import solitaire.app.families.picture
-import solitaire.app.families.overWindow
 import solitaire.app.families.symbol
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
+import solitaire.app.kit.BackButton
+import solitaire.app.kit.Handheld
+import solitaire.app.kit.Ink
+import solitaire.app.kit.InkButton
+import solitaire.app.kit.Legible
+import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.Pane
+import solitaire.app.kit.PaneHead
+import solitaire.app.kit.Say
+import solitaire.app.kit.Tabs
+import solitaire.app.kit.at
+import solitaire.app.kit.atMost
+import solitaire.app.kit.overWindow
+import solitaire.app.kit.paper
 import solitaire.app.onPoint
 import solitaire.app.onPointer
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
+import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.exp
 import kotlin.math.hypot
-import kotlin.math.PI
 
 /** Une carte de la grille : sa place et sa taille, dans l'unité de l'écran. */
 internal class Slot(val x: Float, val y: Float, val height: Float) {
     val width get() = height * CARD_RATIO
 }
 
-private const val CARD_RATIO = 464f / 632f
+internal const val CARD_RATIO = 464f / 632f
 
 /** Le voile derrière une carte ouverte. */
 private val VEIL = Color(0xEE120A16)
+
+/** La largeur d'un onglet : les cinq ont la même. */
+internal const val TAB_WIDTH = 172
 
 /** Toutes les cartes : une rangée par famille, sous son nom. */
 private const val ALL_HEIGHT = 118f
@@ -148,7 +152,7 @@ fun CollectionScreen(controller: CollectionController) {
                 Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) {
                     Say(CollectionWords.TITLE, 34, Modifier.paper().padding(horizontal = 26.dp, vertical = 6.dp), Ink.Line)
                 }
-                Tabs(controller)
+                Families(controller)
                 if (controller.tab == 0) for (family in Family.entries) {
                     val first = slot(Member(family, 1), 0)
                     Box(Modifier.at(first.x - 196, first.y + first.height / 2 - 22).width(180.dp), contentAlignment = Alignment.CenterEnd) {
@@ -159,7 +163,7 @@ fun CollectionScreen(controller: CollectionController) {
                 Note(controller)
                 if (controller.opened == null) {
                     if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
-                    InkButton(CollectionWords.BACK, Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale)).size(150.dp, 42.dp), "Échap") { controller.back() }
+                    BackButton(Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale))) { controller.back() }
                 }
             }
             controller.opened?.let { who -> Viewer(controller, who, margin) { Details(controller, who, margin, Handheld.of(MIN_WIDTH + 2 * margin.x, scale, bleed.dp)) } }
@@ -169,38 +173,25 @@ fun CollectionScreen(controller: CollectionController) {
 
 private fun Color.blend() = Color(red * .35f + .65f * Ink.Paper.red, green * .35f + .65f * Ink.Paper.green, blue * .35f + .65f * Ink.Paper.blue)
 
+/** Les familles, en onglets, chacune avec son symbole. */
 @Composable
-private fun Tabs(controller: CollectionController) {
-    val width = 168f
-    val gap = 12f
-    val left = (MIN_WIDTH - CollectionController.TABS * width - (CollectionController.TABS - 1) * gap) / 2
-    for (index in 0 until CollectionController.TABS) {
-        val family = Family.entries.getOrNull(index - 1)
-        val chosen = controller.tab == index
-        Box(
-            Modifier.at(left + index * (width + gap), 96f).size(width.dp, 56.dp)
-                .clickable(interactionSource = null, indication = null) { controller.selectTab(index) }
-                .drawBehind {
-                    val radius = CornerRadius(12.dp.toPx())
-                    val body = Size(size.width, size.height - 5.dp.toPx())
-                    val sink = if (chosen) 3.dp.toPx() else 0f
-                    drawRoundRect(Ink.Line, Offset(0f, 5.dp.toPx()), body, radius)
-                    drawRoundRect(if (chosen) Ink.Gold else Ink.Paper, Offset(0f, sink), body, radius)
-                    drawRoundRect(Ink.Line, Offset(0f, sink), body, radius, style = Stroke(3.dp.toPx()))
-                    if (family != null) {
-                        val center = Offset(26.dp.toPx(), sink + body.height / 2)
-                        drawCircle(Ink.Line, 17.dp.toPx(), center)
-                        drawCircle(family.color, 14.5f.dp.toPx(), center)
-                        stage(Offset.Zero) { it.at(center.x / density, center.y / density, 0.42f) { it.symbol(family, Ink.Paper.toArgb()) } }
+private fun Families(controller: CollectionController) {
+    val families = listOf(null) + Family.entries
+    Tabs(
+        families.map(CollectionWords::tab), controller.tab, Modifier.at((MIN_WIDTH - families.size * TAB_WIDTH - 12) / 2, 98f), TAB_WIDTH.dp,
+        badge = { index ->
+            families[index]?.let { family ->
+                {
+                    Canvas(Modifier.size(32.dp)) {
+                        drawCircle(Ink.Line)
+                        drawCircle(family.color, 13.5f.dp.toPx())
+                        stage(Offset.Zero) { it.at(16f, 16f, .4f) { it.symbol(family, Ink.Paper.toArgb()) } }
                     }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.padding(start = if (family == null) 0.dp else 34.dp, bottom = if (chosen) 0.dp else 6.dp)) {
-                Say(CollectionWords.tab(family), 19, color = Ink.Line)
+                }
             }
-        }
-    }
+        },
+        onSelect = controller::selectTab,
+    )
 }
 
 /** Une carte de la grille. Elle glisse d'un onglet à l'autre, et s'efface quand sa famille n'est pas montrée. */
@@ -373,22 +364,22 @@ private fun wrap(angle: Float): Float = when {
 
 /** Le panneau à côté de la carte : son titre, son nom, puis [facts], et [foot] en bas. Sur téléphone, il prend toute la largeur qui reste. */
 @Composable
-internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, foot: @Composable ColumnScope.() -> Unit, facts: @Composable ColumnScope.() -> Unit) = Legible(handheld) {
+internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, close: () -> Unit, foot: (@Composable ColumnScope.() -> Unit)? = null, facts: @Composable ColumnScope.() -> Unit) = Legible(handheld) {
     val left = if (handheld == null) 770f else 670f
     val width = if (handheld == null) 420f else (MIN_WIDTH + margin.x - left - 24).coerceAtMost(720f)
     // Centré en hauteur sur la carte, et guère plus haut qu'elle.
     Box(Modifier.at(left, VIEW_CENTER.y - 380).size(width.dp, 760.dp), contentAlignment = Alignment.Center) {
         Pane(
             Modifier.fillMaxWidth().atMost(.84f),
-            PaddingValues(start = 34.dp, end = 34.dp, top = 32.dp, bottom = if (handheld == null) 32.dp else 20.dp),
+            PaddingValues(start = 34.dp, end = 34.dp, top = 32.dp, bottom = if (handheld == null || foot == null) 32.dp else 20.dp),
             18.dp,
             state = key(who) { rememberScrollState() },
-            head = {
+            head = { PaneHead(close) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Say(CollectionWords.title(who), 30, color = Ink.Line)
                     Say(CollectionWords.name(who), 18, color = Ink.Line.copy(alpha = .65f))
                 }
-            },
+            } },
             foot = foot,
             body = facts,
         )
@@ -397,30 +388,20 @@ internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, foot: @
 
 /** Dans la collection : son histoire, ce qu'elle sait faire, et les autres cartes. */
 @Composable
-private fun Details(controller: CollectionController, who: Member, margin: Offset, handheld: Handheld?) = CardPanel(who, margin, handheld, foot = { Browse(controller, handheld) }) {
+private fun Details(controller: CollectionController, who: Member, margin: Offset, handheld: Handheld?) = CardPanel(who, margin, handheld, controller::close, { Browse(controller, handheld) }) {
     Say(CollectionWords.story(who), 19, color = Ink.Line)
     Fact(CollectionWords.SOLITAIRE, who, listOf(Words.skill(who.age)))
     Fact(CollectionWords.BATTLE, who, listOf(Words.fightingSkill(who.age)))
 }
 
 @Composable
-private fun Browse(controller: CollectionController, handheld: Handheld?) {
-    if (handheld != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Toucher deux fois la carte la redresse : pas besoin d'un bouton.
-        val button = Modifier.weight(1f).height(handheld.button.dp)
-        InkButton(CollectionWords.PREVIOUS, button) { controller.move(-1, 0) }
-        InkButton(CollectionWords.NEXT, button) { controller.move(1, 0) }
-        InkButton(CollectionWords.CLOSE, button, primary = true) { controller.close() }
-    } else Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            InkButton(CollectionWords.PREVIOUS, Modifier.weight(1f).height(46.dp)) { controller.move(-1, 0) }
-            InkButton(CollectionWords.NEXT, Modifier.weight(1f).height(46.dp)) { controller.move(1, 0) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            InkButton(CollectionWords.STRAIGHTEN, Modifier.weight(1f).height(46.dp), shortcut = "R") { controller.straighten() }
-            InkButton(CollectionWords.CLOSE, Modifier.weight(1f).height(46.dp), shortcut = "Échap", primary = true) { controller.close() }
-        }
+private fun Browse(controller: CollectionController, handheld: Handheld?) = Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        InkButton(CollectionWords.PREVIOUS, Modifier.weight(1f)) { controller.move(-1, 0) }
+        InkButton(CollectionWords.NEXT, Modifier.weight(1f)) { controller.move(1, 0) }
     }
+    // Toucher deux fois la carte la redresse : sur téléphone, pas besoin d'un bouton.
+    if (handheld == null) InkButton(CollectionWords.STRAIGHTEN, Modifier.fillMaxWidth(), "R") { controller.straighten() }
 }
 
 /**

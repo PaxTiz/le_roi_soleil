@@ -58,7 +58,7 @@ la tablette comme l'ordinateur ne voient aucune différence.
 - Le personnage rétrécit un peu. Sa réplique se pose par-dessus la marge le temps qu'il parle ; quand la Dame demande
   une carte, elle reste jusqu'au prochain geste.
 - Deux lignes de boutons : le passe-droit, toujours à sa place, puis « Indice », « Annuler » et « Infos ». Infos réunit les
-  règles, les paramètres et la sortie.
+  règles, les réglages et la sortie.
 
 ## 2. La zone sûre
 

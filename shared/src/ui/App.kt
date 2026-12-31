@@ -1,11 +1,6 @@
 package solitaire.app.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,19 +30,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -58,10 +50,6 @@ import solitaire.app.Dialog
 import solitaire.app.DisplayShape
 import solitaire.app.GameController
 import solitaire.app.Screen
-import solitaire.app.displayShape
-import solitaire.app.art.CARD_H
-import solitaire.app.art.CARD_W
-import solitaire.app.art.Sprites
 import solitaire.app.board.AnimationLoop
 import solitaire.app.board.Backdrop
 import solitaire.app.board.BoardLayout
@@ -70,26 +58,30 @@ import solitaire.app.board.ClassicTable
 import solitaire.app.board.ClassicTable.frame
 import solitaire.app.board.ClassicTable.trim
 import solitaire.app.chronoAsked
-import solitaire.app.families.LocalPaneScroll
-import solitaire.app.families.Pane
-import solitaire.app.families.atMost
-import solitaire.app.tourAsked
+import solitaire.app.collection.CARD_RATIO
 import solitaire.app.collection.CollectionScreen
-import solitaire.app.families.Bleed
+import solitaire.app.displayShape
+import solitaire.app.families.FamilyArt
 import solitaire.app.families.FamilyScreen
-import solitaire.app.families.Ink
-import solitaire.app.families.InkButton
-import solitaire.app.families.LocalBleed
-import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.LocalSound
-import solitaire.app.families.LocalSoundSwitch
-import solitaire.app.families.Say
-import solitaire.app.families.SoundSwitch
-import solitaire.app.families.Veil
 import solitaire.app.families.paneling
-import solitaire.app.families.at
-import solitaire.app.families.paper
 import solitaire.app.journey.JourneyScreen
+import solitaire.app.kit.Bleed
+import solitaire.app.kit.Choice
+import solitaire.app.kit.Ink
+import solitaire.app.kit.InkButton
+import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.LocalPaneScroll
+import solitaire.app.kit.LocalSettings
+import solitaire.app.kit.Pane
+import solitaire.app.kit.PaneHead
+import solitaire.app.kit.Say
+import solitaire.app.kit.Veil
+import solitaire.app.kit.at
+import solitaire.app.kit.atMost
+import solitaire.app.kit.paper
+import solitaire.app.tourAsked
 
 /**
  * [safe] : ce qui borde la zone sûre de l'écran, et [shape] : ses encoches et ses coins. Un test en donne, pour jouer
@@ -97,8 +89,7 @@ import solitaire.app.journey.JourneyScreen
  */
 @Composable
 fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing, shape: DisplayShape = displayShape()) {
-    val sound = remember(controller) { SoundSwitch({ controller.soundOn }, controller::toggleSound) }
-    CompositionLocalProvider(LocalSound provides controller.sound, LocalSoundSwitch provides sound, LocalKeyboard provides controller.keyboard, LocalPaneScroll provides controller.panes) {
+    CompositionLocalProvider(LocalSound provides controller.sound, LocalSettings provides controller.settings, LocalKeyboard provides controller.keyboard, LocalPaneScroll provides controller.panes) {
         if (!DEV) return@CompositionLocalProvider Game(controller, safe, shape)
         Box(Modifier.fillMaxSize()) {
             Game(controller, safe, shape)
@@ -188,7 +179,7 @@ private fun Rail(controller: GameController, height: Float, top: Float) {
         Spacer(Modifier.height(10.dp))
         ScoreCard(controller)
         Spacer(Modifier.weight(1f))
-        val button = Modifier.fillMaxWidth().height(41.dp)
+        val button = Modifier.fillMaxWidth()
         if (controller.finishPlan != null && idle) {
             InkButton("Finir", button, "F", primary = true) { scope.launch { controller.finish() } }
         }
@@ -267,58 +258,35 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
             Modifier.width(520.dp).atMost(.92f),
             PaddingValues(30.dp),
             14.dp,
-            head = { if (victory) VictoryHeader(controller) else Say("Nouvelle partie", 32, color = Ink.Line) },
-            foot = {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val button = Modifier.weight(1f).height(46.dp)
-                    if (victory || controller.canResume) InkButton("Même donne", button) { controller.replayDeal() }
-                    if (victory) InkButton("Menu", button) { controller.openMenu() }
-                    else InkButton("Retour", button, "Échap") { controller.closeDialog() }
+            head = { if (victory) VictoryHeader(controller) else PaneHead(controller::closeDialog) { Say("Nouvelle partie", 32, color = Ink.Line) } },
+            foot = if (!victory && !controller.canResume) null else {
+                {
+                    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
+                        InkButton("Même donne", Modifier.weight(1f)) { controller.replayDeal() }
+                        if (victory) InkButton("Menu", Modifier.weight(1f)) { controller.openMenu() }
+                    }
                 }
             },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ModeTile("Pioche 1", "Tranquille", cards = 1, Modifier.weight(1f)) { controller.startNewGame(1) }
-                ModeTile("Pioche 3", "Corsé", cards = 3, Modifier.weight(1f)) { controller.startNewGame(3) }
+            // Les mêmes lignes qu'au menu.
+            var pointed by remember { mutableIntStateOf(-1) }
+            controller.deals.forEachIndexed { index, item ->
+                Choice(item.label, item.note, index == pointed, art = { Deck(item.cards) }, onHover = { pointed = index }, onClick = item.action)
             }
         }
     }
 }
 
-/** Choix d'un mode, illustré par les cartes qu'on y pioche. */
+/** Les cartes qu'on pioche d'un coup, en éventail serré. */
 @Composable
-private fun ModeTile(title: String, subtitle: String, cards: Int, modifier: Modifier, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    val sink = if (pressed) 3f else 0f
-    val unit = LocalPixel.current
-    Column(
-        modifier.hoverable(interactions).clickable(interactions, indication = null, onClick = onClick)
-            .drawBehind {
-                val radius = CornerRadius(11.dp.toPx())
-                val body = Size(size.width, size.height - 4.dp.toPx())
-                drawRoundRect(Ink.Line, Offset(0f, 4.dp.toPx()), body, radius)
-                drawRoundRect(if (hovered) Ink.Gold else Color.White, Offset(0f, sink.dp.toPx()), body, radius)
-                drawRoundRect(Ink.Line, Offset(0f, sink.dp.toPx()), body, radius, style = Stroke(3.dp.toPx()))
-            }
-            .padding(top = 16.dp, bottom = 16.dp).offset(y = sink.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val fan = 9
-        Canvas(Modifier.size(px(CARD_W + (cards - 1) * fan), px(CARD_H))) {
-            repeat(cards) { i ->
-                drawImage(
-                    Sprites.back,
-                    dstOffset = IntOffset(i * fan * unit, 0),
-                    dstSize = IntSize(CARD_W * unit, CARD_H * unit),
-                    filterQuality = FilterQuality.None,
-                )
-            }
+internal fun Deck(cards: Int) = Canvas(Modifier.size(56.dp, 46.dp)) {
+    val width = size.height * CARD_RATIO
+    val left = (size.width - width - (cards - 1) * 9.dp.toPx()) / 2
+    repeat(cards) { index ->
+        translate(left + index * 9.dp.toPx()) {
+            drawImage(FamilyArt.back, dstSize = IntSize(width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
+            drawRoundRect(Ink.Line, size = Size(width, size.height), cornerRadius = CornerRadius(3.dp.toPx()), style = Stroke(1.5f.dp.toPx()))
         }
-        Spacer(Modifier.height(8.dp))
-        Say(title, 20, color = Ink.Line)
-        Say(subtitle, 17, color = Ink.Line.copy(alpha = 0.7f))
     }
 }
 

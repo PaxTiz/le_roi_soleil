@@ -17,10 +17,8 @@ object CollectionWords {
     const val PREVIOUS = "Précédente"
     const val NEXT = "Suivante"
     const val STRAIGHTEN = "Redresser"
-    const val CLOSE = "Fermer"
-    const val BACK = "Retour"
 
-    fun tab(family: Family?) = family?.let(::family) ?: "Tous"
+    fun tab(family: Family?) = family?.let(::family) ?: "Toutes"
 
     fun family(family: Family) = when (family) {
         Family.Pirate -> "Pirates"

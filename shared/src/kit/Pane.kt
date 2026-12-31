@@ -1,12 +1,16 @@
-package solitaire.app.families
+package solitaire.app.kit
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -15,13 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -43,6 +47,13 @@ internal fun Pane(
     foot: (@Composable ColumnScope.() -> Unit)? = null,
     body: @Composable ColumnScope.() -> Unit,
 ) = Scrolling(modifier.pointerInput(Unit) { detectTapGestures {} }.panel().padding(padding), spacing, state, head, foot, body)
+
+/** Le haut d'un panneau : son titre ou ses onglets à gauche et, s'il se referme, la croix à droite. */
+@Composable
+internal fun PaneHead(close: (() -> Unit)? = null, title: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    Box(Modifier.weight(1f)) { title() }
+    if (close != null) Cross(onClick = close)
+}
 
 /** Le contenu d'un [Pane] sans son papier, pour le poser à côté d'autre chose. */
 @Composable
@@ -114,3 +125,12 @@ class PaneScroll {
 }
 
 val LocalPaneScroll = staticCompositionLocalOf<PaneScroll?> { null }
+
+/** Assombrit le jeu derrière un panneau. Toucher à côté le referme. */
+@Composable
+internal fun Veil(alpha: Float = 0.6f, onClick: () -> Unit = {}, content: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().bleeding(Ink.Line.copy(alpha = alpha), LocalBleed.current).clickable(interactionSource = null, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}

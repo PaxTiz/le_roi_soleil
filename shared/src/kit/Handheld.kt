@@ -1,7 +1,8 @@
-package solitaire.app.families
+package solitaire.app.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 
@@ -28,30 +29,10 @@ class Handheld(point: Float) {
     }
 }
 
+/** Le téléphone sur lequel on joue, s'il y a lieu : les contrôles prennent d'eux-mêmes sa taille. */
+val LocalHandheld = staticCompositionLocalOf<Handheld?> { null }
+
 /** Des textes lisibles sur téléphone ; ailleurs, les mêmes qu'avant. */
 @Composable
 fun Legible(handheld: Handheld?, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, handheld?.text ?: 1f), LocalSlack provides (handheld?.slack ?: 0f), content = content)
-
-/**
- * La marge à gauche de la table, où se tient l'adversaire. Sur téléphone, elle s'élargit pour les boutons, et le
- * personnage rétrécit un peu. Les hauteurs sont celles de ce qui s'y range, de haut en bas.
- */
-class Margin private constructor(val width: Float, val handheld: Handheld? = null) {
-    val middle = width / 2
-
-    /** La taille du personnage et de sa loge. */
-    val figure = if (handheld == null) 1f else .92f
-
-    /** Le bord gauche de sa loge, large de 250 unités à taille normale. */
-    val niche = middle - 125 * figure
-    val cage = if (handheld == null) 410f else 312f
-    val hand = if (handheld == null) 418f else 312f
-
-    companion object {
-        val Wide = Margin(RAIL)
-
-        /** Le plateau d'argent et les niches des familles demandent 1009 unités à eux deux. */
-        fun of(width: Float, scale: Float, dp: Float): Margin = Handheld.of(width, scale, dp)?.let { Margin((width - 1009).coerceIn(RAIL, 380f), it) } ?: Wide
-    }
-}
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, handheld?.text ?: 1f), LocalHandheld provides handheld, content = content)

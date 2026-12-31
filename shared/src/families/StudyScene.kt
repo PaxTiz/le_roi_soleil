@@ -2,16 +2,15 @@ package solitaire.app.families
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
-import solitaire.app.collection.CollectionWords
 import solitaire.app.collection.CardPanel
+import solitaire.app.collection.CollectionWords
 import solitaire.app.collection.Viewer
+import solitaire.app.kit.Ink
+import solitaire.app.kit.Say
 import solitaire.engine.families.Member
 import solitaire.engine.families.Rival
 
@@ -21,9 +20,7 @@ internal fun StudyScene(controller: FamilyController, who: Member, layout: Famil
     val handheld = layout.margin.handheld
     val margin = Offset((layout.width - MIN_WIDTH) / 2, (layout.height - MIN_HEIGHT) / 2)
     Viewer(controller.album, who, margin) {
-        CardPanel(who, margin, handheld, foot = {
-            InkButton(CollectionWords.CLOSE, Modifier.fillMaxWidth().padding(top = if (handheld == null) 8.dp else 0.dp).height((handheld?.button ?: 46f).dp), "Échap", primary = true) { controller.album.close() }
-        }) {
+        CardPanel(who, margin, handheld, controller.album::close) {
             Fact("Où elle va", who, listOfNotNull(Words.destination(who), Words.SEALED.takeIf { who in layout.sealed }))
             Fact(CollectionWords.SOLITAIRE, who, listOfNotNull(Words.skill(who.age), readiness(controller, who)))
             if (controller.rival == Rival.Valet) Fact(CollectionWords.BATTLE, who, listOf(Words.fightingSkill(who.age)))

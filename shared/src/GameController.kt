@@ -13,10 +13,11 @@ import solitaire.app.board.Stage
 import solitaire.app.collection.CollectionController
 import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyStore
-import solitaire.app.families.PaneScroll
 import solitaire.app.journey.JourneyController
 import solitaire.app.journey.JourneyStore
 import solitaire.app.journey.JourneyWords
+import solitaire.app.kit.PaneScroll
+import solitaire.app.kit.Setting
 import solitaire.engine.Card
 import solitaire.engine.Event
 import solitaire.engine.Game
@@ -35,8 +36,8 @@ enum class Screen { Intro, Menu, Rival, Adventure, Table, Classic, Settings, Gam
 
 enum class Dialog { NewGame, Victory }
 
-/** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. */
-class MenuItem(val label: String, val note: String = "", val action: () -> Unit)
+/** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. [cards] : les cartes qui l'illustrent, si elle en a. */
+class MenuItem(val label: String, val note: String = "", val cards: Int = 0, val action: () -> Unit)
 
 /** Cartes saisies par le joueur. */
 class Grab(val pile: Pile, val cards: List<Card>)
@@ -107,6 +108,11 @@ class GameController(
         sound.enabled = soundOn
     }
 
+    /** Tous les réglages, au menu comme en pleine partie. */
+    val settings = listOf(
+        Setting("Son", "Les cartes, les voix et le cor de chasse." + if (keyboard) " Touche S, à tout moment." else "", { soundOn }, ::toggleSound),
+    )
+
     // --- Menus ---
 
     /** Les cartes du menu principal : six, ou cinq sans « Quitter ». */
@@ -120,16 +126,21 @@ class GameController(
             MenuItem("Le classique", "Le solitaire que tout le monde connaît. Personne n'y triche, c'est triste.") { open(Screen.Classic) },
             MenuItem("La collection", "Les vingt-quatre cartes, à regarder de près. Le Valet n'y a pas accès.") { collection.enter(); open(Screen.Collection) },
             MenuItem("Réglages", "Le cor de chasse joue très fort, et il en est fier.") { open(Screen.Settings) },
-            quit?.let { MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", it) },
+            quit?.let { MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", action = it) },
         )
+
+    /** Les façons de jouer au classique, au menu comme en cours de partie. */
+    val deals = listOf(
+        MenuItem("Pioche 1", "Une carte à la fois, tranquille.", 1) { startNewGame(1) },
+        MenuItem("Pioche 3", "Trois cartes à la fois, corsé.", 3) { startNewGame(3) },
+    )
 
     val menu: List<MenuItem>
         get() = when (screen) {
             Screen.Menu -> cards
             Screen.Adventure -> listOf(
                 MenuItem("Reprendre l'aventure", journey.journey.let { "Bougies : ${it.candles}. Pièces : ${it.coins}." }) { journey.enter(); screen = Screen.Journey },
-                MenuItem("Nouvelle aventure", "Celle en cours sera perdue, mais pas tes compétences.", ::startJourney),
-                goBack,
+                MenuItem("Nouvelle aventure", "Celle en cours sera perdue, mais pas tes compétences.", action = ::startJourney),
             )
             Screen.Table -> rivals
             Screen.Rival -> listOfNotNull(
@@ -138,21 +149,15 @@ class GameController(
                 }.takeIf { families.canResume && families.rival == tableRival },
                 MenuItem("Table découverte", "Deux compétences : l'enfant et le parent.") { families.start(allSkills = false, rival = tableRival); screen = Screen.Families },
                 MenuItem("Table complète", "Les six compétences.") { families.start(allSkills = true, rival = tableRival); screen = Screen.Families },
-                goBack,
             )
             Screen.Classic -> listOfNotNull(
-                MenuItem("Reprendre", "Score : ${state.score}.", ::resume).takeIf { canResume },
-                MenuItem("Pioche 1", "Une carte à la fois, tranquille.") { startNewGame(1) },
-                MenuItem("Pioche 3", "Trois cartes à la fois, corsé.") { startNewGame(3) },
-                goBack,
-            )
-            Screen.Settings -> listOf(MenuItem(if (soundOn) "Son : activé" else "Son : coupé", if (keyboard) "Touche S, à tout moment." else "Les cartes, les marionnettes et le cor de chasse.", ::toggleSound), goBack)
+                MenuItem("Reprendre", "Score : ${state.score}.", action = ::resume).takeIf { canResume },
+            ) + deals
+            Screen.Settings -> settings.map { MenuItem(it.label, it.note, action = it.toggle) }
             Screen.Intro, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
         private set
-
-    private val goBack get() = MenuItem("Retour", action = ::back)
 
     /** Les adversaires d'« Une table », une carte chacun. */
     val rivals: List<MenuItem>

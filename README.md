@@ -15,8 +15,8 @@ L'application contient deux jeux :
 
 Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md), ce qu'il reste à faire dans
 [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md), le catalogue des mini-jeux dans
-[docs/MINI-JEUX.md](docs/MINI-JEUX.md), et ce qu'il faut adapter au téléphone et à la tablette dans
-[docs/MOBILE.md](docs/MOBILE.md).
+[docs/MINI-JEUX.md](docs/MINI-JEUX.md), ce qu'il faut adapter au téléphone et à la tablette dans
+[docs/MOBILE.md](docs/MOBILE.md), et les réglages à ajouter dans [docs/REGLAGES.md](docs/REGLAGES.md).
 
 ```sh
 ./kotlin run -m desktopApp   # jouer
@@ -109,6 +109,7 @@ Les tests, qui jouent dans l'interface rendue hors écran, sont dans `shared/tes
 Le jeu des familles :
 
 - `engine/src/families/` : règles, bataille, 7 familles, indices et sauvegarde rejouable.
+- `shared/src/kit/` : les contrôles communs à tous les écrans : boutons, onglets, choix, réglages, panneaux.
 - `shared/src/families/` : la table, la bataille (`BattleScene.kt`) et les 7 familles (`LadyScene.kt`). Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
 - `engine/src/families/Journey.kt` : les règles de l'aventure, les cartes tirées au hasard et les caprices des boss.
 - `shared/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `Salons.kt`, `SceneChange.kt`, `FrontStage.kt`), et l'enchaînement des

@@ -1,4 +1,4 @@
-package solitaire.app.families
+package solitaire.app.kit
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier

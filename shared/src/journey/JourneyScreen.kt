@@ -1,5 +1,8 @@
 package solitaire.app.journey
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -41,50 +44,49 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlin.random.Random
 import kotlinx.coroutines.withContext
-import solitaire.app.families.Pane
-import solitaire.app.families.paneling
-import solitaire.app.families.overWindow
-import solitaire.app.families.LocalBleed
-import solitaire.app.families.Choice
+import solitaire.app.Touch
 import solitaire.app.Voice
-import solitaire.app.families.LocalKeyboard
-import solitaire.app.families.LocalLively
-import solitaire.app.families.ValetLayers
-import solitaire.app.families.play
-import solitaire.app.families.valet
-import solitaire.app.families.Speech
-import solitaire.app.families.Typing
-import solitaire.app.families.rememberTyping
-import solitaire.app.families.LadyLayers
-import solitaire.app.families.lady
-import solitaire.app.families.rememberLadyMotion
-import solitaire.app.families.rememberValetMotion
+import solitaire.app.awaitTouch
+import solitaire.app.byFinger
 import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyScreen
-import solitaire.app.families.Ink
-import solitaire.app.families.InkButton
+import solitaire.app.families.LadyLayers
+import solitaire.app.families.LocalLively
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
 import solitaire.app.families.Margin
-import solitaire.app.families.Say
+import solitaire.app.families.Speech
 import solitaire.app.families.TableTop
-import solitaire.app.families.at
-import solitaire.app.families.paper
+import solitaire.app.families.Typing
+import solitaire.app.families.ValetLayers
+import solitaire.app.families.lady
+import solitaire.app.families.paneling
+import solitaire.app.families.play
+import solitaire.app.families.rememberLadyMotion
+import solitaire.app.families.rememberTyping
+import solitaire.app.families.rememberValetMotion
 import solitaire.app.families.seal
-import solitaire.app.Touch
-import solitaire.app.awaitTouch
-import solitaire.app.byFinger
+import solitaire.app.families.valet
 import solitaire.app.isFinger
+import solitaire.app.kit.BackButton
+import solitaire.app.kit.Choice
+import solitaire.app.kit.Ink
+import solitaire.app.kit.InkButton
+import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.Pane
+import solitaire.app.kit.PaneHead
+import solitaire.app.kit.Say
+import solitaire.app.kit.at
+import solitaire.app.kit.overWindow
+import solitaire.app.kit.paper
 import solitaire.app.onPointer
 import solitaire.engine.families.Act
 import solitaire.engine.families.Place
+import kotlin.random.Random
 
 /** L'aventure : les jardins, la table quand on y est assis, et le rideau devant les deux. */
 @Composable
@@ -200,7 +202,7 @@ fun JourneyScreen(controller: JourneyController) {
             // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
             if (controller.cue != null) Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { controller.hurry() })
             if (controller.cinematic && show.fade == 0f) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728 - lift).dp, end = 14.dp), Arrangement.End) {
-                InkButton(JourneyWords.SKIP, Modifier.size(128.dp, 42.dp)) { controller.skip() }
+                InkButton(JourneyWords.SKIP, Modifier.width(128.dp)) { controller.skip() }
             }
         }
     }
@@ -264,9 +266,9 @@ private fun Purse(controller: JourneyController, margin: Offset, lift: Float) {
             drawCircle(Ink.Gold, 11.dp.toPx())
         }
     }
-    if (controller.cue == null) InkButton("Menu", Modifier.at(14f, margin.y * 2 + 728 - lift).size(128.dp, 42.dp), "Échap") { controller.back() }
+    if (controller.cue == null) BackButton(Modifier.at(14f, margin.y * 2 + 728 - lift)) { controller.back() }
     if (controller.canGiveUp) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728 - lift).dp, end = 14.dp), Arrangement.End) {
-        InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.size(200.dp, 42.dp), "A", fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
+        InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.width(200.dp), "A", fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
     }
 }
 
@@ -317,12 +319,12 @@ private fun Panel(controller: JourneyController, board: Board, margin: Offset) {
         PaddingValues(30.dp),
         12.dp,
         state = key(board) { rememberScrollState() },
-        head = { Say(board.title, 32, color = Ink.Line) },
+        head = { PaneHead { Say(board.title, 32, color = Ink.Line) } },
     ) {
         Say(board.text, 20, color = Ink.Line)
         board.options.forEachIndexed { index, option ->
             val chosen = controller.selected == index && option.enabled
-            Choice(option.label, option.note, chosen, option.enabled, { controller.select(index) }) { controller.pick(index) }
+            Choice(option.label, option.note, chosen, option.enabled, onHover = { controller.select(index) }) { controller.pick(index) }
         }
     }
 }

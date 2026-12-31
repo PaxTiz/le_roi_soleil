@@ -43,6 +43,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import solitaire.app.Voice
 import solitaire.app.journey.stage
+import solitaire.app.kit.ButtonSize
+import solitaire.app.kit.Ink
+import solitaire.app.kit.InkButton
+import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.Say
+import solitaire.app.kit.at
+import solitaire.app.kit.panel
+import solitaire.app.kit.paper
 import solitaire.app.onPoint
 import solitaire.engine.families.Battle
 import solitaire.engine.families.Family
@@ -182,7 +190,7 @@ private fun ValetCard(controller: FamilyController, battle: Battle, lane: Int, x
         }
         if (controller.verdict == null && !choosing) {
             val accused = controller.accused == lane
-            InkButton("Menteur !", Modifier.at(-4f, 116f).size(126.dp, 38.dp).rotate(if (accused) -5f else 0f), size = 16, fill = if (accused) Ink.Gold else null) { controller.accuse(lane) }
+            InkButton("Menteur !", Modifier.at(-4f, 116f).width(126.dp).rotate(if (accused) -5f else 0f), size = ButtonSize.Small, fill = if (accused) Ink.Gold else null) { controller.accuse(lane) }
         } else if (controller.unveiled > lane && battle.lie == lane) {
             Say("Mensonge !", 17, Modifier.at(-2f, 66f).rotate(-9f).paper(Ink.Gold, 8).padding(horizontal = 9.dp, vertical = 3.dp), Ink.Line)
         }
@@ -258,7 +266,7 @@ private fun Decision(controller: FamilyController, width: Float) {
     Column(Modifier.at(left, 336f).width((width - left - 24).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (ended == null) {
             Box(Modifier.height(200.dp))
-            InkButton("Se battre", Modifier.fillMaxWidth().height(58.dp), "Entrée", primary = true, enabled = controller.readyToFight, size = 21) { controller.fight() }
+            InkButton("Se battre", Modifier.fillMaxWidth(), "Entrée", primary = true, enabled = controller.readyToFight, size = ButtonSize.Large) { controller.fight() }
         } else if (controller.unveiled > LANES) {
             Column(Modifier.fillMaxWidth().panel(14).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val title = when (ended.outcome) { Outcome.Win -> "Gagné !"; Outcome.Tie -> "Égalité"; Outcome.Loss -> "Perdu" }
@@ -270,7 +278,7 @@ private fun Decision(controller: FamilyController, width: Float) {
                 Say(title, 30, color = Ink.Line)
                 Say(effect, 18, color = Ink.Line)
             }
-            InkButton("Continuer", Modifier.fillMaxWidth().height(54.dp), "Entrée", primary = true, size = 19) { controller.closeVerdict() }
+            InkButton("Continuer", Modifier.fillMaxWidth(), "Entrée", primary = true, size = ButtonSize.Large) { controller.closeVerdict() }
         }
     }
 }

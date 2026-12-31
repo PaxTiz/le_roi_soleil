@@ -17,6 +17,8 @@ import solitaire.app.journey.radial
 import solitaire.app.journey.stage
 import solitaire.app.journey.svg
 import solitaire.app.journey.toPath
+import solitaire.app.kit.Ink
+import solitaire.app.kit.panel
 import solitaire.engine.families.Family
 import kotlin.math.hypot
 import kotlin.math.min

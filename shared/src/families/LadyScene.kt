@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +32,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import solitaire.app.Voice
 import solitaire.app.journey.stage
+import solitaire.app.kit.Ink
+import solitaire.app.kit.Legible
+import solitaire.app.kit.Pane
+import solitaire.app.kit.Say
+import solitaire.app.kit.at
+import solitaire.app.kit.atMost
+import solitaire.app.kit.paper
 import solitaire.app.onPoint
 import solitaire.engine.families.BABY
 import solitaire.engine.families.ELDER

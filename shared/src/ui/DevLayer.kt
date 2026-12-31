@@ -26,9 +26,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import solitaire.app.GameController
-import solitaire.app.families.Ink
-import solitaire.app.families.Say
-import solitaire.app.families.panel
+import solitaire.app.kit.Ink
+import solitaire.app.kit.Say
+import solitaire.app.kit.panel
 
 /**
  * Le menu développeur, par-dessus le jeu : un bouton en haut de l'écran l'ouvre, d'où qu'on soit. Il se mesure en points de

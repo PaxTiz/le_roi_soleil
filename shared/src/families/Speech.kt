@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import solitaire.app.Sound
 import solitaire.app.Voice
+import solitaire.app.kit.Ink
+import solitaire.app.kit.Say
 
 /** Le son du jeu, pour les voix des personnages. Absent dans les aperçus : ils parlent alors en silence. */
 val LocalSound = staticCompositionLocalOf<Sound?> { null }

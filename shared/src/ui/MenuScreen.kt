@@ -5,13 +5,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,10 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -43,28 +42,15 @@ import kotlinx.coroutines.withContext
 import solitaire.app.CARDS
 import solitaire.app.GameController
 import solitaire.app.MenuItem
-import solitaire.app.artwork
 import solitaire.app.Screen
-import solitaire.app.families.Choice
-import solitaire.app.families.InkButton
-import solitaire.app.families.LocalBleed
-import solitaire.app.families.LocalKeyboard
-import solitaire.app.families.Lady
-import solitaire.app.families.Mood
-import solitaire.app.families.Pane
-import solitaire.app.families.Valet
-import solitaire.app.onPoint
-import solitaire.engine.families.Rival
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.drawscope.clipRect
+import solitaire.app.artwork
 import solitaire.app.families.FamilyArt
-import solitaire.app.families.Ink
+import solitaire.app.families.Lady
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
-import solitaire.app.families.Say
-import solitaire.app.families.at
+import solitaire.app.families.Mood
+import solitaire.app.families.Valet
 import solitaire.app.families.glow
-import solitaire.app.families.paper
 import solitaire.app.families.picture
 import solitaire.app.journey.Cast
 import solitaire.app.journey.FrontStage
@@ -73,6 +59,19 @@ import solitaire.app.journey.Show
 import solitaire.app.journey.Tint
 import solitaire.app.journey.stage
 import solitaire.app.journey.svg
+import solitaire.app.kit.BackButton
+import solitaire.app.kit.Choice
+import solitaire.app.kit.Ink
+import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.Pane
+import solitaire.app.kit.PaneHead
+import solitaire.app.kit.Say
+import solitaire.app.kit.SettingRows
+import solitaire.app.kit.at
+import solitaire.app.kit.paper
+import solitaire.app.onPoint
+import solitaire.engine.families.Rival
 import kotlin.math.PI
 
 /** Le nom du jeu, écrit une seule fois. */
@@ -131,10 +130,7 @@ fun MenuScreen(controller: GameController) {
                     MenuCard(controller, item, index, pose, chosen)
                 }
                 if (table) Rivals(controller)
-                // L'éventail des adversaires n'a pas de ligne « Retour » : un bouton en tient lieu.
-                if (controller.screen == Screen.Table) {
-                    InkButton("Retour", Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale)).size(150.dp, 42.dp), "Échap") { controller.back() }
-                }
+                if (controller.screen != Screen.Menu) BackButton(Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale))) { controller.back() }
                 if (opened < 0 || controller.screen == Screen.Table) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
                     Box(Modifier.at(150f, 598f).width(940.dp), contentAlignment = Alignment.Center) {
                         Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
@@ -261,22 +257,18 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
 /** Ce que propose la carte choisie. */
 @Composable
 private fun Options(controller: GameController, title: String) {
-    // Les lignes ne portent que leur titre ; la ligne choisie s'explique une seule fois, en bas : le panneau tient
-    // autant de lignes qu'il faut sans déborder.
     Pane(
         Modifier.at(540f, 250f).width(490.dp).heightIn(max = (MIN_HEIGHT - 270).dp),
-        PaddingValues(28.dp),
-        11.dp,
+        PaddingValues(30.dp),
+        12.dp,
         state = key(title) { rememberScrollState() },
-        head = { Say(title, 32, color = Ink.Line) },
-        foot = {
-            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
-                Say(controller.menu.getOrNull(controller.menuIndex)?.note.orEmpty(), 17, color = Ink.Line.copy(alpha = 0.8f))
-            }
-        },
+        head = { PaneHead { Say(title, 32, color = Ink.Line) } },
     ) {
-        controller.menu.forEachIndexed { index, item ->
-            Choice(item.label, "", chosen = index == controller.menuIndex, onHover = { controller.selectMenu(index) }, onClick = item.action)
+        // Un seul réglage n'a pas besoin d'être désigné.
+        if (controller.screen == Screen.Settings) SettingRows(if (controller.menu.size > 1) controller.menuIndex else -1, controller::selectMenu)
+        else controller.menu.forEachIndexed { index, item ->
+            val art: (@Composable () -> Unit)? = if (item.cards > 0) ({ Deck(item.cards) }) else null
+            Choice(item.label, item.note, chosen = index == controller.menuIndex, art = art, onHover = { controller.selectMenu(index) }, onClick = item.action)
         }
     }
 }
