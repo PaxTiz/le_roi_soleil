@@ -27,8 +27,9 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ```
 
 Pour jouer sur iPhone ou iPad : ouvrir `iosApp/module.xcodeproj` dans Xcode et lancer (⌘R) sur un simulateur ou un
-appareil. L'app demande iOS 17 ou plus récent. Le schéma `app` sert à jouer ; `iosApp` sert à
-[mesurer la fluidité](#mesurer-la-fluidité).
+appareil. L'app demande iOS 17 ou plus récent. Chaque usage a son schéma, à choisir dans la barre d'Xcode, sans
+toucher à ses arguments : `app` pour jouer, `iosApp` pour [mesurer la fluidité](#mesurer-la-fluidité) en jouant, et
+`tournee` pour la mesurer avec la tournée.
 
 Pour jouer sur Android : l'app demande Android 10 ou plus récent, et se joue couchée. Le Toolchain télécharge lui-même
 ce qui manque au SDK, dans `~/Library/Android/sdk` ; la licence du SDK s'accepte à la main, une fois. Dans un émulateur
@@ -159,8 +160,8 @@ qui allume aussi le chronomètre, joue une tournée toute seule (`shared/src/ui/
 rideau de chaque acte, trois tables où l'on s'assoit puis se lève, la marche vers le trône, les deux duels et l'entracte.
 Chaque étape s'annonce dans la console par `chrono : tournée`, avant les images lentes qu'elle provoque, et la tournée
 dure un peu plus de deux minutes.
-Dans Xcode, cocher `-chrono-tour` dans les arguments du schéma `iosApp`. Dans le simulateur, elle se lance aussi sans
-Xcode : `xcrun simctl launch --console-pty <simulateur> local.solitaire -chrono-direct -chrono-tour`.
+Dans Xcode, lancer le schéma `tournee`. Dans le simulateur, elle se lance aussi sans Xcode :
+`xcrun simctl launch --console-pty <simulateur> local.solitaire -chrono-direct -chrono-tour`.
 
 Mesurer en Release : en Debug, tout est bien plus lent.
 
