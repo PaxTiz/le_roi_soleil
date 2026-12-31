@@ -79,6 +79,7 @@ import solitaire.app.families.symbol
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
+import solitaire.app.onPoint
 import solitaire.app.onPointer
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
@@ -217,7 +218,7 @@ private fun GridCard(controller: CollectionController, who: Member) {
                 scaleY = lift
                 this.alpha = alpha
             }
-            .onPointer(PointerEventType.Enter) { if (visible && controller.opened == null) controller.hover(index) }
+            .onPoint(visible && controller.opened == null) { controller.hover(index) }
             .clickable(interactionSource = null, indication = null, enabled = visible) { controller.open(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {

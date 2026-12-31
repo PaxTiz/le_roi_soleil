@@ -19,10 +19,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import solitaire.app.GameController
+import solitaire.app.Touch
 import solitaire.app.art.CARD_H
 import solitaire.app.art.CARD_W
 import solitaire.app.art.Palette
 import solitaire.app.art.Sprites
+import solitaire.app.awaitTouch
+import solitaire.app.isFinger
 import solitaire.engine.Move
 import solitaire.engine.Pile
 import kotlin.math.PI
@@ -43,10 +46,19 @@ fun BoardView(controller: GameController, unit: Int, modifier: Modifier = Modifi
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val start = down.position / unit.toFloat()
+                    // Un doigt qui reste posé se renseigne, et ne joue rien ; la souris, elle, a déjà survolé.
+                    val touch = if (!down.isFinger) null else try {
+                        awaitTouch(down) { controller.consult(start) }
+                    } finally {
+                        stage.hover(emptyList())
+                    }
+                    if (touch == Touch.Held) return@awaitEachGesture
                     val grab = controller.press(start) ?: return@awaitEachGesture
+                    if (touch == Touch.Tap) return@awaitEachGesture controller.tap(grab)
                     var last = start
-                    var dragging = false
+                    var dragging = touch == Touch.Drag
                     try {
+                        if (dragging) stage.startDrag(grab.cards, controller.dropTargets(grab))
                         while (true) {
                             val change = awaitPointerEvent().changes.first { it.id == down.id }
                             val point = change.position / unit.toFloat()

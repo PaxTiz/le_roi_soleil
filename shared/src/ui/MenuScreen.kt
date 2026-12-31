@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -49,7 +48,7 @@ import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.Lady
 import solitaire.app.families.Mood
 import solitaire.app.families.Valet
-import solitaire.app.onPointer
+import solitaire.app.onPoint
 import solitaire.engine.families.Rival
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -165,7 +164,7 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
                 scaleY = size
                 this.alpha = alpha
             }
-            .onPointer(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
+            .onPoint(choosing) { controller.selectMenu(index) }
             .clickable(interactionSource = null, indication = null, enabled = choosing) {
                 controller.selectMenu(index)
                 controller.activateMenu()
@@ -214,7 +213,7 @@ private fun Rivals(controller: GameController) {
                     scaleY = size
                     this.alpha = alpha
                 }
-                .onPointer(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
+                .onPoint(choosing) { controller.selectMenu(index) }
                 .clickable(interactionSource = null, indication = null, enabled = choosing) {
                     controller.selectMenu(index)
                     controller.activateMenu()

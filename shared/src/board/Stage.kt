@@ -163,10 +163,13 @@ class Stage {
         wake()
     }
 
-    fun hover(cards: List<Card>) {
+    /** Soulève ces cartes, et éclaire les piles [targets]. */
+    fun hover(cards: List<Card>, targets: List<Pile> = emptyList()) {
+        if (dragged.isNotEmpty()) return
         val ids = cards.mapTo(HashSet()) { it.id }
-        if (ids != hovered) {
+        if (ids != hovered || targets != dropTargets) {
             hovered = ids
+            dropTargets = targets
             wake()
         }
     }

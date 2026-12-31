@@ -55,7 +55,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import solitaire.app.Touch
 import solitaire.app.Voice
+import solitaire.app.awaitTouch
+import solitaire.app.isFinger
 import solitaire.app.journey.stage
 import solitaire.engine.families.Action
 import solitaire.engine.families.BABY
@@ -114,9 +117,20 @@ private fun Table(controller: FamilyController, layout: FamilyLayout, scale: Flo
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val start = down.position / scale
-                    val card = controller.press(current, start) ?: return@awaitEachGesture
-                    var last = start
+                    // La souris a déjà vu l'aide en survolant : elle agit dès l'appui. Un doigt peut encore vouloir se renseigner.
                     var dragging = false
+                    val card = if (!down.isFinger) controller.press(current, start) else {
+                        val touch = try {
+                            awaitTouch(down) { controller.consult(current, start) }
+                        } finally {
+                            controller.leaveTable()
+                        }
+                        if (touch == Touch.Tap) controller.press(current, start)?.let(controller::tap)
+                        dragging = touch == Touch.Drag
+                        if (dragging) controller.grab(current, start)?.also(controller::lift) else null
+                    }
+                    if (card == null) return@awaitEachGesture
+                    var last = start
                     while (true) {
                         val change = awaitPointerEvent().changes.first { it.id == down.id }
                         val point = change.position / scale
@@ -385,6 +399,7 @@ private fun Rules(controller: FamilyController) {
             val lady = controller.rival == Rival.Lady
             Say(if (lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line)
             for (rule in if (lady) LadyWords.rules(controller.game) else Words.rules(controller.game)) Say(rule, 19, color = Ink.Line)
+            if (!LocalKeyboard.current) Say(Words.HOLD, 19, color = Ink.Line)
             InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
         }
     }

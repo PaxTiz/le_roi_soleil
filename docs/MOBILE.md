@@ -1,8 +1,8 @@
 # Adapter le jeu au mobile
 
 Ce qu'il faut changer pour qu'on joue au téléphone et à la tablette aussi bien qu'à l'ordinateur. État au 30 décembre
-2026 : le jeu se joue sur un iPhone 15, fluide presque partout. Rien n'est encore adapté au toucher ni à la taille de
-l'écran.
+2026 : le jeu se joue sur un iPhone 15, fluide presque partout. L'appui long y remplace le survol ; rien n'est encore
+adapté à la taille de l'écran.
 
 Ce document détaille le chantier 1 de la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile). Comme elle, tout
 y est proposé tant que ce n'est pas marqué « décidé ».
@@ -19,6 +19,8 @@ y est proposé tant que ce n'est pas marqué « décidé ».
   « A »), ni les lignes d'aide qui les nomment. Fait : `GameController(keyboard = …)` répond à « l'appareil a-t-il un
   clavier ? », oui seulement sur l'ordinateur. `LocalKeyboard` le transmet : `InkButton` tait alors sa touche, les
   lignes d'aide du menu et de la collection disparaissent, et la carte du son ne parle plus de la touche S.
+- **L'appui long remplace le survol**, le même sur tous les écrans. Fait : voir
+  [le toucher](#le-survol-nexiste-pas).
 
 ## 1. La taille de l'écran
 
@@ -94,19 +96,26 @@ arrondi ou sous la barre d'accueil. Vérifié aussi dans l'émulateur du Pixel 9
 
 ### Le survol n'existe pas
 
-Le doigt ne survole pas, et le premier toucher arrive en même temps que l'appui. Voici où le jeu en dépend :
+Le doigt ne survole pas, et le premier toucher arrive en même temps que l'appui. **Décidé, et fait : l'appui long.**
+Toucher joue. Garder le doigt posé montre l'aide, et le lever ne joue alors rien. Glisser déplace la carte, même après
+avoir lu l'aide. La souris garde son survol, et agit comme avant.
 
-| Écran | Ce que montre le survol | Piste |
-|---|---|---|
-| Menu (`MenuScreen.kt`) | Le choix de la carte, et sa description en dessous | Toucher choisit et décrit, toucher de nouveau lance ; ou décrire chaque carte sur elle-même |
-| Table des familles (`FamilyScreen.kt`) | Où va la carte pointée ; ce que fait l'éclair d'une compétence | Appui long, ou montrer l'aide de la carte touchée avant de la jouer |
-| Bataille (`BattleScene.kt`) | La carte qu'on vise | La montrer pendant l'appui |
-| Carte de l'aventure (`JourneyScreen.kt`) | L'estrade visée, une étape lointaine, le caprice du boss | Toucher une estrade la décrit, un bouton la confirme |
-| Solitaire classique (`BoardView.kt`) | Les cartes jouables | Les montrer pendant qu'on glisse une carte |
-| Boutons (`InkUi.kt`, `App.kt`) | Leur reflet | Rien : l'appui a déjà son effet |
+| Écran | Ce que montre le survol, ou l'appui long |
+|---|---|
+| Menu (`MenuScreen.kt`) | Le choix de la carte, et sa description en dessous |
+| Table des familles (`FamilyScreen.kt`) | Où va la carte ; ce que fait son éclair |
+| Bataille (`BattleScene.kt`) | Ce que fait la compétence de la carte |
+| Carte de l'aventure (`JourneyScreen.kt`) | L'estrade visée, une étape lointaine, le caprice du boss |
+| Collection (`CollectionScreen.kt`) | Le nom de la carte, sans l'ouvrir |
+| Solitaire classique (`BoardView.kt`) | Les cartes qu'on prendrait, et au doigt les piles où elles vont |
+| Boutons (`InkUi.kt`, `App.kt`) | Leur reflet, à la souris seulement : l'appui a déjà son effet |
 
-C'est l'étape « remplacer le survol par un geste qui marche partout » de la feuille de route : un seul geste, le même
-sur tous les écrans, qui marche aussi à la souris.
+- **Le code** est dans `Pointer.kt` : `onPoint` pour un élément qui se clique, `awaitTouch` pour une table où l'on glisse.
+  La durée de l'appui et la distance d'un glisser sont celles du système.
+- **S'il n'y a rien à dire** (la pioche, une carte sans compétence en bataille), un doigt qui s'attarde joue comme les autres.
+- **Au doigt, la pioche et les éclairs n'agissent qu'en levant le doigt** : avant, on ne sait pas s'il veut se renseigner.
+- **Le geste s'annonce**, sans clavier, dans les règles de la table, ouvertes à la première partie, et au départ de chaque acte.
+- **`TouchTest`** le joue au doigt sur chaque écran. Pas encore essayé sur un vrai téléphone.
 
 ### Les gestes
 
@@ -139,7 +148,7 @@ Les textes qui nomment la souris ou le clavier, à réécrire ou à choisir selo
   - « Touche S, à tout moment. » (`GameController.kt`), remplacée par ce que le son coupe.
 - **« Clique… »**, sept fois, à remplacer par « Touche… » ou un mot qui vaut pour les deux : le passe-droit et la carte
   à demander (`Words.kt`, `LadyScene.kt`, `FamilyController.kt`), les cartes à placer (`BattleScene.kt`), les estrades
-  (`JourneyWords.kt`).
+  (`JourneyWords.kt`, fait).
 - **Les touches dans les boutons** (le paramètre `shortcut` d'`InkButton`) : « Entrée », « Échap », « R », « A ».
   Cachées sans clavier (fait).
 
@@ -215,7 +224,7 @@ faire proprement, une seule fois, sur les deux systèmes.
    [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
-4. **Le geste qui remplace le survol**, le même partout.
+4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
 5. **La maquette du téléphone** : la taille de la scène, la table, la bataille, la carte, puis la collection et ce qui
    doit défiler.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.

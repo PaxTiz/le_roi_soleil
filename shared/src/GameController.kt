@@ -319,6 +319,16 @@ class GameController(
         stage.hover(if (grabbable) cards else emptyList())
     }
 
+    /** Un doigt reste posé : les cartes qu'il prendrait se soulèvent, et les piles où elles vont s'éclairent. Faux s'il n'en prendrait pas. */
+    fun consult(point: Offset): Boolean {
+        val (pile, index) = layout?.takeIf { interactive }?.hit(point) ?: return false
+        if (pile == Pile.Stock || index == null) return false
+        val cards = state[pile].drop(index)
+        if (!session.game.canPickUp(state, pile, cards.size)) return false
+        stage.hover(cards, dropTargets(Grab(pile, cards)))
+        return true
+    }
+
     private fun refuse(cards: List<Card>) {
         stage.refuse(cards)
         sound.play(Sfx.Refused)

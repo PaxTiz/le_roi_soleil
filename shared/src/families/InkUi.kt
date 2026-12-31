@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -48,7 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import solitaire.app.onPointer
+import solitaire.app.onPoint
 import solitaire.app.ui.TextFont
 import kotlin.math.PI
 import kotlin.math.cos
@@ -142,7 +141,7 @@ fun InkButton(
 @Composable
 fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true, onHover: () -> Unit, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().onPointer(PointerEventType.Enter) { if (enabled) onHover() }
+        Modifier.fillMaxWidth().onPoint(enabled, show = onHover)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
                 val radius = CornerRadius(11.dp.toPx())

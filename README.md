@@ -80,6 +80,8 @@ L'aventure :
 | Clic sur une carte de la grille | Contre la Dame : lui demander cette carte |
 | `R` | Règles |
 
+Au doigt, garder le doigt posé remplace le survol, sur tous les écrans : l'aide s'affiche, et lever le doigt ne joue rien.
+
 Solitaire classique : `F` pour finir quand le bouton apparaît, `N` pour une nouvelle partie.
 
 La collection (carte « La collection » du menu) :

@@ -102,6 +102,7 @@ internal object JourneyWords {
     const val MASKED_ABOUT = "Le bal masqué : un loup cache cette étape. Tu sauras ce que c'est en y arrivant."
 
     const val START = "Choisis une passerelle : clique sur une estrade éclairée."
+    const val START_TOUCH = "Touche une estrade éclairée. Garde le doigt posé pour te renseigner."
     const val NEXT = "Où vas-tu ensuite ?"
     const val PLAY = "Jouer"
     const val SKIP = "Passer"

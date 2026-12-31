@@ -169,6 +169,14 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         hoveredSkill = card?.takeIf { onBadge(layout, it, point) }
     }
 
+    /** Un doigt reste posé : la même aide qu'au survol. Faux s'il n'y a rien à dire de ce qu'il touche. */
+    fun consult(layout: FamilyLayout, point: Offset): Boolean {
+        if (!idle || armed != null || passArmed || layout.cardAt(point) == null) return false
+        notice = null
+        hover(layout, point)
+        return true
+    }
+
     fun leaveTable() {
         hovered = null
         pointed = null
@@ -193,11 +201,19 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             draw()
             return null
         }
-        val who = layout.cardAt(point) ?: return null
-        if (onBadge(layout, who, point)) {
-            useSkill(who)
+        layout.cardAt(point)?.takeIf { onBadge(layout, it, point) }?.let {
+            useSkill(it)
             return null
         }
+        return grab(layout, point)
+    }
+
+    /** La carte à glisser depuis [point], même prise par son éclair. */
+    fun grab(layout: FamilyLayout, point: Offset): Member? {
+        if (!idle || armed != null) return null
+        tip = null
+        notice = null
+        val who = layout.cardAt(point) ?: return null
         if (game.group(state, who) == null && !passArmed) {
             notice = Words.STUCK
             sound.play(Sfx.Refused)

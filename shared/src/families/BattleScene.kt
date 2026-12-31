@@ -39,12 +39,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import solitaire.app.Voice
 import solitaire.app.journey.stage
-import solitaire.app.onPointer
+import solitaire.app.onPoint
 import solitaire.engine.families.Battle
 import solitaire.engine.families.Family
 import solitaire.engine.families.GRANDPARENT
@@ -218,7 +217,7 @@ private fun Fighter(controller: FamilyController, who: Member, shown: Member, x:
     val active = controller.fightingSkill == who || controller.peeker == who
     Box(
         Modifier.at(x, y).size(W.dp, H.dp)
-            .onPointer(PointerEventType.Enter) { point(who) }.onPointer(PointerEventType.Exit) { point(null) }
+            .onPoint(usable, leave = { point(null) }) { point(who) }
             .clickable(interactionSource = null, indication = null) { controller.toggleFighter(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {

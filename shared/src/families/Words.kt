@@ -45,6 +45,9 @@ object Words {
     const val SEALED = "Cachet rouge : carte posée hors règle, par un passe-droit ou une compétence."
     const val STUCK = "La carte du dessus est posée hors règle : ces cartes ne bougent pas ensemble."
 
+    /** Dit sur les écrans tactiles, où l'on ne survole pas. */
+    const val HOLD = "Garde le doigt posé sur une carte : tu sauras où elle va, et ce que fait son éclair."
+
     fun skill(age: Int) = when (age) {
         BABY -> "Bébé : appelle. L'enfant de sa famille remonte sur le dessus de sa pile."
         CHILD -> "Enfant : se faufile. Il sort même avec une carte posée sur lui."

@@ -86,7 +86,7 @@ taille de l'écran**.
 |---|---|
 | **Dessin** | Au départ, 16 fichiers (4 200 lignes sur 9 800) appelaient directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique. **Fait** : seul `src@skia/Skia.kt` appelle encore Skia, et Android a son équivalent |
 | **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle est réduite de moitié, donc illisible : texte de 8 points, boutons de 21. Une tablette l'affiche presque en taille réelle. Chiffres et pistes dans [MOBILE.md](MOBILE.md#1-la-taille-de-lécran) |
-| **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). Piste : l'appui long |
+| **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). **Fait** : l'appui long (décidé) |
 | **Sons, sauvegardes** | Séparés du reste : `Speaker` et `SaveFile`. Sur iOS, le son est encore muet et les sauvegardes vont dans les réglages de l'application, à vérifier sur un appareil |
 
 **Les étapes**
@@ -121,7 +121,8 @@ taille de l'écran**.
    n'est affiché ; chaque écran se tient dans la zone sûre, et ses décors débordent jusqu'aux bords (`Bleed.kt`). La
    zone sûre suit la forme de l'écran : une bande ornée du côté de l'encoche, rien d'autre que le coin en face, et la
    scène sur toute la hauteur, ce qui se touche au-dessus de la barre d'accueil (`DisplayShape.kt`).
-6. Remplacer le survol par un geste qui marche partout.
+6. **Fait** : remplacer le survol. Garder le doigt posé montre l'aide, et le lever ne joue alors rien ; toucher joue,
+   glisser déplace. Le même geste sur tous les écrans (`Pointer.kt`) ; la souris garde son survol.
 7. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
 
 Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
@@ -139,6 +140,12 @@ sur cette machine (version 27.3).
 ## 2. La boucle du jeu
 
 **Décidé** : mini-jeux → pièces → marchand → améliorations → boss.
+
+**Pour commencer, ranger** (décidé) : les outils communs à tous les écrans sont mêlés au jeu. `Pen` et la caméra sont dans
+`journey/`, `InkButton`, `Say` et `Bleed` dans `families/`, et les deux dossiers dépendent l'un de l'autre. Les sortir dans
+leur propre dossier de `shared/`, qui ne connaît ni les familles ni l'aventure, avant que les mini-jeux s'en servent. Des
+déplacements seulement, dans un commit à part. Pas de nouveau module : un seul jeu s'en sert, et les règles ont déjà le
+leur, `engine/`.
 
 **Ce que ça change**
 
@@ -293,6 +300,7 @@ Dès maintenant, pour ne pas alourdir le portage :
 1. Dessiner avec `Pen` ou le dessin commun de Compose, jamais en appelant Skia directement. Les images passent par
    `Pen.picture` ou `drawArtwork`, pas par `drawImage` de Compose.
 2. Ne rien rendre accessible uniquement au survol ou au clavier, et n'afficher de touche que si l'appareil a un clavier.
+   Ce qui s'explique au survol passe par `onPoint`, qui vaut pour la souris et pour l'appui long.
 3. Rester lisible sur un petit écran : 11 points pour le texte, 44 pour une cible, une fois la scène réduite.
 4. Garder boutons, bulles et panneaux dans la zone sûre, au-dessus de `Bleed.floor` ; seuls les décors vont jusqu'aux
    bords.

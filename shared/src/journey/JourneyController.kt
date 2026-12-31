@@ -214,6 +214,13 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         if (waiting && place != null && place in reachable) show.focus = place else if (show.focus != null) show.focus = null
     }
 
+    /** Le doigt s'est levé : plus rien n'est désigné. */
+    fun unpoint() {
+        pointer = Offset.Unspecified
+        show.focus = null
+        show.glimpse = null
+    }
+
     fun choose(place: Place) {
         if (place !in reachable) return
         says = null

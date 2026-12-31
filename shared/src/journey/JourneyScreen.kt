@@ -2,6 +2,8 @@ package solitaire.app.journey
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -46,6 +49,7 @@ import solitaire.app.families.overWindow
 import solitaire.app.families.LocalBleed
 import solitaire.app.families.Choice
 import solitaire.app.Voice
+import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.LocalLively
 import solitaire.app.families.ValetLayers
 import solitaire.app.families.play
@@ -69,6 +73,10 @@ import solitaire.app.families.at
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.seal
+import solitaire.app.Touch
+import solitaire.app.awaitTouch
+import solitaire.app.byFinger
+import solitaire.app.isFinger
 import solitaire.app.onPointer
 import solitaire.engine.families.Act
 import solitaire.engine.families.Place
@@ -131,14 +139,30 @@ fun JourneyScreen(controller: JourneyController) {
             return among.filter { Garden.outline(camera, it).surrounds(at.x, at.y) }.minByOrNull { it.row }
         }
         fun point(at: Offset) = controller.point(at, placeAt(at, controller.reachable), placeAt(at, controller.visible))
+        fun choose(at: Offset) = placeAt(at, controller.reachable)?.let(controller::choose)
         if (controller.seated) FamilyScreen(controller.table)
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             if (!controller.seated) {
                 Canvas(
                     Modifier.fillMaxSize()
-                        .onPointer(PointerEventType.Move) { point(it.changes.first().position) }
-                        .onPointer(PointerEventType.Enter) { point(it.changes.first().position) }
-                        .onPointer(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
+                        .onPointer(PointerEventType.Move) { if (!it.byFinger) point(it.changes.first().position) }
+                        .onPointer(PointerEventType.Enter) { if (!it.byFinger) point(it.changes.first().position) }
+                        .onPointer(PointerEventType.Press) { if (!it.byFinger) choose(it.changes.first().position) }
+                        .pointerInput(controller, scale, margin) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                if (!down.isFinger) return@awaitEachGesture
+                                val touch = try {
+                                    awaitTouch(down) {
+                                        point(down.position)
+                                        show.focus != null || show.glimpse != null
+                                    }
+                                } finally {
+                                    controller.unpoint()
+                                }
+                                if (touch == Touch.Tap) choose(down.position)
+                            }
+                        },
                 ) {
                     if (show.dive < .98f || tabletop == null) stage(margin) {
                         Garden.draw(it, show, valet, stamp.value, lady, peeker, (bleed / scale).around(Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y)))
@@ -217,7 +241,7 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
 private fun Prompt(controller: JourneyController, margin: Offset, lift: Float) {
     if (!controller.waiting) return
     val show = controller.show
-    val line = (show.focus ?: show.glimpse)?.let(controller::about) ?: if (show.path.isEmpty()) JourneyWords.START else JourneyWords.NEXT.takeIf { controller.journey.settled }
+    val line = (show.focus ?: show.glimpse)?.let(controller::about) ?: if (show.path.isEmpty()) (if (LocalKeyboard.current) JourneyWords.START else JourneyWords.START_TOUCH) else JourneyWords.NEXT.takeIf { controller.journey.settled }
     if (line != null) Box(Modifier.at(margin.x + 220, margin.y + 751 - lift).width(800.dp), contentAlignment = Alignment.Center) {
         Say(line, 18, color = Ink.Paper, align = TextAlign.Center)
     }
