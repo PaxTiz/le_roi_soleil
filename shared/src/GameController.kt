@@ -173,8 +173,11 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
     }
 
     /** Les colonnes du menu développeur : où l'on peut aller, de n'importe où, en coupant ce qui se joue. */
-    val devShortcuts: List<Pair<String, List<MenuItem>>>
-        get() = if (!DEV) emptyList() else Act.entries.map { act ->
+    val devShortcuts: List<Pair<String, List<MenuItem>>> get() = if (DEV) shortcuts else emptyList()
+
+    /** Ce que propose le menu développeur, et ce dont se sert la tournée du chronomètre. */
+    internal val shortcuts: List<Pair<String, List<MenuItem>>>
+        get() = Act.entries.map { act ->
             JourneyWords.act(act) to journey.shortcuts(act).map { go(it) { screen = Screen.Journey } }
         } + ("Ailleurs" to listOf(
             go("Le menu") { open(Screen.Menu) },

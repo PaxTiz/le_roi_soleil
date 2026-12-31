@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
-import solitaire.app.DEV
 import solitaire.app.MenuItem
 import solitaire.app.Sfx
 import solitaire.app.Sound
@@ -122,7 +121,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     private var playing = 0
 
     /** Les endroits de l'acte [act] où le menu développeur peut poser le joueur. Chacun remplace l'aventure en cours. */
-    internal fun shortcuts(act: Act): List<MenuItem> = if (!DEV) emptyList() else buildList {
+    internal fun shortcuts(act: Act): List<MenuItem> = buildList {
         fun add(label: String, go: () -> Unit) = add(MenuItem(label) {
             interrupt()
             show.focus = null
@@ -149,6 +148,13 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             arrive()
             cue = Cue.StandUp
         }
+    }
+
+    /** Pour la tournée du chronomètre : la table en cours se termine sur [won], sans être jouée, et l'on se lève. */
+    internal fun leaveTable(won: Boolean) {
+        if (!seated || cue != null) return
+        tableOver(won)
+        cue = Cue.StandUp
     }
 
     /** Coupe le numéro en cours, pour le menu développeur. Revenu plus tard, on retrouve l'aventure au repos. */

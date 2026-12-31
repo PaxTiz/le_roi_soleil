@@ -38,6 +38,9 @@ internal const val DEV = false
 /** Le chronomètre est-il demandé au lancement ? Jamais sans [CHRONO]. */
 internal expect val chronoAsked: Boolean
 
+/** La tournée du chronomètre ([solitaire.app.ui.tour]) est-elle demandée au lancement ? Elle allume le chronomètre. */
+internal expect val tourAsked: Boolean
+
 /** L'heure en nanosecondes, sur l'horloge qui date les [MemoryPass]. */
 internal expect fun clockNanos(): Long
 

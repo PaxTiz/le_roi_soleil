@@ -249,8 +249,26 @@ internal object TableTop {
         for ((width, alpha) in listOf(24f to .16f, 16f to .2f, 9f to .24f)) line(edge, width, Pen.NIGHT, alpha)
     }
 
-    /** Le plateau en image, pour fondre les jardins dedans à la fin de la plongée sans ralentir. */
-    fun image(layout: FamilyLayout, scale: Float): ImageBitmap = ImageBitmap((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).also { image ->
+    /**
+     * Le plateau en image, rebord compris : la plongée de l'aventure y fond les jardins, et la table le pose tel quel. Tracé,
+     * il coûterait une longue image chaque fois qu'on s'assoit, ses veines et ses ombres étant des contours courbes, lents
+     * sur iOS. Gardée tant que la taille, l'échelle et le nombre de colonnes ne changent pas.
+     */
+    fun image(layout: FamilyLayout, scale: Float): ImageBitmap {
+        val key = key(layout, scale)
+        kept?.let { (of, image) -> if (of == key) return image }
+        return render(layout, scale).also { kept = key to it }
+    }
+
+    /** L'image du plateau si elle est déjà faite, sans attendre. */
+    fun ready(layout: FamilyLayout, scale: Float): ImageBitmap? = kept?.takeIf { it.first == key(layout, scale) }?.second
+
+    // La dernière image faite, et ce dont elle dépend. Une seule : chaque taille de fenêtre en demanderait une autre.
+    private var kept: Pair<List<Any>, ImageBitmap>? = null
+
+    private fun key(layout: FamilyLayout, scale: Float) = listOf(layout.state.columns.size, layout.width, layout.height, scale)
+
+    private fun render(layout: FamilyLayout, scale: Float) = ImageBitmap((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).also { image ->
         val canvas = Canvas(image)
         canvas.scale(scale, scale)
         val pen = Pen(canvas, Camera.following(0f, 0f, 0f))

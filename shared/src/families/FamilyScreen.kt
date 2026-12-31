@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +52,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import solitaire.app.Voice
 import solitaire.app.journey.stage
 import solitaire.engine.families.Action
@@ -80,7 +83,14 @@ fun FamilyScreen(controller: FamilyController) {
                 val layout = remember(controller.shown, width, height) { FamilyLayout(controller.shown, width, height) }
                 // Le plateau ne dépend que de la taille de la fenêtre : il ne se redessine pas à chaque coup.
                 val board = remember(controller.shown.columns.size, width, height) { layout }
-                Canvas(Modifier.fillMaxSize().graphicsLayer()) { tableTop(board) }
+                // En image, faite hors du fil principal ; tracé, le temps qu'elle soit prête. Le rebord est aussi redessiné
+                // par-dessus le maître des lieux, plus loin.
+                val plate by produceState(TableTop.ready(board, scale), board, scale) {
+                    value = TableTop.ready(board, scale) ?: withContext(Dispatchers.Default) { TableTop.image(board, scale) }
+                }
+                Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+                    plate?.let { image -> stage(Offset.Zero) { it.picture(image, 0f, 0f, board.width, board.height) } } ?: tableTop(board)
+                }
                 Table(controller, layout, scale)
                 Rail(controller, layout, height)
                 InfoLine(controller, layout, width, height)

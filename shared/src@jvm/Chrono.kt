@@ -2,7 +2,10 @@ package solitaire.app
 
 import java.lang.management.ManagementFactory
 
-internal actual val chronoAsked: Boolean get() = CHRONO && System.getenv("SOLITAIRE_CHRONO") != null
+internal actual val chronoAsked: Boolean get() = CHRONO && (tourAsked || System.getenv("SOLITAIRE_CHRONO") != null)
+
+/** SOLITAIRE_TOUR suffit : la tournée allume le chronomètre. */
+internal actual val tourAsked: Boolean get() = CHRONO && System.getenv("SOLITAIRE_TOUR") != null
 
 internal actual fun clockNanos(): Long = System.nanoTime()
 

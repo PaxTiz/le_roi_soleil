@@ -141,6 +141,14 @@ Un chronomètre d'images (`shared/src/ui/Chrono.kt`) affiche la cadence et écri
    Sur ordinateur : `SOLITAIRE_CHRONO=1 ./kotlin run -m desktopApp`.
 3. Remettre `CHRONO` à `false`.
 
+Pour comparer deux versions sans rejouer à la main, l'argument `-chrono-tour` (ou `SOLITAIRE_TOUR=1` sur ordinateur),
+qui allume aussi le chronomètre, joue une tournée toute seule (`shared/src/ui/Tour.kt`). Elle passe par le lever du
+rideau de chaque acte, trois tables où l'on s'assoit puis se lève, la marche vers le trône, les deux duels et l'entracte.
+Chaque étape s'annonce dans la console par `chrono : tournée`, avant les images lentes qu'elle provoque, et la tournée
+dure un peu plus de deux minutes.
+Dans Xcode, cocher `-chrono-tour` dans les arguments du schéma `iosApp`. Dans le simulateur, elle se lance aussi sans
+Xcode : `xcrun simctl launch --console-pty <simulateur> local.solitaire -chrono-direct -chrono-tour`.
+
 Mesurer en Release : en Debug, tout est bien plus lent.
 
 ## Le menu développeur

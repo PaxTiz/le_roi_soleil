@@ -64,6 +64,7 @@ import solitaire.app.board.ClassicTable
 import solitaire.app.board.ClassicTable.frame
 import solitaire.app.board.ClassicTable.trim
 import solitaire.app.chronoAsked
+import solitaire.app.tourAsked
 import solitaire.app.collection.CollectionScreen
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.Ink
@@ -86,8 +87,10 @@ fun App(controller: GameController) = CompositionLocalProvider(LocalSound provid
 }
 
 @Composable
-private fun Game(controller: GameController) =
+private fun Game(controller: GameController) {
+    if (CHRONO && remember { tourAsked }) LaunchedEffect(controller) { tour(controller) }
     if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller) } else Screens(controller)
+}
 
 @Composable
 private fun Screens(controller: GameController) {

@@ -13,7 +13,10 @@ import kotlin.native.runtime.NativeRuntimeApi
  */
 val directRendering: Boolean get() = CHRONO && "-chrono-direct" in NSProcessInfo.processInfo.arguments
 
-internal actual val chronoAsked: Boolean get() = CHRONO && (directRendering || "-chrono" in NSProcessInfo.processInfo.arguments)
+internal actual val chronoAsked: Boolean get() = CHRONO && (directRendering || tourAsked || "-chrono" in NSProcessInfo.processInfo.arguments)
+
+/** `-chrono-tour` suffit : la tournée allume le chronomètre. */
+internal actual val tourAsked: Boolean get() = CHRONO && "-chrono-tour" in NSProcessInfo.processInfo.arguments
 
 /** L'horloge de Kotlin/Native, qui date les passages du ramasse-miettes. */
 @OptIn(ExperimentalForeignApi::class)
