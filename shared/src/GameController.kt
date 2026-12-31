@@ -15,6 +15,7 @@ import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyStore
 import solitaire.app.journey.JourneyController
 import solitaire.app.journey.JourneyStore
+import solitaire.app.journey.JourneyWords
 import solitaire.engine.Card
 import solitaire.engine.Event
 import solitaire.engine.Game
@@ -156,6 +157,44 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
         screen = Screen.Rival
         menuIndex = 0
         sound.play(Sfx.Click)
+    }
+
+    // --- Le menu développeur ---
+
+    /** Le menu développeur est ouvert, par-dessus le jeu. Jamais sans [DEV]. */
+    var devOpen by mutableStateOf(false)
+        private set
+
+    /** Ouvre ou ferme le menu développeur. Faux sans [DEV] : la touche n'a rien fait. */
+    fun toggleDev(): Boolean {
+        if (!DEV) return false
+        devOpen = !devOpen
+        return true
+    }
+
+    /** Les colonnes du menu développeur : où l'on peut aller, de n'importe où, en coupant ce qui se joue. */
+    val devShortcuts: List<Pair<String, List<MenuItem>>>
+        get() = if (!DEV) emptyList() else Act.entries.map { act ->
+            JourneyWords.act(act) to journey.shortcuts(act).map { go(it) { screen = Screen.Journey } }
+        } + ("Ailleurs" to listOf(
+            go("Le menu") { open(Screen.Menu) },
+            go("Contre le Valet") { families.start(allSkills = true, rival = Rival.Valet); screen = Screen.Families },
+            go("Contre la Dame") { families.start(allSkills = true, rival = Rival.Lady); screen = Screen.Families },
+            go("Le classique") { startNewGame(drawCount) },
+            go("La collection") { collection.enter(); screen = Screen.Collection },
+            go("Le lancement") { screen = Screen.Intro },
+        ))
+
+    private fun go(label: String, then: () -> Unit) = go(MenuItem(label) {}, then)
+
+    /** [item], puis [then], le menu développeur refermé et la boîte de dialogue en cours oubliée. */
+    private fun go(item: MenuItem, then: () -> Unit) = MenuItem(item.label, item.note) {
+        devOpen = false
+        dialog = null
+        journey.interrupt()
+        item.action()
+        then()
+        menuIndex = 0
     }
 
     private fun startJourney() {

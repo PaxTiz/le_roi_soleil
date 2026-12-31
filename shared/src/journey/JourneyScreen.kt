@@ -75,7 +75,7 @@ import solitaire.engine.families.Place
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun JourneyScreen(controller: JourneyController) {
-    LaunchedEffect(controller, controller.cue) { controller.perform() }
+    LaunchedEffect(controller, controller.cue, controller.take) { controller.perform() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)

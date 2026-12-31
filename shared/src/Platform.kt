@@ -26,6 +26,15 @@ internal expect class Memo<K : Any, V : Any>() {
  */
 internal const val CHRONO = false
 
+// --- Le menu développeur ---
+
+/**
+ * Le drapeau du menu développeur : un bouton en haut de l'écran, ou F2 sur ordinateur, l'ouvre par-dessus le jeu, d'où qu'on
+ * soit, et mène droit à une étape de l'aventure ou à un autre écran. À `false`, il n'existe pas. À passer à `true` le
+ * temps des essais, sans le commiter.
+ */
+internal const val DEV = false
+
 /** Le chronomètre est-il demandé au lancement ? Jamais sans [CHRONO]. */
 internal expect val chronoAsked: Boolean
 

@@ -50,6 +50,12 @@ fun main() {
 /** Les lettres sont lues par caractère et non par position, pour marcher en AZERTY comme en QWERTY. */
 private fun handleKey(event: KeyEvent, controller: GameController, finish: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
+    // Le menu développeur, s'il existe, s'ouvre de partout et garde le clavier tant qu'il est ouvert.
+    if (event.key == Key.F2 && controller.toggleDev()) return true
+    if (controller.devOpen) {
+        if (event.key == Key.Escape) controller.toggleDev()
+        return true
+    }
     val command = event.isMetaPressed || event.isCtrlPressed
     if (controller.screen == Screen.Intro) {
         // N'importe quelle touche passe l'écran de lancement, sauf les raccourcis du système.

@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
+import solitaire.app.DEV
+import solitaire.app.MenuItem
 import solitaire.app.Sfx
 import solitaire.app.Sound
 import solitaire.app.families.FamilyController
@@ -19,6 +21,7 @@ import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
 import solitaire.engine.families.Stop
 import solitaire.engine.families.Ware
+import kotlinx.coroutines.CancellationException
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -74,8 +77,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     val canResume: Boolean get() = saved.journey != null
     val waiting: Boolean get() = cue == null && !seated && !panelOpen && !ended
 
-    fun start(seed: Long = Random.nextLong()) {
-        journey = Journey(seed, saved.skills)
+    fun start(seed: Long = Random.nextLong(), act: Act = Act.Gardens) {
+        journey = Journey(seed, saved.skills, act = act)
         persist()
         enter()
         show.curtain = 1f
@@ -90,6 +93,11 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
             journey = journey.nextAct()
             persist()
         }
+        arrive()
+    }
+
+    /** La scène plantée telle qu'est l'aventure, sans numéro en cours. */
+    private fun arrive() {
         show.settle(journey)
         seated = false
         ended = false
@@ -101,6 +109,69 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         skipped = false
         givingUp = false
         openPanel(journey.pending?.let { it != Stop.Table && it != Stop.Duel } == true)
+    }
+
+    // --- Le menu développeur ---
+
+    /**
+     * Change à chaque saut du menu développeur : l'écran relance alors le numéro, même si c'est le même qu'avant, et
+     * abandonne celui qui se jouait.
+     */
+    var take by mutableIntStateOf(0)
+        private set
+    private var playing = 0
+
+    /** Les endroits de l'acte [act] où le menu développeur peut poser le joueur. Chacun remplace l'aventure en cours. */
+    internal fun shortcuts(act: Act): List<MenuItem> = if (!DEV) emptyList() else buildList {
+        fun add(label: String, go: () -> Unit) = add(MenuItem(label) {
+            interrupt()
+            show.focus = null
+            show.glimpse = null
+            go()
+            take++
+        })
+        add("Lever du rideau") { start(act = act) }
+        add("À une table") {
+            jump(act, Stop.Table)
+            journey.at?.let(::choose)
+        }
+        for (stop in listOf(Stop.Supper, Stop.Painter, Stop.Merchant, Stop.Encounter)) add(JourneyWords.name(stop)) { jump(act, stop) }
+        // Sur la dernière estrade : le trône lance le duel.
+        add("Devant le trône") {
+            journey = Journey(Random.nextLong(), saved.skills, path = pathTo(Place.BackLeft), sprung = true, act = act)
+            persist()
+            enter()
+        }
+        // Le Valet vient de perdre son duel : on change les décors.
+        if (act == Act.Gardens) add("L'entracte") {
+            journey = Journey(Random.nextLong(), saved.skills, path = pathTo(Place.Throne), sprung = true)
+            persist()
+            arrive()
+            cue = Cue.StandUp
+        }
+    }
+
+    /** Coupe le numéro en cours, pour le menu développeur. Revenu plus tard, on retrouve l'aventure au repos. */
+    internal fun interrupt() {
+        cue = null
+        hurried = false
+        cinematic = false
+        skipped = false
+    }
+
+    /** Arrive sur la première estrade qui porte [stop], sur une carte qui en a une. La trappe a déjà servi. */
+    private fun jump(act: Act, stop: Stop) {
+        val seed = generateSequence { Random.nextLong() }.take(1000).firstOrNull { Journey(it, act = act).map.containsValue(stop) } ?: return
+        val fresh = Journey(seed, saved.skills, act = act)
+        journey = fresh.copy(path = pathTo(Place.entries.first { fresh.stop(it) == stop }), settled = false, sprung = true)
+        persist()
+        enter()
+    }
+
+    /** Le chemin de l'avant-scène à [to], le long des passerelles. */
+    private fun pathTo(to: Place): List<Place> {
+        fun from(place: Place): List<Place>? = if (place == to) listOf(place) else place.next.firstNotNullOfOrNull { from(it) }?.let { listOf(place) + it }
+        return Place.first.firstNotNullOf(::from)
     }
 
     private fun persist() {
@@ -308,6 +379,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     /** Joue le numéro demandé. Appelé par l'écran, dont l'horloge rythme les animations. */
     suspend fun perform() {
+        playing = take
         when (cue) {
             null -> return
             Cue.Overture -> overture()
@@ -345,6 +417,8 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         var last = if (skipped) 0L else withFrameNanos { it }
         while (time < seconds && !skipped) {
             withFrameNanos { now ->
+                // Coupé par le menu développeur : l'écran arrête ce numéro, mais seulement après cette image.
+                if (playing != take) throw CancellationException()
                 // Une image en retard ne fait pas sauter l'animation.
                 time += ((now - last) / 1e9f).coerceAtMost(.05f) * if (hurried) 7 else 1
                 last = now

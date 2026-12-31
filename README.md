@@ -143,6 +143,16 @@ Un chronomètre d'images (`shared/src/ui/Chrono.kt`) affiche la cadence et écri
 
 Mesurer en Release : en Debug, tout est bien plus lent.
 
+## Le menu développeur
+
+Pour aller droit à l'endroit à essayer sans refaire une aventure : passer `DEV` à `true` dans `shared/src/Platform.kt`,
+sans commiter ce changement. Un bouton « DEV », en haut de l'écran, ouvre alors un panneau par-dessus le jeu, de
+n'importe où ; sur ordinateur, F2 fait de même, et Échap le referme.
+
+Il mène au lever du rideau de chaque acte, à une table, à chaque étape, devant le trône et à l'entracte, ou bien au menu,
+à une table seule, au classique, à la collection et à l'écran de lancement. Il coupe ce qui se joue, et remplace
+l'aventure sauvegardée. Il se combine avec le chronomètre. À `false`, il n'est pas dans l'application.
+
 ## Sauvegardes
 
 Le solitaire classique (`save.properties`), la table seule (`valet.properties`) et la table de l'aventure

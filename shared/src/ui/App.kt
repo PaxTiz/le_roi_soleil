@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import solitaire.app.CHRONO
+import solitaire.app.DEV
 import solitaire.app.Dialog
 import solitaire.app.GameController
 import solitaire.app.Screen
@@ -77,8 +78,16 @@ import solitaire.app.journey.JourneyScreen
 
 @Composable
 fun App(controller: GameController) = CompositionLocalProvider(LocalSound provides controller.sound) {
-    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller) } else Screens(controller)
+    if (!DEV) return@CompositionLocalProvider Game(controller)
+    Box(Modifier.fillMaxSize()) {
+        Game(controller)
+        DevLayer(controller)
+    }
 }
+
+@Composable
+private fun Game(controller: GameController) =
+    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller) } else Screens(controller)
 
 @Composable
 private fun Screens(controller: GameController) {
