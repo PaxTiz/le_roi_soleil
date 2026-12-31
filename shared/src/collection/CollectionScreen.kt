@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -63,6 +62,8 @@ import solitaire.app.drawArtwork
 import solitaire.app.families.FamilyArt
 import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
+import solitaire.app.families.LocalBleed
+import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
 import solitaire.app.families.Say
@@ -73,6 +74,7 @@ import solitaire.app.families.glow
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.picture
+import solitaire.app.families.overWindow
 import solitaire.app.families.symbol
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Show
@@ -91,6 +93,9 @@ internal class Slot(val x: Float, val y: Float, val height: Float) {
 }
 
 private const val CARD_RATIO = 464f / 632f
+
+/** Le voile derrière une carte ouverte. */
+private val VEIL = Color(0xEE120A16)
 
 /** Toutes les cartes : une rangée par famille, sous son nom. */
 private const val ALL_HEIGHT = 118f
@@ -124,10 +129,11 @@ fun CollectionScreen(controller: CollectionController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
+        val reach = margin + (LocalBleed.current / scale).across
         val closed = remember { Show().apply { curtain = 1f } }
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                stage(margin) { FrontStage.draw(it, closed, 1f, margin.x, margin.y, crest = 601f) }
+                stage(margin) { FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = 601f) }
             }
             Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
                 Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) {
@@ -143,7 +149,7 @@ fun CollectionScreen(controller: CollectionController) {
                 for (who in Member.all) key(who) { GridCard(controller, who) }
                 Note(controller)
                 if (controller.opened == null) {
-                    Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
+                    if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
                     InkButton(CollectionWords.BACK, Modifier.at(24f, 722f).size(150.dp, 42.dp), "Échap") { controller.back() }
                 }
             }
@@ -262,10 +268,13 @@ private fun Viewer(controller: CollectionController, who: Member, margin: Offset
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200)) }
     val center by rememberUpdatedState(margin + VIEW_CENTER)
     val density = LocalDensity.current.density
+    val bleed = LocalBleed.current
 
     Box(
-        Modifier.fillMaxSize().zIndex(10f).graphicsLayer { alpha = appear.value }
-            .background(Color(0xEE120A16))
+        // Le voile va jusqu'aux bords de la fenêtre : posé avant la couche, qui ne dessine que dans ses limites.
+        Modifier.fillMaxSize().zIndex(10f)
+            .drawBehind { overWindow(bleed) { drawRect(VEIL, size = it, alpha = appear.value) } }
+            .graphicsLayer { alpha = appear.value }
             .onPointer(PointerEventType.Scroll) { event ->
                 val change = event.changes.first()
                 controller.zoomBy(exp(-change.scrollDelta.y * 0.12f), change.position / density - center)
@@ -337,7 +346,8 @@ private fun Viewer(controller: CollectionController, who: Member, margin: Offset
     ) {
         Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
             Details(controller, who)
-            Box(Modifier.at(40f, 751f).width(740.dp), contentAlignment = Alignment.Center) {
+            // Elle nomme la molette et Maj : au doigt, les gestes viendront avec le toucher (docs/MOBILE.md).
+            if (LocalKeyboard.current) Box(Modifier.at(40f, 751f).width(740.dp), contentAlignment = Alignment.Center) {
                 Say(CollectionWords.HANDLING, 17, color = Ink.Paper.copy(alpha = .8f))
             }
         }

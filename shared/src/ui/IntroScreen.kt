@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import solitaire.app.GameController
 import solitaire.app.Sfx
+import solitaire.app.families.LocalBleed
 import solitaire.app.families.FamilyArt
 import solitaire.app.families.Ink
 import solitaire.app.families.MIN_HEIGHT
@@ -148,17 +149,18 @@ fun IntroScreen(controller: GameController) {
     BoxWithConstraints(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { controller.endIntro() }) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
+        val reach = margin + (LocalBleed.current / scale).across
         val drop = titleDrop(time)
         val floor = remember { FrontStage.floor(0f, -.5f).y - 4 }
         val slots = remember { castle(floor) }
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 stage(margin) { pen ->
-                    FrontStage.draw(pen, show, 1f, margin.x, margin.y, crest = 601f)
+                    FrontStage.draw(pen, show, 1f, reach.x, reach.y, crest = 601f)
                     pen.sunrise(time)
                     if (drop > -400f) pen.at(0f, drop) { pen.ribbon() }
                     pen.dim(time)
-                    pen.house(time, slots, faces, back, floor, margin)
+                    pen.house(time, slots, faces, back, floor, reach)
                 }
             }
             Box(Modifier.at(margin.x + 270f, margin.y + 134f + drop).width(700.dp).alpha(if (drop > -400f) 1f else 0f), contentAlignment = Alignment.Center) {

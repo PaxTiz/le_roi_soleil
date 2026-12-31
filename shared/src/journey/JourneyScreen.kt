@@ -41,6 +41,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import kotlinx.coroutines.withContext
+import solitaire.app.families.overWindow
+import solitaire.app.families.LocalBleed
 import solitaire.app.families.Choice
 import solitaire.app.Voice
 import solitaire.app.families.LocalLively
@@ -77,6 +79,9 @@ fun JourneyScreen(controller: JourneyController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
+        // Les jardins, le rideau et le noir débordent de la zone sûre jusqu'aux bords ; le reste s'y tient.
+        val bleed = LocalBleed.current
+        val reach = margin + (bleed / scale).across
         val show = controller.show
         // Le maître des lieux remue la bouche tant que sa réplique s'écrit.
         val salons = show.act == Act.Salons
@@ -132,17 +137,21 @@ fun JourneyScreen(controller: JourneyController) {
                         .onPointer(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
                 ) {
                     if (show.dive < .98f || tabletop == null) stage(margin) {
-                        Garden.draw(it, show, valet, stamp.value, lady, peeker, Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y))
+                        Garden.draw(it, show, valet, stamp.value, lady, peeker, (bleed / scale).around(Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y)))
                     }
                     // La fin de la plongée se confond avec la table.
-                    if (show.dive > .74f) stage(Offset.Zero) { pen -> tabletop?.let { pen.picture(it, 0f, 0f, size.x, size.y, smooth((show.dive - .74f) / .24f)) } }
+                    if (show.dive > .74f) tabletop?.let { image ->
+                        val appear = smooth((show.dive - .74f) / .24f)
+                        overWindow(bleed) { drawRect(Ink.Wall, size = it, alpha = appear) }
+                        stage(Offset.Zero) { it.picture(image, 0f, 0f, size.x, size.y, appear) }
+                    }
                 }
                 Overlay(controller, margin, typing)
                 if (show.sign > 0f) Billboard(show, margin)
             }
             Canvas(Modifier.fillMaxSize()) {
                 val frame = if (controller.seated) show.curtain else FrontStage.frame(show)
-                stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), margin.x, margin.y, peeker = peeker) }
+                stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), reach.x, reach.y, peeker = peeker) }
             }
             controller.bill?.let { Announcement(controller, it) }
             if (show.peek > .6f && show.curtain > 0f && !controller.seated) controller.says?.let {
@@ -154,7 +163,7 @@ fun JourneyScreen(controller: JourneyController) {
                 Prompt(controller, margin)
                 controller.board?.let { Panel(controller, it, margin) }
             }
-            if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { drawRect(Ink.Line.copy(alpha = show.fade)) }
+            if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { overWindow(bleed) { drawRect(Ink.Line.copy(alpha = show.fade), size = it) } }
             // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
             if (controller.cue != null) Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { controller.hurry() })
             if (controller.cinematic && show.fade == 0f) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728).dp, end = 14.dp), Arrangement.End) {

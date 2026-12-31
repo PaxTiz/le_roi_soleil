@@ -117,7 +117,8 @@ taille de l'écran**.
    `onPointerEvent` de Compose n'existe pas sur Android : `onPointer` le remplace partout. Sauvegardes dans les
    préférences de l'application, comme sur iOS ; son muet. Le menu, le classique, l'aventure et une table s'affichent
    dans l'émulateur d'un Pixel 9. Les étapes suivantes se feront une seule fois, pour les deux systèmes.
-5. Les petites choses décidées : retirer « Quitter », cacher les raccourcis clavier, garder l'interface dans la zone sûre.
+5. **Fait** : les petites choses décidées. Sur mobile, le menu n'a plus de carte « Quitter » et aucun raccourci clavier
+   n'est affiché ; chaque écran se tient dans la zone sûre, et ses décors débordent jusqu'aux bords (`Bleed.kt`).
 6. Remplacer le survol par un geste qui marche partout.
 7. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
 

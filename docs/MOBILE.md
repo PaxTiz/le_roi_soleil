@@ -13,9 +13,12 @@ y est proposé tant que ce n'est pas marqué « décidé ».
   paysage seulement, plein écran sur iPad, sans barre d'état), et sur Android (`sensorLandscape`, barres du système
   cachées).
 - **Pas de carte « Quitter »** sur mobile : on quitte une application par le système. Apple refuse les applications
-  qui se ferment d'elles-mêmes.
+  qui se ferment d'elles-mêmes. Fait : le menu n'a cette carte que si `GameController` reçoit de quoi quitter, et seul
+  l'ordinateur la lui donne.
 - **Aucun raccourci clavier affiché** sur mobile : ni les touches dans les boutons (« Entrée », « Échap », « R »,
-  « A »), ni les lignes d'aide qui les nomment.
+  « A »), ni les lignes d'aide qui les nomment. Fait : `GameController(keyboard = …)` répond à « l'appareil a-t-il un
+  clavier ? », oui seulement sur l'ordinateur. `LocalKeyboard` le transmet : `InkButton` tait alors sa touche, les
+  lignes d'aide du menu et de la collection disparaissent, et la carte du son ne parle plus de la touche S.
 
 ## 1. La taille de l'écran
 
@@ -55,6 +58,14 @@ d'accueil en bas, les coins arrondis. Selon le sens où l'on tient le téléphon
 
 **La règle** : les décors vont jusqu'aux bords ; les boutons, les bulles, les panneaux et les cartes restent dans la zone
 sûre (`WindowInsets.safeDrawing` de Compose). Exemple déjà repéré : le haut de l'écran de bataille passe sous l'îlot.
+
+**Fait** : `App` pose chaque écran dans la zone sûre, qui se réduit pour y tenir, et lui dit avec `LocalBleed`
+(`Bleed.kt`) ce que l'écran cache autour. Les décors débordent d'autant jusqu'aux bords : les rideaux et la rampe, les
+jardins, le noir des fondus, le mur derrière les tables, le salon de la bataille, les voiles derrière les panneaux. Un
+décor dessiné en miroir, comme le théâtre, déborde du plus grand des deux côtés. Sur un iPhone couché, l'îlot et la
+place symétrique en face prennent chacun 62 points : aux tables, le mur fait alors une bande unie de chaque côté. Un
+test joue l'aventure avec une encoche, du menu jusqu'à la table, en vérifiant qu'aucun bord ne reste vide
+(`JourneyPlayTest`). Les bandes de couleur unie tout autour du jeu ont été essayées puis écartées : trop laides.
 
 À prévoir aussi :
 
@@ -103,19 +114,21 @@ sur tous les écrans, qui marche aussi à la souris.
 
 Les textes qui nomment la souris ou le clavier, à réécrire ou à choisir selon l'appareil :
 
-- **Lignes d'aide** :
+- **Lignes d'aide**, cachées sans clavier (fait) :
   - « Flèches pour choisir, Entrée pour jouer » et « Flèches pour choisir, Entrée pour valider, Échap pour revenir »
     (`MenuScreen.kt`) ;
   - « Flèches pour choisir, Entrée pour ouvrir, Tab pour changer d'onglet, Échap pour revenir » et « Glisser : tourner.
-    Maj + glisser : pivoter. Molette : zoomer. Double-clic : remettre droite. » (`CollectionWords.kt`) ;
-  - « Touche S, à tout moment. » (`GameController.kt`).
+    Maj + glisser : pivoter. Molette : zoomer. Double-clic : remettre droite. » (`CollectionWords.kt`). La seconde
+    reviendra au doigt, avec les gestes de la collection ;
+  - « Touche S, à tout moment. » (`GameController.kt`), remplacée par ce que le son coupe.
 - **« Clique… »**, sept fois, à remplacer par « Touche… » ou un mot qui vaut pour les deux : le passe-droit et la carte
   à demander (`Words.kt`, `LadyScene.kt`, `FamilyController.kt`), les cartes à placer (`BattleScene.kt`), les estrades
   (`JourneyWords.kt`).
 - **Les touches dans les boutons** (le paramètre `shortcut` d'`InkButton`) : « Entrée », « Échap », « R », « A ».
+  Cachées sans clavier (fait).
 
-Piste : une seule question, « l'appareil a-t-il un clavier ? », posée par la plateforme et lue partout. Un iPad avec son
-clavier pourrait garder les raccourcis.
+Une seule question, « l'appareil a-t-il un clavier ? », posée à la création de `GameController` et lue partout. Un iPad
+avec son clavier pourrait garder les raccourcis : il faudrait alors y répondre en cours de partie.
 
 ## 5. Ce qui doit défiler
 
@@ -184,8 +197,8 @@ faire proprement, une seule fois, sur les deux systèmes.
    première plongée de chaque acte et le premier lever du rideau.
 2. **Fait : préparer Android**. Le jeu s'y lance et s'y joue, sans rien adapter encore (voir la
    [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
-3. **Les petites choses décidées** : retirer « Quitter », cacher les raccourcis, garder l'interface dans la zone sûre.
-   Peu de code, et le jeu devient montrable sur un téléphone.
+3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
+   décors jusqu'aux bords.
 4. **Le geste qui remplace le survol**, le même partout.
 5. **La maquette du téléphone** : la taille de la scène, la table, la bataille, la carte, puis la collection et ce qui
    doit défiler.

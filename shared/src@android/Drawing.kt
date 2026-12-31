@@ -49,7 +49,8 @@ internal actual class Still actual constructor() {
         // Dans une image hors écran, comme le plateau peint pour la plongée, il n'y a pas de calque : on dessine tout.
         if (!canvas.nativeCanvas.isHardwareAccelerated) return draw(canvas)
         val now = listOf(key, left, width, height, scale)
-        if (now != this.key) {
+        // Android jette ce qu'une image a enregistré dès qu'elle n'est plus dessinée, en quittant l'écran par exemple.
+        if (now != this.key || !node.hasDisplayList()) {
             val w = ceil(width * scale).toInt()
             val h = ceil(height * scale).toInt()
             node.setPosition(0, 0, w, h)

@@ -44,6 +44,8 @@ import solitaire.app.artwork
 import solitaire.app.Screen
 import solitaire.app.families.Choice
 import solitaire.app.families.InkButton
+import solitaire.app.families.LocalBleed
+import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.Lady
 import solitaire.app.families.Mood
 import solitaire.app.families.Valet
@@ -75,20 +77,21 @@ internal const val GAME_NAME = "Le Roi Soleil"
 
 private const val WIDTH = 190f
 private const val HEIGHT = WIDTH * 904 / 664
-/** L'éventail des cartes : leur écart, et la place du milieu. */
+/** L'éventail des cartes : leur écart. */
 private const val SPREAD = 190f
-private const val MIDDLE = 2.5f
 private val ART = listOf("aventure", "table", "classique", "collection", "reglages", "quitter")
 
 /** Où se trouve une carte du menu : son centre, son inclinaison et sa taille. */
 private class Pose(val x: Float, val y: Float, val turn: Float = 0f, val scale: Float = 1f, val alpha: Float = 1f)
 
-/** Le menu : le théâtre avant le lever du rideau. Six cartes à choisir ; celle qu'on prend montre ce qu'elle propose. */
+/** Le menu : le théâtre avant le lever du rideau. Cinq ou six cartes à choisir ; celle qu'on prend montre ce qu'elle propose. */
 @Composable
 fun MenuScreen(controller: GameController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
+        // Les rideaux et la rampe débordent de la zone sûre jusqu'aux bords.
+        val reach = margin + (LocalBleed.current / scale).across
         val closed = remember { Show().apply { curtain = 1f } }
         // « Une table » s'ouvre sur ses adversaires : les cartes du menu laissent toute la place.
         val table = controller.screen == Screen.Table || controller.screen == Screen.Rival
@@ -104,21 +107,22 @@ fun MenuScreen(controller: GameController) {
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 stage(margin) {
-                    FrontStage.draw(it, closed, 1f, margin.x, margin.y, crest = 601f)
+                    FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = 601f)
                     it.ribbon()
                 }
             }
             Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
                 Box(Modifier.at(270f, 134f).width(700.dp), contentAlignment = Alignment.Center) { Say(GAME_NAME, 50, color = Ink.Line) }
                 val cards = remember { controller.cards }
+                val middle = (cards.size - 1) / 2f
                 cards.forEachIndexed { index, item ->
                     val chosen = opened < 0 && controller.menuIndex == index
                     val pose = when {
                         !dealt -> Pose(620f, 1000f)
                         opened == index -> Pose(330f, 440f, -3f, 1.42f)
-                        opened >= 0 -> Pose(620f + (index - MIDDLE) * 180, 900f, alpha = 0f)
-                        chosen -> Pose(620f + (index - MIDDLE) * SPREAD, 392f, 0f, 1.14f)
-                        else -> Pose(620f + (index - MIDDLE) * SPREAD, 408f + (index - MIDDLE) * (index - MIDDLE) * 6, (index - MIDDLE) * 2.4f)
+                        opened >= 0 -> Pose(620f + (index - middle) * 180, 900f, alpha = 0f)
+                        chosen -> Pose(620f + (index - middle) * SPREAD, 392f, 0f, 1.14f)
+                        else -> Pose(620f + (index - middle) * SPREAD, 408f + (index - middle) * (index - middle) * 6, (index - middle) * 2.4f)
                     }
                     MenuCard(controller, item, index, pose, chosen)
                 }
@@ -130,7 +134,7 @@ fun MenuScreen(controller: GameController) {
                         Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
                     }
                 } else Options(controller, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label)
-                Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
+                if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
                     Say(if (opened < 0) "Flèches pour choisir, Entrée pour jouer" else "Flèches pour choisir, Entrée pour valider, Échap pour revenir", 18)
                 }
             }

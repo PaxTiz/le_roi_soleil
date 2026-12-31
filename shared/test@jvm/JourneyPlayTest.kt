@@ -1,10 +1,14 @@
 package solitaire.app
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Color
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.families.FamilyStore
 import solitaire.app.families.MIN_HEIGHT
@@ -31,6 +35,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeBytes
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,15 +52,29 @@ class JourneyPlayTest {
     private val store = JourneyStore(PropertiesFile(folder.resolve("aventure.properties")))
     private val tables = FamilyStore(PropertiesFile(folder.resolve("aventure-table.properties")))
 
-    private inner class Screenplay(saved: SavedJourney? = null, private val width: Float = MIN_WIDTH, private val height: Float = MIN_HEIGHT) : AutoCloseable {
+    /**
+     * [notch] : ce que l'écran cache autour de la zone sûre, dans l'unité de l'interface. La fenêtre s'agrandit d'autant :
+     * la zone sûre garde la taille [width] × [height].
+     */
+    private inner class Screenplay(
+        saved: SavedJourney? = null,
+        private val width: Float = MIN_WIDTH,
+        private val height: Float = MIN_HEIGHT,
+        private val notch: Rect = Rect.Zero,
+    ) : AutoCloseable {
         val app = run {
             saved?.let(store::store)
             GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
         }
         val play get() = app.journey
-        private val scene = ImageComposeScene((width * SCALE).toInt(), (height * SCALE).toInt(), Density(1f)) {
+        private val sides = WindowInsets(
+            (notch.left * SCALE).roundToInt(), (notch.top * SCALE).roundToInt(), (notch.right * SCALE).roundToInt(), (notch.bottom * SCALE).roundToInt(),
+        )
+        private val scene = ImageComposeScene(
+            ((width + notch.left + notch.right) * SCALE).roundToInt(), ((height + notch.top + notch.bottom) * SCALE).roundToInt(), Density(1f),
+        ) {
             // Les mimiques au repos tombent au hasard : coupées ici, où l'on vérifie que rien ne bouge au repos.
-            CompositionLocalProvider(LocalLively provides false) { App(app) }
+            CompositionLocalProvider(LocalLively provides false) { App(app, sides) }
         }
         private var time = 0L
 
@@ -99,7 +118,22 @@ class JourneyPlayTest {
         fun click(place: Place) = click(spot(place))
         fun click(at: Offset) = at.let { send(PointerEventType.Move, it); send(PointerEventType.Press, it); send(PointerEventType.Release, it) }
         private fun spot(place: Place) = Garden.camera(play.show).project(Spot3(place.site.x, place.site.height, place.site.z))
-            .let { Offset(it.x + (width - MIN_WIDTH) / 2, it.y + (height - MIN_HEIGHT) / 2) }
+            .let { Offset(it.x + (width - MIN_WIDTH) / 2 + notch.left, it.y + (height - MIN_HEIGHT) / 2 + notch.top) }
+
+        /** Les bords de la fenêtre, là où l'interface ne va pas : le décor doit les couvrir, sans un pixel vide. */
+        fun bare(): List<String> {
+            val bitmap = Bitmap.makeFromImage(scene.render(time))
+            val (w, h) = bitmap.width to bitmap.height
+            val edges = (0 until h step 7).flatMap { listOf(0 to it, w - 1 to it) } + (0 until w step 7).flatMap { listOf(it to 0, it to h - 1) }
+            return edges.filter { (x, y) -> Color.getA(bitmap.getColor(x, y)) < 255 }.map { "${it.first},${it.second}" }
+        }
+
+        /** Laisse passer [seconds], en vérifiant les bords de temps en temps. */
+        fun watchEdges(seconds: Float, what: String) = repeat((seconds * 10).toInt()) {
+            wait(.1f)
+            val bare = bare()
+            assertTrue(bare.isEmpty(), "$what : bords vides en ${bare.take(5)}")
+        }
 
         val idle get() = !scene.hasInvalidations()
 
@@ -165,6 +199,31 @@ class JourneyPlayTest {
             }
         }
         assertTrue(film.toFile().list()!!.size > 50)
+    }
+
+    /** Comme sur un iPhone en paysage : l'îlot d'un côté, la place symétrique de l'autre, la barre d'accueil en bas. */
+    @Test
+    fun `with a notch, the scenery still reaches every edge`() {
+        Screenplay(notch = Rect(60f, 0f, 60f, 20f)).use { on ->
+            on.watchEdges(1.5f, "menu"); on.shot("n0-menu")
+            on.choose("L'aventure")
+            on.play.start((1L..99L).first { Journey(it).stop(Place.FrontLeft) == Stop.Table })
+            var guard = 0
+            while (on.play.cue != null || on.play.show.curtain > 0f) { check(guard++ < 300); on.watchEdges(.1f, "lever du rideau") }
+            on.wait(2.5f); on.shot("n1-jardins")
+            on.click(Place.FrontLeft)
+            assertEquals(Place.FrontLeft, store.load().journey?.at, "le clic tombe sur l'étape, malgré l'encoche")
+            var dived = false
+            while (on.play.cue != null) {
+                check(guard++ < 600)
+                on.watchEdges(.1f, "traversée et plongée")
+                if (!dived && on.play.show.dive > .9f) { on.shot("n2-plongee"); dived = true }
+            }
+            assertTrue(on.play.seated)
+            on.watchEdges(1f, "table"); on.shot("n3-table")
+            if (on.play.table.rulesOpen) on.play.table.closeRules()
+            on.watchEdges(.5f, "table sans règles"); on.shot("n4-table")
+        }
     }
 
     @Test

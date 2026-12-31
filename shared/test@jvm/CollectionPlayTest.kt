@@ -70,7 +70,8 @@ class CollectionPlayTest {
     @Test
     fun `the collection shows every card, and a card can be turned in every direction`() {
         wait(0.1f)
-        assertEquals(listOf("L'aventure", "Une table", "Le classique", "La collection", "Réglages", "Quitter"), app.menu.map { it.label })
+        // Comme sur téléphone : sans moyen de quitter, pas de carte « Quitter ».
+        assertEquals(listOf("L'aventure", "Une table", "Le classique", "La collection", "Réglages"), app.menu.map { it.label })
         wait(1f); shot("c0-menu")
         app.selectMenu(3)
         app.activateMenu()

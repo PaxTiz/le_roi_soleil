@@ -6,7 +6,6 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -74,6 +73,7 @@ private const val DRAG_THRESHOLD = 5f
 /** La table des familles. Tout s'y mesure dans une unité fixe, agrandie pour remplir la fenêtre. */
 @Composable
 fun FamilyScreen(controller: FamilyController) {
+    val bleed = LocalBleed.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val width = constraints.maxWidth / scale
@@ -88,7 +88,7 @@ fun FamilyScreen(controller: FamilyController) {
                 val plate by produceState(TableTop.ready(board, scale), board, scale) {
                     value = TableTop.ready(board, scale) ?: withContext(Dispatchers.Default) { TableTop.image(board, scale) }
                 }
-                Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+                Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, bleed).graphicsLayer()) {
                     plate?.let { image -> stage(Offset.Zero) { it.picture(image, 0f, 0f, board.width, board.height) } } ?: tableTop(board)
                 }
                 Table(controller, layout, scale)
@@ -371,7 +371,7 @@ private fun InfoLine(controller: FamilyController, layout: FamilyLayout, width: 
 @Composable
 internal fun Veil(alpha: Float = 0.6f, onClick: () -> Unit = {}, content: @Composable () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Ink.Line.copy(alpha = alpha)).clickable(interactionSource = null, indication = null, onClick = onClick),
+        Modifier.fillMaxSize().bleeding(Ink.Line.copy(alpha = alpha), LocalBleed.current).clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

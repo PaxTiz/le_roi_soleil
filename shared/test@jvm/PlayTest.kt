@@ -38,7 +38,7 @@ class PlayTest {
         var hasQuit = false
         val controller = run {
             store.store(save)
-            GameController(store, Sound(available = false), quit = { hasQuit = true })
+            GameController(store, Sound(available = false), quit = { hasQuit = true }, keyboard = true)
         }
         private val scene = ImageComposeScene(WIDTH, HEIGHT, Density(UNIT / 2.5f)) { App(controller) }
         private var time = 0L

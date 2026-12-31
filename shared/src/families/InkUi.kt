@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -97,6 +98,9 @@ fun Modifier.panel(notch: Int = 20) = drawBehind {
 fun Modifier.paper(fill: Color = Ink.Paper, radius: Int = 14) =
     background(fill, RoundedCornerShape(radius.dp)).border(3.dp, Ink.Line, RoundedCornerShape(radius.dp))
 
+/** L'appareil a-t-il un clavier ? Sans lui, les boutons taisent leur raccourci. */
+val LocalKeyboard = staticCompositionLocalOf { true }
+
 @Composable
 fun InkButton(
     label: String,
@@ -125,6 +129,7 @@ fun InkButton(
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp).padding(bottom = 4.dp).offset(y = sink.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = Ink.Line.copy(alpha = alpha)
+            val shortcut = shortcut.takeIf { LocalKeyboard.current }
             if (shortcut == null) Spacer(Modifier.weight(1f))
             Say(label, size, color = color)
             Spacer(Modifier.weight(1f))

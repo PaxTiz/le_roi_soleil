@@ -41,8 +41,17 @@ class MenuItem(val label: String, val note: String = "", val action: () -> Unit)
 class Grab(val pile: Pile, val cards: List<Card>)
 
 /** Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde. */
-/** [intro] : commencer par l'écran de lancement. */
-class GameController(private val saves: SaveStore, val sound: Sound, private val quit: () -> Unit = {}, intro: Boolean = false) {
+/**
+ * [quit] : quitter le jeu, là où une application se quitte d'elle-même ; ailleurs, le menu n'a pas de carte « Quitter ».
+ * [keyboard] : l'appareil a un clavier ; sans lui, aucun raccourci n'est affiché. [intro] : commencer par l'écran de lancement.
+ */
+class GameController(
+    private val saves: SaveStore,
+    val sound: Sound,
+    private val quit: (() -> Unit)? = null,
+    val keyboard: Boolean = false,
+    intro: Boolean = false,
+) {
     private var save = saves.load()
     private val restored = save.restore()
     private var session = restored ?: Session(gameFor(save.drawCount), Random.nextLong())
@@ -96,9 +105,9 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
 
     // --- Menus ---
 
-    /** Les six cartes du menu principal. */
+    /** Les cartes du menu principal : six, ou cinq sans « Quitter ». */
     val cards: List<MenuItem>
-        get() = listOf(
+        get() = listOfNotNull(
             MenuItem("L'aventure", if (!journey.canResume) "Bats le Valet, puis la Dame. Ils ont promis de ne pas tricher."
             else if (journey.journey.act == Act.Salons) "La Dame t'attend. Elle a eu le temps de relire son carnet." else "Le Valet t'attend. Il a eu le temps de préparer ses manches.") {
                 if (journey.canResume) open(Screen.Adventure) else startJourney()
@@ -107,7 +116,7 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
             MenuItem("Le classique", "Le solitaire que tout le monde connaît. Personne n'y triche, c'est triste.") { open(Screen.Classic) },
             MenuItem("La collection", "Les vingt-quatre cartes, à regarder de près. Le Valet n'y a pas accès.") { collection.enter(); open(Screen.Collection) },
             MenuItem("Réglages", "Le cor de chasse joue très fort, et il en est fier.") { open(Screen.Settings) },
-            MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", quit),
+            quit?.let { MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", it) },
         )
 
     val menu: List<MenuItem>
@@ -133,7 +142,7 @@ class GameController(private val saves: SaveStore, val sound: Sound, private val
                 MenuItem("Pioche 3", "Trois cartes à la fois, corsé.") { startNewGame(3) },
                 goBack,
             )
-            Screen.Settings -> listOf(MenuItem(if (soundOn) "Son : activé" else "Son : coupé", "Touche S, à tout moment.", ::toggleSound), goBack)
+            Screen.Settings -> listOf(MenuItem(if (soundOn) "Son : activé" else "Son : coupé", if (keyboard) "Touche S, à tout moment." else "Les cartes, les marionnettes et le cor de chasse.", ::toggleSound), goBack)
             Screen.Intro, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
         }
     var menuIndex by mutableStateOf(0)

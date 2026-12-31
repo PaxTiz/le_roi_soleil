@@ -35,7 +35,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -117,26 +119,29 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
 /** Un salon lambrissé : de grands panneaux moulurés, la lumière au centre. */
 @Composable
 private fun Wall() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = 1.dp.toPx()
-        val edge = EDGE.dp.toPx()
-        drawRect(Ink.Wall)
-        val side = (size.width - 380 * u) / 4
-        for ((x, w) in listOf(0f to side, side to side, 2 * side to 380 * u, 2 * side + 380 * u to side, 3 * side + 380 * u to side)) {
-            val at = Offset(x + 14 * u, 34 * u)
-            val box = Size(w - 28 * u, edge)
-            drawRoundRect(Ink.WallLight, at, box, CornerRadius(5 * u))
-            drawRoundRect(Ink.Gilt.copy(alpha = 0.5f), at, box, CornerRadius(5 * u), style = Stroke(2.5f * u))
-            drawRoundRect(Ink.Gilt.copy(alpha = 0.25f), at + Offset(9 * u, 9 * u), Size(box.width - 18 * u, box.height), CornerRadius(3 * u), style = Stroke(1.5f * u))
-        }
-        // La corniche.
-        drawRect(Ink.Wall, size = Size(size.width, 20 * u))
-        drawRect(Ink.Gilt.copy(alpha = 0.6f), Offset(0f, 18 * u), Size(size.width, 3 * u))
-        val light = Path().apply {
-            moveTo(size.width * 0.38f, 0f); lineTo(size.width * 0.62f, 0f); lineTo(size.width * 0.8f, edge); lineTo(size.width * 0.2f, edge); close()
-        }
-        drawPath(light, Color(0xFFF2C56A).copy(alpha = 0.12f))
+    val bleed = LocalBleed.current
+    // Le mur va jusqu'aux bords de la fenêtre ; les panneaux restent à leur hauteur, mais courent sur toute sa largeur.
+    Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, bleed)) {
+        translate(left = -bleed.left) { salon(Size(size.width + bleed.left + bleed.right, size.height), 1.dp.toPx(), EDGE.dp.toPx()) }
     }
+}
+
+private fun DrawScope.salon(size: Size, u: Float, edge: Float) {
+    val side = (size.width - 380 * u) / 4
+    for ((x, w) in listOf(0f to side, side to side, 2 * side to 380 * u, 2 * side + 380 * u to side, 3 * side + 380 * u to side)) {
+        val at = Offset(x + 14 * u, 34 * u)
+        val box = Size(w - 28 * u, edge)
+        drawRoundRect(Ink.WallLight, at, box, CornerRadius(5 * u))
+        drawRoundRect(Ink.Gilt.copy(alpha = 0.5f), at, box, CornerRadius(5 * u), style = Stroke(2.5f * u))
+        drawRoundRect(Ink.Gilt.copy(alpha = 0.25f), at + Offset(9 * u, 9 * u), Size(box.width - 18 * u, box.height), CornerRadius(3 * u), style = Stroke(1.5f * u))
+    }
+    // La corniche.
+    drawRect(Ink.Wall, size = Size(size.width, 20 * u))
+    drawRect(Ink.Gilt.copy(alpha = 0.6f), Offset(0f, 18 * u), Size(size.width, 3 * u))
+    val light = Path().apply {
+        moveTo(size.width * 0.38f, 0f); lineTo(size.width * 0.62f, 0f); lineTo(size.width * 0.8f, edge); lineTo(size.width * 0.2f, edge); close()
+    }
+    drawPath(light, Color(0xFFF2C56A).copy(alpha = 0.12f))
 }
 
 @Composable

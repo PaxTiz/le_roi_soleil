@@ -27,7 +27,7 @@ import java.awt.Dimension
 fun main() {
     System.setProperty("apple.awt.application.name", "Solitaire")
     application {
-        val controller = remember { GameController(SaveStore(), Sound(), quit = ::exitApplication, intro = true) }
+        val controller = remember { GameController(SaveStore(), Sound(), quit = ::exitApplication, keyboard = true, intro = true) }
         val scope = rememberCoroutineScope()
         Window(
             onCloseRequest = ::exitApplication,

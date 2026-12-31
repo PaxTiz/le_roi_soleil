@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,6 +44,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -66,34 +70,57 @@ import solitaire.app.board.ClassicTable.trim
 import solitaire.app.chronoAsked
 import solitaire.app.tourAsked
 import solitaire.app.collection.CollectionScreen
+import solitaire.app.families.Bleed
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
+import solitaire.app.families.LocalBleed
+import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.LocalSound
 import solitaire.app.families.Say
 import solitaire.app.families.Veil
+import solitaire.app.families.bleeding
 import solitaire.app.families.at
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.journey.JourneyScreen
 
+/** [safe] : ce qui borde la zone sûre de l'écran ; un test en donne, pour jouer comme sur un téléphone à encoche. */
 @Composable
-fun App(controller: GameController) = CompositionLocalProvider(LocalSound provides controller.sound) {
-    if (!DEV) return@CompositionLocalProvider Game(controller)
-    Box(Modifier.fillMaxSize()) {
-        Game(controller)
-        DevLayer(controller)
+fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing) {
+    CompositionLocalProvider(LocalSound provides controller.sound, LocalKeyboard provides controller.keyboard) {
+        if (!DEV) return@CompositionLocalProvider Game(controller, safe)
+        Box(Modifier.fillMaxSize()) {
+            Game(controller, safe)
+            DevLayer(controller)
+        }
     }
 }
 
 @Composable
-private fun Game(controller: GameController) {
+private fun Game(controller: GameController, safe: WindowInsets) {
     if (CHRONO && remember { tourAsked }) LaunchedEffect(controller) { tour(controller) }
-    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller) } else Screens(controller)
+    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller, safe) } else Screens(controller, safe)
+}
+
+/** Chaque écran se pose dans la zone sûre, hors de l'îlot, de l'encoche et de la barre d'accueil ; ses décors débordent. */
+@Composable
+private fun Screens(controller: GameController, safe: WindowInsets) {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val bleed = Bleed(
+        safe.getLeft(density, direction).toFloat(),
+        safe.getTop(density).toFloat(),
+        safe.getRight(density, direction).toFloat(),
+        safe.getBottom(density).toFloat(),
+    )
+    Box(Modifier.fillMaxSize().windowInsetsPadding(safe)) {
+        CompositionLocalProvider(LocalBleed provides bleed) { CurrentScreen(controller) }
+    }
 }
 
 @Composable
-private fun Screens(controller: GameController) {
+private fun CurrentScreen(controller: GameController) {
     if (controller.screen == Screen.Intro) return IntroScreen(controller)
     if (controller.screen == Screen.Families) return FamilyScreen(controller.families)
     if (controller.screen == Screen.Journey) return JourneyScreen(controller.journey)
@@ -117,7 +144,7 @@ private fun Screens(controller: GameController) {
         val windowButtons = with(LocalDensity.current) { 38.dp.toPx() } / unit * ClassicTable.UNITS
         // Tout se mesure en unités de table, comme chez les familles ; les cartes, elles, restent en pixels d'art.
         CompositionLocalProvider(LocalPixel provides unit, LocalDensity provides Density(unit / ClassicTable.UNITS, 1f)) {
-            Canvas(Modifier.fillMaxSize().graphicsLayer()) { frame(art) }
+            Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, LocalBleed.current).graphicsLayer()) { frame(art) }
             val feltPlace = Modifier.offset(px(felt.left), px(felt.top)).size(px(felt.width), px(felt.height))
             Backdrop(controller.stage, unit, 0, feltPlace.clip(RoundedCornerShape(ClassicTable.FELT_CORNER.dp)))
             Canvas(Modifier.fillMaxSize().graphicsLayer()) { trim(art) }
