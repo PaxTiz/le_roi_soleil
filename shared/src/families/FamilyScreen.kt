@@ -3,6 +3,7 @@ package solitaire.app.families
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -11,15 +12,20 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,11 +37,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
@@ -53,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import solitaire.app.Touch
@@ -85,9 +96,11 @@ fun FamilyScreen(controller: FamilyController) {
         val reach = height - bleed.floor / scale
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Box(Modifier.fillMaxSize()) {
-                val layout = remember(controller.shown, width, height) { FamilyLayout(controller.shown, width, height) }
+                val margin = remember(width, scale, bleed.dp) { Margin.of(width, scale, bleed.dp) }
+                val handheld = margin.handheld
+                val layout = remember(controller.shown, width, height, margin) { FamilyLayout(controller.shown, width, height, margin) }
                 // Le plateau ne dépend que de la taille de la fenêtre : il ne se redessine pas à chaque coup.
-                val board = remember(controller.shown.columns.size, width, height) { layout }
+                val board = remember(controller.shown.columns.size, width, height, margin) { layout }
                 // En image, faite hors du fil principal ; tracé, le temps qu'elle soit prête. Le rebord est aussi redessiné
                 // par-dessus le maître des lieux, plus loin.
                 val plate by produceState(TableTop.ready(board, scale), board, scale) {
@@ -98,11 +111,12 @@ fun FamilyScreen(controller: FamilyController) {
                 }
                 Table(controller, layout, scale)
                 Rail(controller, layout, reach)
-                InfoLine(controller, layout, width, reach)
+                Legible(handheld) { InfoLine(controller, layout, width, reach) }
                 if (controller.inBattle) BattleScene(controller, width, reach)
-                if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, height)
-                if (controller.state.over && !controller.inBattle) TheEnd(controller)
-                if (controller.rulesOpen) Rules(controller)
+                if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, if (handheld == null) height else reach)
+                if (controller.state.over && !controller.inBattle) Legible(handheld) { TheEnd(controller, handheld) }
+                if (controller.rulesOpen) if (handheld == null) Rules(controller) else Legible(handheld) { Infos(controller, handheld) }
+                controller.album.opened?.let { StudyScene(controller, it, layout) }
             }
         }
     }
@@ -319,10 +333,16 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
 
 /** La marge : l'adversaire, ses menaces, et les commandes. */
 @Composable
-private fun Rail(controller: FamilyController, layout: FamilyLayout, height: Float) {
-    if (controller.rival == Rival.Lady) return LadyRail(controller, height)
+private fun Rail(controller: FamilyController, layout: FamilyLayout, height: Float) = Legible(layout.margin.handheld) {
+    if (controller.rival == Rival.Lady) LadyRail(controller, layout, height) else ValetRail(controller, layout, height)
+}
+
+@Composable
+private fun ValetRail(controller: FamilyController, layout: FamilyLayout, height: Float) {
     val state = controller.state
-    Box(Modifier.width(RAIL.dp).height(height.dp)) {
+    val margin = layout.margin
+    val phone = margin.handheld != null
+    Box(Modifier.width(margin.width.dp).height(height.dp)) {
         // Sa bouche bouge tant que sa réplique s'écrit.
         val typing = rememberTyping(controller.speech, Voice.Valet)
         // À chaque donne, il surgit derrière le bord de la table.
@@ -331,30 +351,83 @@ private fun Rail(controller: FamilyController, layout: FamilyLayout, height: Flo
             rise.snapTo(0f)
             rise.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
         }
-        Box(Modifier.at(32f, 0f).size(186.dp, 256.dp).clipToBounds()) { Valet(controller.mood, 186f, 226f, Modifier.at(0f, 34f + 240 * (1 - rise.value)), talking = !typing.done) }
-        Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it); TableTop.bars(it, layout) } }
-        Speech(typing, 16, Modifier.at(18f, 276f).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        val k = margin.figure
+        Box(Modifier.at(margin.niche + 32 * k, 0f).size((186 * k).dp, (256 * k).dp).clipToBounds()) {
+            Valet(controller.mood, 186 * k, 226 * k, Modifier.at(0f, (34f + 240 * (1 - rise.value)) * k), talking = !typing.done)
+        }
+        Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it, margin); TableTop.bars(it, layout) } }
         // Tant que la cage est vide, un écriteau dit à quoi elle sert.
-        if (state.hostages.isEmpty()) Box(Modifier.at(14f, 442f).width(222.dp), contentAlignment = Alignment.Center) { Say("Otages", 16, Modifier.paper(Ink.PaperSoft, 7).padding(horizontal = 11.dp, vertical = 3.dp), Ink.Line) }
+        if (state.hostages.isEmpty()) Box(Modifier.at(14f, margin.cage + 32).width((margin.width - 28).dp), contentAlignment = Alignment.Center) { Say("Otages", 16, Modifier.paper(Ink.PaperSoft, 7).padding(horizontal = 11.dp, vertical = 3.dp), Ink.Line) }
         val cards = state.patience
         Say(
             if (state.over) "" else if (state.imposed) "Il passera son tour" else if (cards == 1) "Il joue à la prochaine carte" else "Il joue dans $cards cartes",
-            17, Modifier.at(14f, 368f).width(222.dp), if (cards == 1 && !state.imposed) Ink.Gold else Ink.Paper, TextAlign.Center,
+            17, Modifier.at(14f, if (phone) 260f else 368f).width((margin.width - 28).dp), if (cards == 1 && !state.imposed) Ink.Gold else Ink.Paper, TextAlign.Center,
         )
-        if (state.passes > 0) {
-            val armed = controller.passArmed
-            InkButton(
-                if (armed) "Choisis une carte" else if (state.passes == 1) "Passe-droit" else "Passe-droit × ${state.passes}",
-                Modifier.at(22f, 535f).size(206.dp, 42.dp), if (armed) null else "P", fill = if (armed) Color.White else Ink.Gold,
-            ) { controller.togglePass() }
-            Canvas(Modifier.at(10f, 523f).size(30.dp)) { seal(center, 13.dp.toPx()) }
+        Commands(controller, margin, passAt = 535f)
+        Utterance(controller, typing, margin, at = 276f)
+    }
+}
+
+/** Ce que dit le personnage. Sur téléphone, sa bulle se pose par-dessus la marge, le temps qu'il parle. */
+@Composable
+internal fun Utterance(controller: FamilyController, typing: Typing, margin: Margin, at: Float) {
+    if (margin.handheld == null) {
+        Speech(typing, 16, Modifier.at(18f, at).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        return
+    }
+    var said by remember(typing) { mutableStateOf(false) }
+    LaunchedEffect(typing) {
+        snapshotFlow { typing.done }.first { it }
+        delay(2800)
+        said = true
+    }
+    val alpha by animateFloatAsState(if (said && !controller.insists) 0f else 1f, tween(220))
+    if (alpha == 0f) return
+    Speech(
+        typing, 17,
+        Modifier.at(20f, 256f).width((margin.width - 40).dp).graphicsLayer { this.alpha = alpha }.drawBehind {
+            // La pointe monte vers sa bouche.
+            val x = size.width / 2
+            val tail = Path().apply { moveTo(x - 15.dp.toPx(), 2.dp.toPx()); lineTo(x + 4.dp.toPx(), -20.dp.toPx()); lineTo(x + 15.dp.toPx(), 2.dp.toPx()); close() }
+            drawPath(tail, Ink.Paper)
+            drawPath(tail, Ink.Line, style = Stroke(3.dp.toPx()))
+        }.paper().padding(horizontal = 14.dp, vertical = 11.dp),
+        Ink.Line, TextAlign.Center,
+    )
+}
+
+/** Les commandes, en bas de la marge. Sur téléphone, deux lignes ; les règles, le son et la sortie sont dans « Infos ». */
+@Composable
+internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, passAt: Float) {
+    val passes = controller.state.passes
+    val armed = controller.passArmed
+    val pass = if (armed) "Choisis une carte" else if (passes <= 1) "Passe-droit" else "Passe-droit × $passes"
+    margin.handheld?.let { handheld ->
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 9.dp).width((margin.width - 42).dp), verticalArrangement = Arrangement.spacedBy(handheld.stack.dp)) {
+            // Toujours à sa place, même quand on n'en a pas : les boutons ne bougent pas sous le doigt.
+            Box {
+                InkButton(pass, Modifier.fillMaxWidth().height(handheld.button.dp), enabled = passes > 0, fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
+                if (passes > 0) Canvas(Modifier.at(-8f, handheld.slack - 10).size(34.dp)) { seal(center, 15.dp.toPx()) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                val button = Modifier.weight(1f).height(handheld.button.dp)
+                InkButton("Indice", button) { controller.hint() }
+                InkButton("Annuler", button, enabled = controller.canUndo) { controller.undo() }
+                InkButton("Infos", button) { controller.openRules() }
+            }
         }
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 24.dp).width(206.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            InkButton("Indice", Modifier.fillMaxWidth().height(41.dp), "H") { controller.hint() }
-            InkButton("Annuler", Modifier.fillMaxWidth().height(41.dp), "Z", enabled = controller.canUndo) { controller.undo() }
-            InkButton("Règles", Modifier.fillMaxWidth().height(41.dp), "R") { controller.openRules() }
-            InkButton(if (controller.inJourney) "Les jardins" else "Menu", Modifier.fillMaxWidth().height(41.dp), "Échap") { controller.back() }
-        }
+        return
+    }
+    if (passes > 0) {
+        InkButton(pass, Modifier.at(22f, passAt).size(206.dp, 42.dp), if (armed) null else "P", fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
+        Canvas(Modifier.at(10f, passAt - 12).size(30.dp)) { seal(center, 13.dp.toPx()) }
+    }
+    Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 24.dp).width(206.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        val button = Modifier.fillMaxWidth().height(41.dp)
+        InkButton("Indice", button, "H") { controller.hint() }
+        InkButton("Annuler", button, "Z", enabled = controller.canUndo) { controller.undo() }
+        InkButton("Règles", button, "R") { controller.openRules() }
+        InkButton(if (!controller.inJourney) "Menu" else if (controller.rival == Rival.Lady) "Les salons" else "Les jardins", button, "Échap") { controller.back() }
     }
 }
 
@@ -377,7 +450,7 @@ private fun InfoLine(controller: FamilyController, layout: FamilyLayout, width: 
         )
         else -> return
     }
-    Box(Modifier.at(RAIL, height - 110).size((width - RAIL).dp, 100.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.at(layout.margin.width, height - 110).size((width - layout.margin.width).dp, 100.dp), contentAlignment = Alignment.BottomCenter) {
         Column(Modifier.paper().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             for (line in lines) Say(line, 17, color = Ink.Line)
         }
@@ -395,19 +468,58 @@ internal fun Veil(alpha: Float = 0.6f, onClick: () -> Unit = {}, content: @Compo
 @Composable
 private fun Rules(controller: FamilyController) {
     Veil(onClick = controller::closeRules) {
-        Column(Modifier.width(760.dp).panel().padding(34.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            val lady = controller.rival == Rival.Lady
-            Say(if (lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line)
-            for (rule in if (lady) LadyWords.rules(controller.game) else Words.rules(controller.game)) Say(rule, 19, color = Ink.Line)
-            if (!LocalKeyboard.current) Say(Words.HOLD, 19, color = Ink.Line)
-            InkButton("Compris", Modifier.align(Alignment.End).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() }
+        Pane(
+            Modifier.width(940.dp).atMost(.84f),
+            PaddingValues(38.dp),
+            head = { Say(if (controller.rival == Rival.Lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line) },
+            foot = { InkButton("Compris", Modifier.align(Alignment.End).padding(top = 6.dp).size(190.dp, 50.dp), primary = true, size = 19) { controller.closeRules() } },
+        ) { for (rule in rulesOf(controller)) Say(rule, 19, color = Ink.Line) }
+    }
+}
+
+/** Les règles de cette table, et le geste à connaître là où l'on ne survole pas. */
+@Composable
+private fun rulesOf(controller: FamilyController): List<String> =
+    (if (controller.rival == Rival.Lady) LadyWords.rules(controller.game) else Words.rules(controller.game)) + listOfNotNull(Words.HOLD.takeIf { !LocalKeyboard.current })
+
+/** Sur téléphone, un seul panneau pour ce qui ne sert pas à chaque coup : les règles, les paramètres, et la sortie. */
+@Composable
+private fun Infos(controller: FamilyController, handheld: Handheld) {
+    var settings by remember { mutableStateOf(false) }
+    val sound = LocalSoundSwitch.current
+    Veil(onClick = controller::closeRules) {
+        // Toujours de la même hauteur : les onglets ne bougent pas quand on passe de l'un à l'autre.
+        Pane(
+            Modifier.width(1130.dp).fillMaxHeight(.8f),
+            PaddingValues(start = 40.dp, end = 40.dp, top = 22.dp, bottom = 34.dp),
+            state = key(settings) { rememberScrollState() },
+            head = {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                    val tab = Modifier.height(handheld.button.dp)
+                    InkButton("Règles", tab.width(180.dp), fill = if (settings) null else Ink.Gold) { settings = false }
+                    InkButton("Paramètres", tab.width(210.dp), fill = if (settings) Ink.Gold else null) { settings = true }
+                    Spacer(Modifier.weight(1f))
+                    InkButton(if (!controller.inJourney) "Retour au menu" else if (controller.rival == Rival.Lady) "Retour aux salons" else "Retour aux jardins", tab.width(290.dp)) {
+                        controller.closeRules()
+                        controller.back()
+                    }
+                    InkButton("Fermer", tab.width(150.dp)) { controller.closeRules() }
+                }
+            },
+        ) {
+            if (!settings) for (rule in rulesOf(controller)) Say(rule, 17, color = Ink.Line)
+            else if (sound != null) {
+                InkButton(if (sound.on) "Son : activé" else "Son : coupé", Modifier.size(300.dp, handheld.button.dp)) { sound.toggle() }
+                Say("Les cartes, les marionnettes et le cor de chasse.", 17, color = Ink.Line.copy(alpha = .75f))
+            }
         }
     }
 }
 
 @Composable
-private fun TheEnd(controller: FamilyController) {
+private fun TheEnd(controller: FamilyController, handheld: Handheld?) {
     val won = controller.state.won
+    val tall = handheld?.button ?: 50f
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(if (won) 1700 else 700)
@@ -415,20 +527,27 @@ private fun TheEnd(controller: FamilyController) {
     }
     if (!ready) return
     Veil(alpha = if (won) 0.3f else 0.6f) {
-        Row(Modifier.panel().padding(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(Modifier.atMost(.84f).panel().padding(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
             val lady = controller.rival == Rival.Lady
             if (lady) Lady(if (won) Mood.Angry else Mood.Laughing, 200f, 243f) else Valet(if (won) Mood.Angry else Mood.Laughing, 200f, 243f)
-            Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Say(if (won) (if (lady) "Plus une carte !" else "Démasqué !") else "Table perdue", 36, color = Ink.Line)
+            Scrolling(
+                Modifier.width(if (handheld == null) 380.dp else 470.dp),
+                12.dp,
+                head = { Say(if (won) (if (lady) "Plus une carte !" else "Démasqué !") else "Table perdue", 36, color = Ink.Line) },
+                foot = {
+                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy((handheld?.stack ?: 12f).dp)) {
+                        if (controller.inJourney) InkButton(if (won) "Continuer" else "Remonter", Modifier.fillMaxWidth().height(tall.dp), primary = true, size = 19) { controller.back() }
+                        else InkButton("Nouvelle table", Modifier.fillMaxWidth().height(tall.dp), primary = true, size = 19) { controller.startSame() }
+                        if (!controller.inJourney) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            InkButton("Même donne", Modifier.weight(1f).height((handheld?.button ?: 46f).dp)) { controller.again() }
+                            InkButton("Menu", Modifier.weight(1f).height((handheld?.button ?: 46f).dp)) { controller.back() }
+                        }
+                    }
+                },
+            ) {
                 Say(if (lady) (if (won) LadyWords.EMPTIED else LadyWords.LOST) else if (won) Words.unmasked else Words.lost, 19, color = Ink.Line)
                 val tables = controller.tablesWon
                 if (won) Say("En ${controller.state.moves} coups. ${if (tables == 1) "Première table gagnée !" else "$tables tables gagnées."}", 17, color = Ink.Line.copy(alpha = 0.75f))
-                if (controller.inJourney) InkButton(if (won) "Continuer" else "Remonter", Modifier.fillMaxWidth().height(50.dp), primary = true, size = 19) { controller.back() }
-                else InkButton("Nouvelle table", Modifier.fillMaxWidth().height(50.dp), primary = true, size = 19) { controller.startSame() }
-                if (!controller.inJourney) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    InkButton("Même donne", Modifier.weight(1f).height(46.dp)) { controller.again() }
-                    InkButton("Menu", Modifier.weight(1f).height(46.dp)) { controller.back() }
-                }
             }
         }
     }

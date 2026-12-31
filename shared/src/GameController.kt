@@ -13,6 +13,7 @@ import solitaire.app.board.Stage
 import solitaire.app.collection.CollectionController
 import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyStore
+import solitaire.app.families.PaneScroll
 import solitaire.app.journey.JourneyController
 import solitaire.app.journey.JourneyStore
 import solitaire.app.journey.JourneyWords
@@ -84,6 +85,9 @@ class GameController(
         private set
     var dialog: Dialog? by mutableStateOf(null)
         private set
+
+    /** Les panneaux ouverts, à faire défiler au clavier. */
+    val panes = PaneScroll()
     var soundOn by mutableStateOf(save.sound)
         private set
 

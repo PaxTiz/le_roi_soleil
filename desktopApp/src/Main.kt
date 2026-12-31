@@ -94,8 +94,8 @@ private fun handleCollectionKey(event: KeyEvent, controller: GameController, com
         event.key == Key.Tab -> collection.nextTab(if (event.isShiftPressed) -1 else 1)
         event.key == Key.DirectionLeft -> collection.move(-1, 0)
         event.key == Key.DirectionRight -> collection.move(1, 0)
-        event.key == Key.DirectionUp -> if (!opened) collection.move(0, -1)
-        event.key == Key.DirectionDown -> if (!opened) collection.move(0, 1)
+        event.key == Key.DirectionUp -> if (opened) controller.panes.turn(-1) else collection.move(0, -1)
+        event.key == Key.DirectionDown -> if (opened) controller.panes.turn(1) else collection.move(0, 1)
         event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> if (opened) collection.straighten() else collection.open()
         else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
             'r' -> collection.straighten()
@@ -130,6 +130,8 @@ private fun handleTableKey(event: KeyEvent, controller: GameController, table: F
         event.key == Key.Z -> table.undo()
         command -> return false
         event.key == Key.Escape -> table.back()
+        event.key == Key.DirectionUp -> return controller.panes.turn(-1)
+        event.key == Key.DirectionDown -> return controller.panes.turn(1)
         event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> table.confirm()
         else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
             'h', 'i' -> table.hint()

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import solitaire.app.Sfx
 import solitaire.app.Sound
+import solitaire.app.collection.CollectionController
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
 import solitaire.engine.families.Battle
@@ -50,6 +51,10 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     var mood by mutableStateOf(Mood.Sly)
         private set
     var speech by mutableStateOf(Words.welcome[0])
+        private set
+
+    /** Sa réplique compte pour la suite : sur téléphone, elle reste affichée jusqu'au prochain geste. */
+    var insists by mutableStateOf(false)
         private set
     var rulesOpen by mutableStateOf(false)
         private set
@@ -99,7 +104,10 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     val canResume: Boolean get() = session != null && !state.over
     val tablesWon: Int get() = save.won
     val inBattle: Boolean get() = state.battle != null || verdict != null
-    private val idle get() = session != null && !state.over && !inBattle && !state.asking && !rulesOpen && held == null
+
+    /** La carte ouverte en grand par un appui long, avec tout ce qu'il y a à en savoir. */
+    val album = CollectionController(sound) {}
+    private val idle get() = album.opened == null && session != null && !state.over && !inBattle && !state.asking && !rulesOpen && held == null
 
     /** Qui est assis en face. */
     val rival: Rival get() = session?.game?.rival ?: save.rules.rival
@@ -144,6 +152,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         verdict = null
         clearBattle()
         settleHands()
+        album.enter()
         mood = Mood.Sly
         state = checkNotNull(session).state
         say(when {
@@ -169,12 +178,16 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         hoveredSkill = card?.takeIf { onBadge(layout, it, point) }
     }
 
-    /** Un doigt reste posé : la même aide qu'au survol. Faux s'il n'y a rien à dire de ce qu'il touche. */
+    /** Un doigt reste posé : la carte s'ouvre en grand. Faux s'il n'en touche aucune. */
     fun consult(layout: FamilyLayout, point: Offset): Boolean {
-        if (!idle || armed != null || passArmed || layout.cardAt(point) == null) return false
-        notice = null
-        hover(layout, point)
+        if (!idle) return false
+        study(layout.cardAt(point) ?: return false)
         return true
+    }
+
+    fun study(who: Member) {
+        leaveTable()
+        album.open(who)
     }
 
     fun leaveTable() {
@@ -191,6 +204,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         if (!idle) return null
         tip = null
         notice = null
+        insists = false
         armed?.let { who ->
             armed = null
             val spot = layout.spotAt(point)
@@ -338,6 +352,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     /** Échap : ferme ce qui est ouvert, sinon quitte la table. La table est déjà sauvegardée. */
     fun back() {
         when {
+            album.opened != null -> album.close()
             rulesOpen -> closeRules()
             armed != null -> armed = null
             passArmed -> togglePass()
@@ -350,6 +365,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     /** Entrée ou Espace : l'action principale du moment. */
     fun confirm() {
         when {
+            album.opened != null -> album.close()
             rulesOpen -> closeRules()
             verdict != null -> if (unveiled > LANES) closeVerdict()
             state.battle != null -> fight()
@@ -482,6 +498,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             else -> Unit
         }
         if (parts.isNotEmpty()) speech = parts.joinToString(" ")
+        insists = happenings.any { it is Happening.LadyAsked }
         happenings.forEach { if (it is Happening.Answered || it is Happening.LadyAsked) sound.play(if ((it as? Happening.Answered)?.granted == true) Sfx.Hint else Sfx.Place) }
     }
 
@@ -493,6 +510,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         passArmed = false
         tip = null
         notice = null
+        insists = false
         leaveTable()
     }
 

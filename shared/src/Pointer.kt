@@ -77,13 +77,15 @@ private suspend fun AwaitPointerEventScope.tapOrDrag(down: PointerInputChange, p
 /**
  * [show] dit ce qu'est cet élément : quand la souris passe dessus, ou quand un doigt y reste posé. [leave] l'efface, quand
  * la souris s'en va ou que le doigt se lève. Après avoir montré, le doigt ne clique plus : à placer avant `clickable`.
- * Sans [enabled], il n'y a rien à dire, et un doigt qui s'attarde clique comme les autres.
+ * Sans [enabled], il n'y a rien à dire, et un doigt qui s'attarde clique comme les autres. [hold] : ce que fait le doigt
+ * qui reste posé, s'il fait autre chose que la souris ; il ne dépend pas d'[enabled], et rien ne l'efface.
  */
 @Composable
-internal fun Modifier.onPoint(enabled: Boolean = true, leave: () -> Unit = {}, show: () -> Unit): Modifier {
+internal fun Modifier.onPoint(enabled: Boolean = true, leave: () -> Unit = {}, hold: (() -> Unit)? = null, show: () -> Unit): Modifier {
     val active by rememberUpdatedState(enabled)
     val showing by rememberUpdatedState(show)
     val leaving by rememberUpdatedState(leave)
+    val holding by rememberUpdatedState(hold)
     return this
         .onPointer(PointerEventType.Enter) { if (!it.byFinger && active) showing() }
         .onPointer(PointerEventType.Exit) { if (!it.byFinger) leaving() }
@@ -95,8 +97,8 @@ internal fun Modifier.onPoint(enabled: Boolean = true, leave: () -> Unit = {}, s
                 var shown = false
                 try {
                     awaitTouch(down, PointerEventPass.Initial) {
-                        shown = active
-                        if (shown) showing()
+                        shown = active || holding != null
+                        if (shown) (holding ?: showing)()
                         shown
                     }
                     if (shown) {
@@ -104,7 +106,7 @@ internal fun Modifier.onPoint(enabled: Boolean = true, leave: () -> Unit = {}, s
                         while (currentEvent.changes.any { it.pressed }) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                     }
                 } finally {
-                    if (shown) leaving()
+                    if (shown && holding == null) leaving()
                 }
             }
         }

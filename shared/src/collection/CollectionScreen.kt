@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -60,18 +63,22 @@ import solitaire.app.artwork
 import solitaire.app.blurred
 import solitaire.app.drawArtwork
 import solitaire.app.families.FamilyArt
+import solitaire.app.families.Fact
+import solitaire.app.families.Handheld
 import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
+import solitaire.app.families.Legible
 import solitaire.app.families.LocalBleed
 import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
+import solitaire.app.families.Pane
 import solitaire.app.families.Say
+import solitaire.app.families.atMost
 import solitaire.app.families.Words
 import solitaire.app.families.at
 import solitaire.app.families.color
 import solitaire.app.families.glow
-import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.picture
 import solitaire.app.families.overWindow
@@ -155,7 +162,7 @@ fun CollectionScreen(controller: CollectionController) {
                     InkButton(CollectionWords.BACK, Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale)).size(150.dp, 42.dp), "Échap") { controller.back() }
                 }
             }
-            controller.opened?.let { Viewer(controller, it, margin) }
+            controller.opened?.let { who -> Viewer(controller, who, margin) { Details(controller, who, margin, Handheld.of(MIN_WIDTH + 2 * margin.x, scale, bleed.dp)) } }
         }
     }
 }
@@ -247,9 +254,9 @@ private fun Note(controller: CollectionController) {
     }
 }
 
-/** La carte ouverte en grand : on la tourne en la faisant glisser, on la grossit à la molette. */
+/** La carte ouverte en grand : on la tourne en la faisant glisser, on la grossit à la molette. [details] : ce qu'on en dit, à côté. */
 @Composable
-private fun Viewer(controller: CollectionController, who: Member, margin: Offset) {
+internal fun Viewer(controller: CollectionController, who: Member, margin: Offset, details: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val motion = remember { arrayOfNulls<Job>(1) }
     fun stop() = motion[0]?.cancel()
@@ -279,7 +286,8 @@ private fun Viewer(controller: CollectionController, who: Member, margin: Offset
             .graphicsLayer { alpha = appear.value }
             .onPointer(PointerEventType.Scroll) { event ->
                 val change = event.changes.first()
-                controller.zoomBy(exp(-change.scrollDelta.y * 0.12f), change.position / density - center)
+                // Au-dessus du panneau qui défile, la molette ne grossit pas la carte.
+                if (!change.isConsumed) controller.zoomBy(exp(-change.scrollDelta.y * 0.12f), change.position / density - center)
             }
             .pointerInput(controller) {
                 var lastTap = 0L
@@ -347,7 +355,7 @@ private fun Viewer(controller: CollectionController, who: Member, margin: Offset
             },
     ) {
         Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
-            Details(controller, who)
+            details()
             // Elle nomme la molette et Maj : au doigt, les gestes viendront avec le toucher (docs/MOBILE.md).
             if (LocalKeyboard.current) Box(Modifier.at(40f, 751f).width(740.dp), contentAlignment = Alignment.Center) {
                 Say(CollectionWords.HANDLING, 17, color = Ink.Paper.copy(alpha = .8f))
@@ -363,27 +371,48 @@ private fun wrap(angle: Float): Float = when {
     else -> angle
 }
 
-/** Le panneau à côté de la carte : qui c'est, ce qu'il sait faire. */
+/** Le panneau à côté de la carte : son titre, son nom, puis [facts], et [foot] en bas. Sur téléphone, il prend toute la largeur qui reste. */
 @Composable
-private fun Details(controller: CollectionController, who: Member) {
-    Column(
-        Modifier.at(770f, 110f).width(420.dp).clickable(interactionSource = null, indication = null) {}.panel().padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column {
-            Say(CollectionWords.title(who), 30, color = Ink.Line)
-            Say(CollectionWords.name(who), 18, color = Ink.Line.copy(alpha = .65f))
-        }
-        Say(CollectionWords.story(who), 19, color = Ink.Line)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Say(CollectionWords.SOLITAIRE, 17, color = who.family.color)
-            Say(Words.skill(who.age), 18, color = Ink.Line)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Say(CollectionWords.BATTLE, 17, color = who.family.color)
-            Say(Words.fightingSkill(who.age), 18, color = Ink.Line)
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, foot: @Composable ColumnScope.() -> Unit, facts: @Composable ColumnScope.() -> Unit) = Legible(handheld) {
+    val left = if (handheld == null) 770f else 670f
+    val width = if (handheld == null) 420f else (MIN_WIDTH + margin.x - left - 24).coerceAtMost(720f)
+    // Centré en hauteur sur la carte, et guère plus haut qu'elle.
+    Box(Modifier.at(left, VIEW_CENTER.y - 380).size(width.dp, 760.dp), contentAlignment = Alignment.Center) {
+        Pane(
+            Modifier.fillMaxWidth().atMost(.84f),
+            PaddingValues(start = 34.dp, end = 34.dp, top = 32.dp, bottom = if (handheld == null) 32.dp else 20.dp),
+            18.dp,
+            state = key(who) { rememberScrollState() },
+            head = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Say(CollectionWords.title(who), 30, color = Ink.Line)
+                    Say(CollectionWords.name(who), 18, color = Ink.Line.copy(alpha = .65f))
+                }
+            },
+            foot = foot,
+            body = facts,
+        )
+    }
+}
+
+/** Dans la collection : son histoire, ce qu'elle sait faire, et les autres cartes. */
+@Composable
+private fun Details(controller: CollectionController, who: Member, margin: Offset, handheld: Handheld?) = CardPanel(who, margin, handheld, foot = { Browse(controller, handheld) }) {
+    Say(CollectionWords.story(who), 19, color = Ink.Line)
+    Fact(CollectionWords.SOLITAIRE, who, listOf(Words.skill(who.age)))
+    Fact(CollectionWords.BATTLE, who, listOf(Words.fightingSkill(who.age)))
+}
+
+@Composable
+private fun Browse(controller: CollectionController, handheld: Handheld?) {
+    if (handheld != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Toucher deux fois la carte la redresse : pas besoin d'un bouton.
+        val button = Modifier.weight(1f).height(handheld.button.dp)
+        InkButton(CollectionWords.PREVIOUS, button) { controller.move(-1, 0) }
+        InkButton(CollectionWords.NEXT, button) { controller.move(1, 0) }
+        InkButton(CollectionWords.CLOSE, button, primary = true) { controller.close() }
+    } else Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             InkButton(CollectionWords.PREVIOUS, Modifier.weight(1f).height(46.dp)) { controller.move(-1, 0) }
             InkButton(CollectionWords.NEXT, Modifier.weight(1f).height(46.dp)) { controller.move(1, 0) }
         }

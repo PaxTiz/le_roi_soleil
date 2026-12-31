@@ -8,18 +8,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import kotlinx.coroutines.withContext
+import solitaire.app.families.Pane
 import solitaire.app.families.paneling
 import solitaire.app.families.overWindow
 import solitaire.app.families.LocalBleed
@@ -67,10 +72,10 @@ import solitaire.app.families.Ink
 import solitaire.app.families.InkButton
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
+import solitaire.app.families.Margin
 import solitaire.app.families.Say
 import solitaire.app.families.TableTop
 import solitaire.app.families.at
-import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.seal
 import solitaire.app.Touch
@@ -130,7 +135,7 @@ fun JourneyScreen(controller: JourneyController) {
         }
         val size = Offset(MIN_WIDTH + 2 * margin.x, MIN_HEIGHT + 2 * margin.y)
         val tabletop by produceState<ImageBitmap?>(null, scale, size) {
-            val layout = FamilyLayout(controller.table.shown, size.x, size.y)
+            val layout = FamilyLayout(controller.table.shown, size.x, size.y, Margin.of(size.x, scale, bleed.dp))
             value = withContext(Dispatchers.Default) { TableTop.image(layout, scale) }
         }
         fun placeAt(point: Offset, among: List<Place>): Place? {
@@ -306,11 +311,14 @@ private fun Billboard(show: Show, margin: Offset) {
 @Composable
 private fun Panel(controller: JourneyController, board: Board, margin: Offset) {
     val x = if (controller.show.curtain > 0f) 370f else if ((controller.show.at?.site?.x ?: 0f) < 0f) 650f else 110f
-    Column(
-        Modifier.at(margin.x + x, margin.y + if (controller.show.curtain > 0f) 290f else 200f).width(500.dp).panel().padding(30.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val y = if (controller.show.curtain > 0f) 290f else 200f
+    Pane(
+        Modifier.at(margin.x + x, margin.y + y).width(500.dp).heightIn(max = (MIN_HEIGHT - y - 20).dp),
+        PaddingValues(30.dp),
+        12.dp,
+        state = key(board) { rememberScrollState() },
+        head = { Say(board.title, 32, color = Ink.Line) },
     ) {
-        Say(board.title, 32, color = Ink.Line)
         Say(board.text, 20, color = Ink.Line)
         board.options.forEachIndexed { index, option ->
             val chosen = controller.selected == index && option.enabled

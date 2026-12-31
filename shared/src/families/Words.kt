@@ -40,13 +40,23 @@ object Words {
         return "$card : se pose sur un ${who.age + 1} à cadre $frame, $families."
     }
 
+    /** La même, sans rappeler de quelle carte il s'agit. */
+    fun destination(who: Member) = placement(who).substringAfter(" : ").replaceFirstChar(Char::uppercase)
+
+    const val READY = "Prête : touche son éclair."
+    const val IDLE = "Elle ne peut pas servir pour l'instant."
+    const val ASLEEP = "Elle dort jusqu'au prochain tour de ton adversaire."
+    const val EXHAUSTED = "Elle dort jusqu'à la fin de la table."
+    const val UNLEARNED = "Pas encore réveillée : cherche le peintre."
+    const val UNUSED = "Elle ne sert pas à cette table."
+
     const val PASS_READY = "Passe-droit : fais glisser une carte où tu veux, même si c'est interdit."
     const val PASS_WON = "Tu gagnes un passe-droit. Clique dessus, à gauche, quand tu veux t'en servir."
     const val SEALED = "Cachet rouge : carte posée hors règle, par un passe-droit ou une compétence."
     const val STUCK = "La carte du dessus est posée hors règle : ces cartes ne bougent pas ensemble."
 
     /** Dit sur les écrans tactiles, où l'on ne survole pas. */
-    const val HOLD = "Garde le doigt posé sur une carte : tu sauras où elle va, et ce que fait son éclair."
+    const val HOLD = "Garde le doigt posé sur une carte pour la voir en grand : où elle va, et ce qu'elle sait faire."
 
     fun skill(age: Int) = when (age) {
         BABY -> "Bébé : appelle. L'enfant de sa famille remonte sur le dessus de sa pile."

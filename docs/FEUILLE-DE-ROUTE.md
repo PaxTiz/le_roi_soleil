@@ -123,7 +123,8 @@ taille de l'écran**.
    scène sur toute la hauteur, ce qui se touche au-dessus de la barre d'accueil (`DisplayShape.kt`).
 6. **Fait** : remplacer le survol. Garder le doigt posé montre l'aide, et le lever ne joue alors rien ; toucher joue,
    glisser déplace. Le même geste sur tous les écrans (`Pointer.kt`) ; la souris garde son survol.
-7. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
+7. **En cours** : l'interface à la taille du téléphone. Faits : la table et le détail d'une carte. Restent la bataille, la
+   carte de l'aventure, le menu, la grille de la collection et le solitaire classique.
 
 Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
 
@@ -304,6 +305,7 @@ Dès maintenant, pour ne pas alourdir le portage :
 3. Rester lisible sur un petit écran : 11 points pour le texte, 44 pour une cible, une fois la scène réduite.
 4. Garder boutons, bulles et panneaux dans la zone sûre, au-dessus de `Bleed.floor` ; seuls les décors vont jusqu'aux
    bords.
+5. Tout ce qui vient par-dessus le jeu est un `Pane` : hauteur bornée, titre ou onglets et boutons fixes, le reste défile.
 
 ## Ce qui dépend du joueur
 

@@ -9,16 +9,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +51,7 @@ import solitaire.app.families.LocalBleed
 import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.Lady
 import solitaire.app.families.Mood
+import solitaire.app.families.Pane
 import solitaire.app.families.Valet
 import solitaire.app.onPoint
 import solitaire.engine.families.Rival
@@ -59,7 +64,6 @@ import solitaire.app.families.MIN_WIDTH
 import solitaire.app.families.Say
 import solitaire.app.families.at
 import solitaire.app.families.glow
-import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.picture
 import solitaire.app.journey.Cast
@@ -259,13 +263,20 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
 private fun Options(controller: GameController, title: String) {
     // Les lignes ne portent que leur titre ; la ligne choisie s'explique une seule fois, en bas : le panneau tient
     // autant de lignes qu'il faut sans déborder.
-    Column(Modifier.at(540f, 250f).width(490.dp).panel().padding(28.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        Say(title, 32, color = Ink.Line)
+    Pane(
+        Modifier.at(540f, 250f).width(490.dp).heightIn(max = (MIN_HEIGHT - 270).dp),
+        PaddingValues(28.dp),
+        11.dp,
+        state = key(title) { rememberScrollState() },
+        head = { Say(title, 32, color = Ink.Line) },
+        foot = {
+            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
+                Say(controller.menu.getOrNull(controller.menuIndex)?.note.orEmpty(), 17, color = Ink.Line.copy(alpha = 0.8f))
+            }
+        },
+    ) {
         controller.menu.forEachIndexed { index, item ->
             Choice(item.label, "", chosen = index == controller.menuIndex, onHover = { controller.selectMenu(index) }, onClick = item.action)
-        }
-        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.CenterStart) {
-            Say(controller.menu.getOrNull(controller.menuIndex)?.note.orEmpty(), 17, color = Ink.Line.copy(alpha = 0.8f))
         }
     }
 }

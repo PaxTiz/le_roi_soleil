@@ -48,10 +48,17 @@ quelle ; le téléphone, non.
 - Le format, aussi : un iPhone couché est bien plus allongé que la scène (2,2 contre 1,6). Les décors comblent déjà les
   côtés au menu ; ailleurs, cette largeur peut accueillir les boutons plutôt que les laisser sous la table.
 
-**Déjà vu sur un iPhone 15** : à la table de la Dame, la colonne de gauche porte cinq boutons quand on a un passe-droit,
-et il n'y a de la place que pour quatre. Le premier, le jaune (« Passe-droit »), est coupé : sur une scène de 780 unités
-de haut, il descend jusqu'à 602 et « Indice », dessiné par-dessus, commence à 577 (`LadyRail`, dans `LadyScene.kt`). À la
-table du Valet, le même bouton s'arrête à 577 : il tient tout juste (`Rail`, dans `FamilyScreen.kt`).
+**La table du téléphone** (`Handheld.kt`) garde la scène, l'habillage et les cartes : seule la marge de gauche change, et
+la tablette comme l'ordinateur ne voient aucune différence.
+
+- La marge passe de 250 à 380 unités, un peu moins sur un petit téléphone, et les colonnes de cartes se rapprochent.
+- Les textes de l'interface grossissent jusqu'à 11 points et demi (`Legible`).
+- Un bouton réagit sur 44 points de haut, mais n'en montre que 28 : plus grand, il écraserait son texte
+  (`Handheld.button` et `Handheld.slack`).
+- Le personnage rétrécit un peu. Sa réplique se pose par-dessus la marge le temps qu'il parle ; quand la Dame demande
+  une carte, elle reste jusqu'au prochain geste.
+- Deux lignes de boutons : le passe-droit, toujours à sa place, puis « Indice », « Annuler » et « Infos ». Infos réunit les
+  règles, les paramètres et la sortie.
 
 ## 2. La zone sûre
 
@@ -97,14 +104,15 @@ arrondi ou sous la barre d'accueil. Vérifié aussi dans l'émulateur du Pixel 9
 ### Le survol n'existe pas
 
 Le doigt ne survole pas, et le premier toucher arrive en même temps que l'appui. **Décidé, et fait : l'appui long.**
-Toucher joue. Garder le doigt posé montre l'aide, et le lever ne joue alors rien. Glisser déplace la carte, même après
-avoir lu l'aide. La souris garde son survol, et agit comme avant.
+Toucher joue, glisser déplace, garder le doigt posé renseigne, et le lever ne joue alors rien. Sur une carte des
+familles, l'appui long l'ouvre en grand, comme dans la collection (`StudyScene.kt`) : où elle va, ce qu'elle sait faire,
+et si elle le peut maintenant. Elle reste ouverte jusqu'à ce qu'on touche à côté. La souris garde son survol.
 
 | Écran | Ce que montre le survol, ou l'appui long |
 |---|---|
 | Menu (`MenuScreen.kt`) | Le choix de la carte, et sa description en dessous |
-| Table des familles (`FamilyScreen.kt`) | Où va la carte ; ce que fait son éclair |
-| Bataille (`BattleScene.kt`) | Ce que fait la compétence de la carte |
+| Table des familles (`FamilyScreen.kt`) | Où va la carte et ce que fait son éclair ; au doigt, la carte en grand |
+| Bataille (`BattleScene.kt`) | Ce que fait la compétence de la carte ; au doigt, la carte en grand |
 | Carte de l'aventure (`JourneyScreen.kt`) | L'estrade visée, une étape lointaine, le caprice du boss |
 | Collection (`CollectionScreen.kt`) | Le nom de la carte, sans l'ouvrir |
 | Solitaire classique (`BoardView.kt`) | Les cartes qu'on prendrait, et au doigt les piles où elles vont |
@@ -112,7 +120,7 @@ avoir lu l'aide. La souris garde son survol, et agit comme avant.
 
 - **Le code** est dans `Pointer.kt` : `onPoint` pour un élément qui se clique, `awaitTouch` pour une table où l'on glisse.
   La durée de l'appui et la distance d'un glisser sont celles du système.
-- **S'il n'y a rien à dire** (la pioche, une carte sans compétence en bataille), un doigt qui s'attarde joue comme les autres.
+- **S'il n'y a rien à dire** (la pioche, une carte cachée), un doigt qui s'attarde joue comme les autres.
 - **Au doigt, la pioche et les éclairs n'agissent qu'en levant le doigt** : avant, on ne sait pas s'il veut se renseigner.
 - **Le geste s'annonce**, sans clavier, dans les règles de la table, ouvertes à la première partie, et au départ de chaque acte.
 - **`TouchTest`** le joue au doigt sur chaque écran. Pas encore essayé sur un vrai téléphone.
@@ -161,7 +169,10 @@ avec son clavier pourrait garder les raccourcis : il faudrait alors y répondre 
 
 - **La collection** : toutes les cartes d'un onglet sont posées sur la scène. Sur téléphone, il faudra les faire
   défiler, ou les répartir sur plusieurs pages.
-- **Les règles** (« Règles » à table) : le texte, plus gros, débordera de son panneau.
+- **Les panneaux** : fait. Tout ce qui vient par-dessus le jeu passe par `Pane` (`Pane.kt`) : une hauteur maximale, le
+  titre ou les onglets fixes en haut, les boutons fixes en bas, et le milieu qui défile s'il ne tient pas, au doigt, à la
+  molette ou avec les flèches. Un fondu et un curseur doré disent qu'il reste à lire. La demande à la Dame garde presque
+  toute la hauteur : ses 24 cartes se comparent d'un coup d'œil.
 - **La carte de l'aventure** : déjà prévu au chantier 4, « une carte qui défile ».
 
 Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se confondre avec le glisser d'une carte.
@@ -225,6 +236,6 @@ faire proprement, une seule fois, sur les deux systèmes.
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
-5. **La maquette du téléphone** : la taille de la scène, la table, la bataille, la carte, puis la collection et ce qui
-   doit défiler.
+5. **En cours : la taille sur téléphone**. Faits : la table, et le détail d'une carte, à table comme dans la collection.
+   Restent la bataille, la carte de l'aventure, le menu, la grille de la collection et le solitaire classique.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.

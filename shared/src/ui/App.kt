@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -69,6 +70,9 @@ import solitaire.app.board.ClassicTable
 import solitaire.app.board.ClassicTable.frame
 import solitaire.app.board.ClassicTable.trim
 import solitaire.app.chronoAsked
+import solitaire.app.families.LocalPaneScroll
+import solitaire.app.families.Pane
+import solitaire.app.families.atMost
 import solitaire.app.tourAsked
 import solitaire.app.collection.CollectionScreen
 import solitaire.app.families.Bleed
@@ -78,11 +82,12 @@ import solitaire.app.families.InkButton
 import solitaire.app.families.LocalBleed
 import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.LocalSound
+import solitaire.app.families.LocalSoundSwitch
 import solitaire.app.families.Say
+import solitaire.app.families.SoundSwitch
 import solitaire.app.families.Veil
 import solitaire.app.families.paneling
 import solitaire.app.families.at
-import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.journey.JourneyScreen
 
@@ -92,7 +97,8 @@ import solitaire.app.journey.JourneyScreen
  */
 @Composable
 fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing, shape: DisplayShape = displayShape()) {
-    CompositionLocalProvider(LocalSound provides controller.sound, LocalKeyboard provides controller.keyboard) {
+    val sound = remember(controller) { SoundSwitch({ controller.soundOn }, controller::toggleSound) }
+    CompositionLocalProvider(LocalSound provides controller.sound, LocalSoundSwitch provides sound, LocalKeyboard provides controller.keyboard, LocalPaneScroll provides controller.panes) {
         if (!DEV) return@CompositionLocalProvider Game(controller, safe, shape)
         Box(Modifier.fillMaxSize()) {
             Game(controller, safe, shape)
@@ -257,20 +263,23 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
     }
     // Laisse voir les cartes rebondir derrière l'écran de victoire.
     Veil(alpha = if (victory) 0.15f else 0.6f, onClick = controller::closeDialog) {
-        Column(
-            Modifier.width(520.dp).clickable(interactionSource = null, indication = null) {}.panel().padding(30.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        Pane(
+            Modifier.width(520.dp).atMost(.92f),
+            PaddingValues(30.dp),
+            14.dp,
+            head = { if (victory) VictoryHeader(controller) else Say("Nouvelle partie", 32, color = Ink.Line) },
+            foot = {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val button = Modifier.weight(1f).height(46.dp)
+                    if (victory || controller.canResume) InkButton("Même donne", button) { controller.replayDeal() }
+                    if (victory) InkButton("Menu", button) { controller.openMenu() }
+                    else InkButton("Retour", button, "Échap") { controller.closeDialog() }
+                }
+            },
         ) {
-            if (victory) VictoryHeader(controller) else Say("Nouvelle partie", 32, color = Ink.Line)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ModeTile("Pioche 1", "Tranquille", cards = 1, Modifier.weight(1f)) { controller.startNewGame(1) }
                 ModeTile("Pioche 3", "Corsé", cards = 3, Modifier.weight(1f)) { controller.startNewGame(3) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val button = Modifier.weight(1f).height(46.dp)
-                if (victory || controller.canResume) InkButton("Même donne", button) { controller.replayDeal() }
-                if (victory) InkButton("Menu", button) { controller.openMenu() }
-                else InkButton("Retour", button, "Échap") { controller.closeDialog() }
             }
         }
     }

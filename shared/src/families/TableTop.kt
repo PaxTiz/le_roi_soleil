@@ -51,31 +51,32 @@ internal object TableTop {
     private fun paint(pen: Pen, layout: FamilyLayout) = with(pen) {
         val w = layout.width
         val h = layout.height
-        wall(h, w)
-        niche()
+        val rail = layout.margin.width
+        wall(h, w, rail)
+        at(layout.margin.niche, 0f, layout.margin.figure) { niche() }
         cage(layout)
-        val body = round(RAIL, 6f, w - 8, h - 6 - APRON, 20f)
+        val body = round(rail, 6f, w - 8, h - 6 - APRON, 20f)
         // L'épaisseur de la table et son ombre.
         at(0f, APRON) { shape(body, WALNUT_DARK, 5f) }
         fill(body, WALNUT)
         clip(body) {
-            grain(RAIL, 0f, w, h, 15f)
-            line(round(RAIL + 5, 10f, w - 13, h - 10 - APRON, 16f), 3f, WALNUT_LIGHT)
+            grain(rail, 0f, w, h, 15f)
+            line(round(rail + 5, 10f, w - 13, h - 10 - APRON, 16f), 3f, WALNUT_LIGHT)
         }
         line(body, 5f)
-        inlay(RAIL + 34, w - 42, h - 6 - APRON - RIM / 2 + 1)
+        inlay(rail + 34, w - 42, h - 6 - APRON - RIM / 2 + 1)
         felt(layout)
         for (family in Family.entries) home(layout.home(family), family)
         tray(layout)
     }
 
     /** Le mur lambrissé, derrière le Valet. */
-    internal fun Pen.wall(h: Float, w: Float) {
+    internal fun Pen.wall(h: Float, w: Float, rail: Float = RAIL) {
         fill(box(-2f, -2f, w + 2, h + 2), Ink.Wall.toArgb())
-        val panel = round(12f, 12f, RAIL - 10, h - 10, 6f)
+        val panel = round(12f, 12f, rail - 10, h - 10, 6f)
         fill(panel, Ink.WallLight.toArgb())
         line(panel, 2.5f, Ink.Gilt.toArgb(), .5f)
-        line(round(19f, 19f, RAIL - 17, h - 17, 4f), 1.5f, Ink.Gilt.toArgb(), .3f)
+        line(round(19f, 19f, rail - 17, h - 17, 4f), 1.5f, Ink.Gilt.toArgb(), .3f)
     }
 
     /** Sa loge : la même que son trône dans les jardins. */
@@ -91,9 +92,11 @@ internal object TableTop {
     }
 
     /** Le bord derrière lequel il se tient. */
-    fun ledge(pen: Pen) = with(pen) {
-        shape(round(14f, 254f, 236f, 270f, 5f), WALNUT, 4f)
-        line(svg("M20,259 H230"), 2f, WALNUT_LIGHT)
+    fun ledge(pen: Pen, margin: Margin) = with(pen) {
+        at(margin.niche, 0f, margin.figure) {
+            shape(round(14f, 254f, 236f, 270f, 5f), WALNUT, 4f)
+            line(svg("M20,259 H230"), 2f, WALNUT_LIGHT)
+        }
     }
 
     private fun Pen.cage(layout: FamilyLayout) {
@@ -131,8 +134,9 @@ internal object TableTop {
         val bottom = layout.felt
         val shelf = layout.home(Family.entries.first()).x - 13
         val under = layout.stock.y + CARD_HEIGHT + 12
-        val cloth = rounded(listOf(RAIL + RIM to 22f, shelf to 22f, shelf to under, right to under, right to bottom, RAIL + RIM to bottom), 14f)
-        val middle = (RAIL + layout.width) / 2
+        val left = layout.margin.width + RIM
+        val cloth = rounded(listOf(left to 22f, shelf to 22f, shelf to under, right to under, right to bottom, left to bottom), 14f)
+        val middle = (layout.margin.width + layout.width) / 2
         canvas.drawPath(cloth, Paint().apply { shader = radial(middle, layout.height * .42f, layout.width * .5f, 0f to 0xFF3A8379.toInt(), .55f to Ink.Table.toArgb(), 1f to 0xFF1B4748.toInt()) })
         clip(cloth) {
             emblem(middle, (layout.tableau + bottom) / 2 + 40)
@@ -266,14 +270,14 @@ internal object TableTop {
     // La dernière image faite, et ce dont elle dépend. Une seule : chaque taille de fenêtre en demanderait une autre.
     private var kept: Pair<List<Any>, ImageBitmap>? = null
 
-    private fun key(layout: FamilyLayout, scale: Float) = listOf(layout.state.columns.size, layout.width, layout.height, scale)
+    private fun key(layout: FamilyLayout, scale: Float) = listOf(layout.state.columns.size, layout.width, layout.height, layout.margin.width, scale)
 
     private fun render(layout: FamilyLayout, scale: Float) = ImageBitmap((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).also { image ->
         val canvas = Canvas(image)
         canvas.scale(scale, scale)
         val pen = Pen(canvas, Camera.following(0f, 0f, 0f))
         paint(pen, layout)
-        ledge(pen)
+        ledge(pen, layout.margin)
     }
 }
 

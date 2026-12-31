@@ -1,9 +1,15 @@
 package solitaire.app
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.art.CARD_W
@@ -45,7 +51,7 @@ import kotlin.test.assertTrue
 
 private val shots = System.getenv("SOLITAIRE_SHOTS")?.let(Path::of)?.resolve("doigt")
 
-/** Joue au doigt, sans clavier ni survol : toucher agit, rester posé renseigne, glisser déplace. */
+/** Joue au doigt, sans clavier ni survol : toucher agit, rester posé renseigne ou ouvre la carte en grand, glisser déplace. */
 class TouchTest {
     private val folder = Files.createTempDirectory("doigt")
     private fun file(name: String) = PropertiesFile(folder.resolve(name))
@@ -77,6 +83,12 @@ class TouchTest {
             send(PointerEventType.Release, at)
         }
 
+        fun drag(from: Offset, to: Offset) {
+            send(PointerEventType.Press, from)
+            for (i in 1..8) send(PointerEventType.Move, from + (to - from) * (i / 8f))
+            send(PointerEventType.Release, to)
+        }
+
         /** Garde le doigt posé en [at], regarde, puis le lève, ou le glisse d'abord jusqu'à [to]. */
         fun hold(at: Offset, name: String, to: Offset? = null, meanwhile: () -> Unit) {
             send(PointerEventType.Press, at)
@@ -95,6 +107,119 @@ class TouchTest {
         }
 
         override fun close() = scene.close()
+    }
+
+    /** Un téléphone, en points, et sa zone sûre : la marge de la table y est refaite. */
+    private inner class PhoneScreen(width: Float, height: Float, side: Float, floor: Float) : AutoCloseable {
+        private val px = 2f
+        val app = GameController(SaveStore(file("save.properties")), Sound(available = false))
+        private val scene = ImageComposeScene((width * px).toInt(), (height * px).toInt(), Density(px)) {
+            App(app, WindowInsets((side * px).toInt(), 0, (side * px).toInt(), (floor * px).toInt()), DisplayShape(emptyList(), 0f))
+        }
+        private var time = 0L
+        val name = if (side > 0) "ilot" else "se"
+
+        init {
+            wait(1f)
+        }
+
+        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+
+        fun choose(label: String) {
+            app.selectMenu(app.menu.indexOfFirst { it.label == label }.also { check(it >= 0) { label } })
+            app.activateMenu()
+            wait(.05f)
+        }
+
+        /** De combien le panneau ouvert a défilé, et de combien il peut le faire. */
+        fun scroll() = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }
+            .firstNotNullOf { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }.let { it.value() to it.maxValue() }
+
+        /** Glisse le doigt vers le haut, au milieu de l'écran, de [points] points. */
+        fun swipe(points: Float, width: Float, height: Float) {
+            val from = Offset(width / 2, height * .7f) * px
+            fun send(type: PointerEventType, at: Offset) {
+                scene.sendPointerEvent(type, at, timeMillis = time / 1_000_000, type = PointerType.Touch)
+                wait(.04f)
+            }
+            send(PointerEventType.Press, from)
+            for (i in 1..10) send(PointerEventType.Move, from - Offset(0f, points * px * i / 10))
+            send(PointerEventType.Release, from - Offset(0f, points * px))
+        }
+
+        /** Touche le bouton [label], là où il est vraiment. */
+        fun press(label: String) {
+            val at = find(label)
+            assertTrue(at.height / px >= 43.5f, "« $label » : ${at.height / px} points de haut")
+            for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+                scene.sendPointerEvent(type, at.center, timeMillis = time / 1_000_000, type = PointerType.Touch)
+                wait(.04f)
+            }
+        }
+
+        fun find(label: String): Rect {
+            val nodes = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
+            // Le plus petit : les voiles et les panneaux qui contiennent le bouton se touchent aussi.
+            return nodes.filter { node -> all(node).any { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.replace('\u00A0', ' ') == label } == true } }
+                .map { it.boundsInRoot }.minBy { it.width * it.height }
+        }
+
+        private fun all(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::all)
+
+        fun shot(step: String) {
+            val folder = shots ?: return
+            folder.createDirectories()
+            folder.resolve("tel-$name-$step.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        }
+
+        override fun close() = scene.close()
+    }
+
+    @Test
+    fun `on a phone, the margin keeps two rows of buttons and the rest hides in one panel`() {
+        for (on in listOf(PhoneScreen(874f, 402f, 62f, 21f), PhoneScreen(667f, 375f, 0f, 0f))) on.use {
+            val table = on.app.families
+            on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète")
+            on.wait(1f); on.shot("regles")
+            assertTrue(table.rulesOpen)
+            on.press("Paramètres"); on.wait(.2f); on.shot("parametres")
+            val sound = on.app.soundOn
+            on.press(if (sound) "Son : activé" else "Son : coupé")
+            assertEquals(!sound, on.app.soundOn)
+            on.press("Fermer")
+            assertFalse(table.rulesOpen)
+            on.wait(2.5f); on.shot("valet")
+            on.wait(10f); on.shot("valet-muet")
+            table.study(table.state.visible.maxBy { it.age }); on.wait(1f); on.shot("carte")
+            table.back(); on.wait(.3f)
+            on.press("Infos"); on.wait(.2f); on.press("Retour au menu"); on.wait(.5f)
+            assertEquals(Screen.Menu, on.app.screen)
+            on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète"); on.wait(.2f)
+            table.sit(8, TableRules(rival = Rival.Lady, spied = 2)); table.openRules()
+            on.wait(.5f); on.shot("regles-dame")
+            // Sur le plus petit écran, ces règles ne tiennent pas : elles défilent sous les onglets, qui restent là.
+            if (on.name == "se") {
+                val tab = on.find("Règles")
+                assertTrue(on.scroll().second > 0f)
+                on.swipe(150f, 667f, 375f); on.wait(1f); on.shot("regles-dame-bas")
+                assertEquals(on.scroll().second, on.scroll().first, "la fin des règles se lit")
+                assertEquals(tab, on.find("Règles"))
+                assertTrue(table.rulesOpen, "faire défiler ne ferme pas le panneau")
+            }
+            table.closeRules()
+            on.wait(12f); on.shot("dame")
+            val advisor = Advisor(table.game)
+            var guard = 0
+            while (!table.state.asking && guard++ < 60) table.perform(advisor.suggest(table.state) ?: Action.Draw)
+            on.wait(2f); on.shot("dame-demande")
+            guard = 0
+            while (!table.state.over && guard++ < 400) advisor.suggest(table.state).let { if (it is Action.Ask) table.ask(it.card) else table.perform(it ?: Action.Draw) }
+            on.wait(.2f); Thread.sleep(2000); on.wait(.5f); on.shot("fin")
+            on.app.openMenu(); on.wait(.5f)
+            on.choose("La collection"); on.wait(.5f)
+            on.app.collection.open(Member.of(13)!!); on.wait(1f); on.shot("collection")
+            on.app.collection.open(Member.of(1)!!); on.wait(1f); on.shot("collection-longue")
+        }
     }
 
     private val size = if (shots != null) 1.4f else .6f
@@ -127,7 +252,7 @@ class TouchTest {
     }
 
     @Test
-    fun `at the table, holding tells where a card goes, tapping plays it, dragging moves it`() {
+    fun `at the table, holding opens a card, tapping plays it, dragging moves it`() {
         val save = played { s -> Advisor(s.game).suggest(s.state).let { it is Action.Move && it.to is Spot.Column && s.state.moves > 4 } }
         fun Finger.layout() = FamilyLayout(app.families.state, MIN_WIDTH, MIN_HEIGHT)
         table(save).use { on ->
@@ -136,11 +261,16 @@ class TouchTest {
             val move = Advisor(table.game).suggest(before) as Action.Move
             val card = on.layout().places.getValue(move.who).at + Offset(30f, 30f)
             val target = on.layout().outline(move.to, move.who) + Offset(CARD_WIDTH / 2, 60f)
-            on.hold(card, "table") { assertEquals(move.who, table.pointed); assertEquals(move.who, table.hovered) }
-            assertEquals(before, table.state, "lever le doigt ne joue rien")
-            assertNull(table.pointed)
-            on.hold(card, "table-glisser", to = target) { assertEquals(move.who, table.pointed) }
-            assertEquals(before.moves + 1, table.state.moves, "après l'aide, on peut encore glisser")
+            on.hold(card, "table", to = target) { assertEquals(move.who, table.album.opened) }
+            assertEquals(before, table.state, "une fois la carte ouverte, le doigt ne joue rien")
+            assertEquals(move.who, table.album.opened, "elle reste ouverte quand le doigt se lève")
+            on.wait(.6f); on.shot("table-carte")
+            on.tap(Offset(12f, 12f))
+            assertNull(table.album.opened, "toucher à côté la referme")
+            assertEquals(before, table.state)
+            on.wait(.3f)
+            on.drag(card, target)
+            assertEquals(before.moves + 1, table.state.moves)
             table.undo(); on.wait(.5f)
             on.tap(card)
             assertEquals(before.moves + 1, table.state.moves)
@@ -153,27 +283,30 @@ class TouchTest {
     }
 
     @Test
-    fun `holding a bolt explains the skill, tapping it uses it`() {
+    fun `holding a bolt opens its card, tapping it uses the skill`() {
         val save = played { s -> s.state.battle == null && s.state.visible.any { it.age == 5 && s.game.skillReady(s.state, it) } }
         table(save).use { on ->
             val table = on.app.families
             val wise = table.state.visible.first { it.age == 5 && table.game.skillReady(table.state, it) }
             val bolt = FamilyLayout(table.state, MIN_WIDTH, MIN_HEIGHT).places.getValue(wise).at + FamilyLayout.BADGE
-            on.hold(bolt, "eclair") { assertEquals(wise, table.hoveredSkill) }
+            on.hold(bolt, "eclair") { assertEquals(wise, table.album.opened) }
             assertFalse(wise in table.state.asleep)
+            table.back(); on.wait(.3f)
+            assertNull(table.album.opened)
             on.tap(bolt)
             assertTrue(wise in table.state.asleep)
         }
     }
 
     @Test
-    fun `in a battle, holding explains a skill without placing the card`() {
+    fun `in a battle, holding opens a card without placing it`() {
         val save = played { s -> s.state.battle != null && s.state.fighters.size == 5 && s.state.fighters.let { s.game.canFightWithSkill(s.state, it[2]) } }
         table(save).use { on ->
             val table = on.app.families
             val middle = Offset(MIN_WIDTH / 2, MIN_HEIGHT - 30)
-            on.hold(middle, "bataille") {}
+            on.hold(middle, "bataille") { assertEquals(table.state.fighters[2], table.album.opened) }
             assertTrue(table.lanes.all { it == null })
+            table.back(); on.wait(.3f)
             on.tap(middle)
             assertEquals(table.state.fighters[2], table.lanes[0])
         }

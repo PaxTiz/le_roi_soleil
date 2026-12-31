@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -100,6 +103,16 @@ fun Modifier.paper(fill: Color = Ink.Paper, radius: Int = 14) =
 /** L'appareil a-t-il un clavier ? Sans lui, les boutons taisent leur raccourci. */
 val LocalKeyboard = staticCompositionLocalOf { true }
 
+/** Le réglage du son, à portée des écrans qui l'affichent. */
+class SoundSwitch(private val read: () -> Boolean, val toggle: () -> Unit) {
+    val on get() = read()
+}
+
+val LocalSoundSwitch = staticCompositionLocalOf<SoundSwitch?> { null }
+
+/** Ce que les boutons laissent libre en haut et en bas de leur dessin, où ils réagissent quand même. */
+internal val LocalSlack = staticCompositionLocalOf { 0f }
+
 @Composable
 fun InkButton(
     label: String,
@@ -117,8 +130,9 @@ fun InkButton(
     val face = fill ?: if (primary) (if (hovered) Ink.GoldLight else Ink.Gold) else if (hovered) Ink.Paper else Ink.PaperSoft
     val alpha = if (enabled) 1f else 0.4f
     val sink = if (pressed && enabled) 3f else 0f
+    val slack = LocalSlack.current
     Box(
-        modifier.hoverable(interactions, enabled).clickable(interactions, indication = null, enabled = enabled, onClick = onClick).drawBehind {
+        modifier.hoverable(interactions, enabled).clickable(interactions, indication = null, enabled = enabled, onClick = onClick).padding(vertical = slack.dp).drawBehind {
             val radius = CornerRadius(11.dp.toPx())
             val body = Size(this.size.width, this.size.height - 4.dp.toPx())
             drawRoundRect(Ink.Line.copy(alpha = alpha), Offset(0f, 4.dp.toPx()), body, radius)
@@ -126,9 +140,9 @@ fun InkButton(
             drawRoundRect(Ink.Line.copy(alpha = alpha), Offset(0f, sink.dp.toPx()), body, radius, style = Stroke(3.dp.toPx()))
         },
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp).padding(bottom = 4.dp).offset(y = sink.dp), verticalAlignment = Alignment.CenterVertically) {
+        val shortcut = shortcut.takeIf { LocalKeyboard.current }
+        Row(Modifier.fillMaxSize().padding(horizontal = if (shortcut == null) 5.dp else 14.dp).padding(bottom = 4.dp).offset(y = sink.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = Ink.Line.copy(alpha = alpha)
-            val shortcut = shortcut.takeIf { LocalKeyboard.current }
             if (shortcut == null) Spacer(Modifier.weight(1f))
             Say(label, size, color = color)
             Spacer(Modifier.weight(1f))
@@ -140,8 +154,11 @@ fun InkButton(
 /** Une réponse dans un panneau : ce qu'on fait, et ce qu'on y gagne. Souris et clavier partagent la même sélection. */
 @Composable
 fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true, onHover: () -> Unit, onClick: () -> Unit) {
+    // Choisi au clavier hors de la vue, il y revient : le panneau défile jusqu'à lui.
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(chosen) { if (chosen) view.bringIntoView() }
     Column(
-        Modifier.fillMaxWidth().onPoint(enabled, show = onHover)
+        Modifier.bringIntoViewRequester(view).fillMaxWidth().onPoint(enabled, show = onHover)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
                 val radius = CornerRadius(11.dp.toPx())

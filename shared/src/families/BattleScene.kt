@@ -217,7 +217,7 @@ private fun Fighter(controller: FamilyController, who: Member, shown: Member, x:
     val active = controller.fightingSkill == who || controller.peeker == who
     Box(
         Modifier.at(x, y).size(W.dp, H.dp)
-            .onPoint(usable, leave = { point(null) }) { point(who) }
+            .onPoint(usable, leave = { point(null) }, hold = { controller.study(shown) }) { point(who) }
             .clickable(interactionSource = null, indication = null) { controller.toggleFighter(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {
