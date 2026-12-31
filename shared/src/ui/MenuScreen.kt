@@ -91,7 +91,8 @@ fun MenuScreen(controller: GameController) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
         // Les rideaux et la rampe débordent de la zone sûre jusqu'aux bords.
-        val reach = margin + (LocalBleed.current / scale).across
+        val bleed = LocalBleed.current
+        val reach = margin + (bleed / scale).across
         val closed = remember { Show().apply { curtain = 1f } }
         // « Une table » s'ouvre sur ses adversaires : les cartes du menu laissent toute la place.
         val table = controller.screen == Screen.Table || controller.screen == Screen.Rival
@@ -128,7 +129,9 @@ fun MenuScreen(controller: GameController) {
                 }
                 if (table) Rivals(controller)
                 // L'éventail des adversaires n'a pas de ligne « Retour » : un bouton en tient lieu.
-                if (controller.screen == Screen.Table) InkButton("Retour", Modifier.at(24f, 722f).size(150.dp, 42.dp), "Échap") { controller.back() }
+                if (controller.screen == Screen.Table) {
+                    InkButton("Retour", Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale)).size(150.dp, 42.dp), "Échap") { controller.back() }
+                }
                 if (opened < 0 || controller.screen == Screen.Table) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
                     Box(Modifier.at(150f, 598f).width(940.dp), contentAlignment = Alignment.Center) {
                         Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)

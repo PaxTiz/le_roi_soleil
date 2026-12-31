@@ -78,6 +78,8 @@ fun FamilyScreen(controller: FamilyController) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val width = constraints.maxWidth / scale
         val height = constraints.maxHeight / scale
+        // La table prend toute la hauteur, son bois passe sous la barre d'accueil ; ce qui se touche reste au-dessus.
+        val reach = height - bleed.floor / scale
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Box(Modifier.fillMaxSize()) {
                 val layout = remember(controller.shown, width, height) { FamilyLayout(controller.shown, width, height) }
@@ -88,13 +90,13 @@ fun FamilyScreen(controller: FamilyController) {
                 val plate by produceState(TableTop.ready(board, scale), board, scale) {
                     value = TableTop.ready(board, scale) ?: withContext(Dispatchers.Default) { TableTop.image(board, scale) }
                 }
-                Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, bleed).graphicsLayer()) {
+                Canvas(Modifier.fillMaxSize().paneling(bleed).graphicsLayer()) {
                     plate?.let { image -> stage(Offset.Zero) { it.picture(image, 0f, 0f, board.width, board.height) } } ?: tableTop(board)
                 }
                 Table(controller, layout, scale)
-                Rail(controller, layout, height)
-                InfoLine(controller, layout, width, height)
-                if (controller.inBattle) BattleScene(controller, width, height)
+                Rail(controller, layout, reach)
+                InfoLine(controller, layout, width, reach)
+                if (controller.inBattle) BattleScene(controller, width, reach)
                 if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, height)
                 if (controller.state.over && !controller.inBattle) TheEnd(controller)
                 if (controller.rulesOpen) Rules(controller)

@@ -62,10 +62,26 @@ sûre (`WindowInsets.safeDrawing` de Compose). Exemple déjà repéré : le haut
 **Fait** : `App` pose chaque écran dans la zone sûre, qui se réduit pour y tenir, et lui dit avec `LocalBleed`
 (`Bleed.kt`) ce que l'écran cache autour. Les décors débordent d'autant jusqu'aux bords : les rideaux et la rampe, les
 jardins, le noir des fondus, le mur derrière les tables, le salon de la bataille, les voiles derrière les panneaux. Un
-décor dessiné en miroir, comme le théâtre, déborde du plus grand des deux côtés. Sur un iPhone couché, l'îlot et la
-place symétrique en face prennent chacun 62 points : aux tables, le mur fait alors une bande unie de chaque côté. Un
-test joue l'aventure avec une encoche, du menu jusqu'à la table, en vérifiant qu'aucun bord ne reste vide
-(`JourneyPlayTest`). Les bandes de couleur unie tout autour du jeu ont été essayées puis écartées : trop laides.
+décor dessiné en miroir, comme le théâtre, déborde du plus grand des deux côtés. Les bandes de couleur unie tout autour
+du jeu ont été essayées puis écartées : trop laides.
+
+**Fait aussi : le plateau épouse l'îlot.** La zone sûre d'iOS est la même des deux côtés : 62 points de chaque côté d'un
+iPhone couché, quand l'îlot n'en prend que 48. `Bleed.of` part donc de la forme de l'écran (`DisplayShape`) :
+
+- **Du côté de l'encoche**, une bande de toute la hauteur, large de l'encoche et 14 points. Le jeu n'y entre jamais. Au
+  mur des tables, elle porte un pilastre de lambris, et un médaillon doré au cœur noir entoure l'encoche
+  (`Paneling.kt`).
+- **En face**, seulement de quoi éviter le coin arrondi : un tiers de son rayon, une vingtaine de points.
+- **En bas**, rien : la scène prend toute la hauteur (5 % plus grande sur un iPhone) et seul le décor passe sous la barre
+  d'accueil. Ce qui se touche remonte au-dessus (`Bleed.floor`, `Bleed.lift`) ; la main de la bataille, qui dépasse du
+  bas de l'écran par dessein, en garde autant de visible que sur un iPhone SE.
+
+Android donne la place exacte des encoches et le rayon des coins (`displayCutout`, `getRoundedCorner`). iOS ne donne
+rien de cela : la largeur de la zone sûre dit la famille (îlot ou encoche), le sens de l'écran dit le côté, les tailles
+sont celles d'Apple. Faute de savoir, on retombe sur la zone sûre, jamais pire, et sans médaillon. `DisplayShapeTest`
+joue huit écrans (iPhone à îlot des deux côtés, à encoche, SE, iPad, Android à trou central ou près d'un coin,
+tablette), du menu jusqu'à la bataille : aucun bord vide, et rien de ce qui se touche sous une encoche, dans un coin
+arrondi ou sous la barre d'accueil. Vérifié aussi dans l'émulateur du Pixel 9, sur son vrai trou de caméra.
 
 À prévoir aussi :
 
@@ -198,7 +214,7 @@ faire proprement, une seule fois, sur les deux systèmes.
 2. **Fait : préparer Android**. Le jeu s'y lance et s'y joue, sans rien adapter encore (voir la
    [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
-   décors jusqu'aux bords.
+   décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Le geste qui remplace le survol**, le même partout.
 5. **La maquette du téléphone** : la taille de la scène, la table, la bataille, la carte, puis la collection et ce qui
    doit défiler.

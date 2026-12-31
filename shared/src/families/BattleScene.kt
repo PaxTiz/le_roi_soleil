@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -120,10 +119,8 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
 @Composable
 private fun Wall() {
     val bleed = LocalBleed.current
-    // Le mur va jusqu'aux bords de la fenêtre ; les panneaux restent à leur hauteur, mais courent sur toute sa largeur.
-    Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, bleed)) {
-        translate(left = -bleed.left) { salon(Size(size.width + bleed.left + bleed.right, size.height), 1.dp.toPx(), EDGE.dp.toPx()) }
-    }
+    // Le mur va jusqu'aux bords de la fenêtre, avec le pilastre des tables ; les panneaux du salon restent dans le jeu.
+    Canvas(Modifier.fillMaxSize().paneling(bleed)) { salon(size, 1.dp.toPx(), EDGE.dp.toPx()) }
 }
 
 private fun DrawScope.salon(size: Size, u: Float, edge: Float) {

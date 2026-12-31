@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,8 +54,10 @@ import kotlinx.coroutines.launch
 import solitaire.app.CHRONO
 import solitaire.app.DEV
 import solitaire.app.Dialog
+import solitaire.app.DisplayShape
 import solitaire.app.GameController
 import solitaire.app.Screen
+import solitaire.app.displayShape
 import solitaire.app.art.CARD_H
 import solitaire.app.art.CARD_W
 import solitaire.app.art.Sprites
@@ -79,42 +80,47 @@ import solitaire.app.families.LocalKeyboard
 import solitaire.app.families.LocalSound
 import solitaire.app.families.Say
 import solitaire.app.families.Veil
-import solitaire.app.families.bleeding
+import solitaire.app.families.paneling
 import solitaire.app.families.at
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.journey.JourneyScreen
 
-/** [safe] : ce qui borde la zone sûre de l'écran ; un test en donne, pour jouer comme sur un téléphone à encoche. */
+/**
+ * [safe] : ce qui borde la zone sûre de l'écran, et [shape] : ses encoches et ses coins. Un test en donne, pour jouer
+ * comme sur un téléphone à encoche.
+ */
 @Composable
-fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing) {
+fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing, shape: DisplayShape = displayShape()) {
     CompositionLocalProvider(LocalSound provides controller.sound, LocalKeyboard provides controller.keyboard) {
-        if (!DEV) return@CompositionLocalProvider Game(controller, safe)
+        if (!DEV) return@CompositionLocalProvider Game(controller, safe, shape)
         Box(Modifier.fillMaxSize()) {
-            Game(controller, safe)
+            Game(controller, safe, shape)
             DevLayer(controller)
         }
     }
 }
 
 @Composable
-private fun Game(controller: GameController, safe: WindowInsets) {
+private fun Game(controller: GameController, safe: WindowInsets, shape: DisplayShape) {
     if (CHRONO && remember { tourAsked }) LaunchedEffect(controller) { tour(controller) }
-    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller, safe) } else Screens(controller, safe)
+    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller, safe, shape) } else Screens(controller, safe, shape)
 }
 
-/** Chaque écran se pose dans la zone sûre, hors de l'îlot, de l'encoche et de la barre d'accueil ; ses décors débordent. */
+/** Chaque écran se pose hors des encoches et des coins arrondis (Bleed.of) ; ses décors débordent jusqu'aux bords. */
 @Composable
-private fun Screens(controller: GameController, safe: WindowInsets) {
+private fun Screens(controller: GameController, safe: WindowInsets, shape: DisplayShape) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val bleed = Bleed(
-        safe.getLeft(density, direction).toFloat(),
-        safe.getTop(density).toFloat(),
-        safe.getRight(density, direction).toFloat(),
-        safe.getBottom(density).toFloat(),
+    val bleed = Bleed.of(
+        constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), shape, density.density,
+        safe.getLeft(density, direction).toFloat(), safe.getTop(density).toFloat(),
+        safe.getRight(density, direction).toFloat(), safe.getBottom(density).toFloat(),
     )
-    Box(Modifier.fillMaxSize().windowInsetsPadding(safe)) {
+    val place = with(density) {
+        Modifier.fillMaxSize().padding(start = bleed.left.toDp(), top = bleed.top.toDp(), end = bleed.right.toDp(), bottom = bleed.bottom.toDp())
+    }
+    Box(place) {
         CompositionLocalProvider(LocalBleed provides bleed) { CurrentScreen(controller) }
     }
 }
@@ -128,7 +134,9 @@ private fun CurrentScreen(controller: GameController) {
     if (controller.screen != Screen.Game) return MenuScreen(controller)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth
-        val height = constraints.maxHeight
+        // Au-dessus de la barre d'accueil : sous elle, le mur seul. Les cartes y descendraient, et la scène ne s'agrandit
+        // que par pixels entiers.
+        val height = constraints.maxHeight - LocalBleed.current.floor.toInt()
         // Un nombre entier de pixels physiques par pixel d'art : les cartes restent toujours nettes.
         val unit = minOf(
             width / (ClassicTable.EXTRA_WIDTH + BoardLayout.MIN_WIDTH),
@@ -144,7 +152,7 @@ private fun CurrentScreen(controller: GameController) {
         val windowButtons = with(LocalDensity.current) { 38.dp.toPx() } / unit * ClassicTable.UNITS
         // Tout se mesure en unités de table, comme chez les familles ; les cartes, elles, restent en pixels d'art.
         CompositionLocalProvider(LocalPixel provides unit, LocalDensity provides Density(unit / ClassicTable.UNITS, 1f)) {
-            Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, LocalBleed.current).graphicsLayer()) { frame(art) }
+            Canvas(Modifier.fillMaxSize().paneling(LocalBleed.current).graphicsLayer()) { frame(art) }
             val feltPlace = Modifier.offset(px(felt.left), px(felt.top)).size(px(felt.width), px(felt.height))
             Backdrop(controller.stage, unit, 0, feltPlace.clip(RoundedCornerShape(ClassicTable.FELT_CORNER.dp)))
             Canvas(Modifier.fillMaxSize().graphicsLayer()) { trim(art) }

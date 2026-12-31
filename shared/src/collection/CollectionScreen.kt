@@ -129,7 +129,8 @@ fun CollectionScreen(controller: CollectionController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = minOf(constraints.maxWidth / MIN_WIDTH, constraints.maxHeight / MIN_HEIGHT)
         val margin = Offset((constraints.maxWidth / scale - MIN_WIDTH) / 2, (constraints.maxHeight / scale - MIN_HEIGHT) / 2)
-        val reach = margin + (LocalBleed.current / scale).across
+        val bleed = LocalBleed.current
+        val reach = margin + (bleed / scale).across
         val closed = remember { Show().apply { curtain = 1f } }
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
@@ -150,7 +151,7 @@ fun CollectionScreen(controller: CollectionController) {
                 Note(controller)
                 if (controller.opened == null) {
                     if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
-                    InkButton(CollectionWords.BACK, Modifier.at(24f, 722f).size(150.dp, 42.dp), "Échap") { controller.back() }
+                    InkButton(CollectionWords.BACK, Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale)).size(150.dp, 42.dp), "Échap") { controller.back() }
                 }
             }
             controller.opened?.let { Viewer(controller, it, margin) }

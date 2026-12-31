@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import kotlinx.coroutines.withContext
+import solitaire.app.families.paneling
 import solitaire.app.families.overWindow
 import solitaire.app.families.LocalBleed
 import solitaire.app.families.Choice
@@ -82,6 +83,9 @@ fun JourneyScreen(controller: JourneyController) {
         // Les jardins, le rideau et le noir débordent de la zone sûre jusqu'aux bords ; le reste s'y tient.
         val bleed = LocalBleed.current
         val reach = margin + (bleed / scale).across
+        // Les boutons du bas laissent 10 unités sous eux ; la ligne d'aide, 6 de plus que la marge.
+        val lift = bleed.lift(10f, scale)
+        val promptLift = bleed.lift(6 + margin.y, scale)
         val show = controller.show
         // Le maître des lieux remue la bouche tant que sa réplique s'écrit.
         val salons = show.act == Act.Salons
@@ -142,7 +146,7 @@ fun JourneyScreen(controller: JourneyController) {
                     // La fin de la plongée se confond avec la table.
                     if (show.dive > .74f) tabletop?.let { image ->
                         val appear = smooth((show.dive - .74f) / .24f)
-                        overWindow(bleed) { drawRect(Ink.Wall, size = it, alpha = appear) }
+                        paneling(bleed, appear)
                         stage(Offset.Zero) { it.picture(image, 0f, 0f, size.x, size.y, appear) }
                     }
                 }
@@ -159,14 +163,14 @@ fun JourneyScreen(controller: JourneyController) {
                 Speech(typing, 20, Modifier.at(margin.x + face.x - 165, margin.y + face.y - 290).width(330.dp).paper().padding(horizontal = 16.dp, vertical = 10.dp), Ink.Line, TextAlign.Center)
             }
             if (!controller.seated) {
-                Purse(controller, margin)
-                Prompt(controller, margin)
+                Purse(controller, margin, lift)
+                Prompt(controller, margin, promptLift)
                 controller.board?.let { Panel(controller, it, margin) }
             }
             if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { overWindow(bleed) { drawRect(Ink.Line.copy(alpha = show.fade), size = it) } }
             // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
             if (controller.cue != null) Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { controller.hurry() })
-            if (controller.cinematic && show.fade == 0f) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728).dp, end = 14.dp), Arrangement.End) {
+            if (controller.cinematic && show.fade == 0f) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728 - lift).dp, end = 14.dp), Arrangement.End) {
                 InkButton(JourneyWords.SKIP, Modifier.size(128.dp, 42.dp)) { controller.skip() }
             }
         }
@@ -210,18 +214,18 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
 
 /** L'aide, toujours au même endroit : sur le bord de la scène. */
 @Composable
-private fun Prompt(controller: JourneyController, margin: Offset) {
+private fun Prompt(controller: JourneyController, margin: Offset, lift: Float) {
     if (!controller.waiting) return
     val show = controller.show
     val line = (show.focus ?: show.glimpse)?.let(controller::about) ?: if (show.path.isEmpty()) JourneyWords.START else JourneyWords.NEXT.takeIf { controller.journey.settled }
-    if (line != null) Box(Modifier.at(margin.x + 220, margin.y + 751).width(800.dp), contentAlignment = Alignment.Center) {
+    if (line != null) Box(Modifier.at(margin.x + 220, margin.y + 751 - lift).width(800.dp), contentAlignment = Alignment.Center) {
         Say(line, 18, color = Ink.Paper, align = TextAlign.Center)
     }
 }
 
 /** Les pièces, et les passe-droits gardés pour la prochaine table. */
 @Composable
-private fun Purse(controller: JourneyController, margin: Offset) {
+private fun Purse(controller: JourneyController, margin: Offset, lift: Float) {
     val show = controller.show
     if (show.dive > 0f || show.curtain > 0f || show.staging) return
     Row(Modifier.fillMaxWidth().padding(top = (24 + margin.y).dp, end = 22.dp), Arrangement.spacedBy(10.dp, Alignment.End)) {
@@ -231,8 +235,8 @@ private fun Purse(controller: JourneyController, margin: Offset) {
             drawCircle(Ink.Gold, 11.dp.toPx())
         }
     }
-    if (controller.cue == null) InkButton("Menu", Modifier.at(14f, margin.y * 2 + 728).size(128.dp, 42.dp), "Échap") { controller.back() }
-    if (controller.canGiveUp) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728).dp, end = 14.dp), Arrangement.End) {
+    if (controller.cue == null) InkButton("Menu", Modifier.at(14f, margin.y * 2 + 728 - lift).size(128.dp, 42.dp), "Échap") { controller.back() }
+    if (controller.canGiveUp) Row(Modifier.fillMaxWidth().padding(top = (margin.y * 2 + 728 - lift).dp, end = 14.dp), Arrangement.End) {
         InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.size(200.dp, 42.dp), "A", fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
     }
 }

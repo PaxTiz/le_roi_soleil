@@ -118,7 +118,9 @@ taille de l'écran**.
    préférences de l'application, comme sur iOS ; son muet. Le menu, le classique, l'aventure et une table s'affichent
    dans l'émulateur d'un Pixel 9. Les étapes suivantes se feront une seule fois, pour les deux systèmes.
 5. **Fait** : les petites choses décidées. Sur mobile, le menu n'a plus de carte « Quitter » et aucun raccourci clavier
-   n'est affiché ; chaque écran se tient dans la zone sûre, et ses décors débordent jusqu'aux bords (`Bleed.kt`).
+   n'est affiché ; chaque écran se tient dans la zone sûre, et ses décors débordent jusqu'aux bords (`Bleed.kt`). La
+   zone sûre suit la forme de l'écran : une bande ornée du côté de l'encoche, rien d'autre que le coin en face, et la
+   scène sur toute la hauteur, ce qui se touche au-dessus de la barre d'accueil (`DisplayShape.kt`).
 6. Remplacer le survol par un geste qui marche partout.
 7. Dessiner une maquette de la table sur téléphone, avant d'ajouter d'autres écrans.
 
@@ -292,7 +294,8 @@ Dès maintenant, pour ne pas alourdir le portage :
    `Pen.picture` ou `drawArtwork`, pas par `drawImage` de Compose.
 2. Ne rien rendre accessible uniquement au survol ou au clavier, et n'afficher de touche que si l'appareil a un clavier.
 3. Rester lisible sur un petit écran : 11 points pour le texte, 44 pour une cible, une fois la scène réduite.
-4. Garder boutons, bulles et panneaux dans la zone sûre ; seuls les décors vont jusqu'aux bords.
+4. Garder boutons, bulles et panneaux dans la zone sûre, au-dessus de `Bleed.floor` ; seuls les décors vont jusqu'aux
+   bords.
 
 ## Ce qui dépend du joueur
 
