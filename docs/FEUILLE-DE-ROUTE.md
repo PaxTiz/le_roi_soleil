@@ -124,7 +124,7 @@ taille de l'écran**.
 6. **Fait** : remplacer le survol. Garder le doigt posé montre l'aide, et le lever ne joue alors rien ; toucher joue,
    glisser déplace. Le même geste sur tous les écrans (`Pointer.kt`) ; la souris garde son survol.
 7. **En cours** : l'interface à la taille du téléphone. Faits : la table, la bataille, la carte de l'aventure, le
-   menu et le détail d'une carte. Restent la grille de la collection et le solitaire classique. Les contrôles sont les
+   menu et la collection, avec le détail d'une carte. Reste le solitaire classique. Les contrôles sont les
    mêmes sur tous les écrans et vivent dans `shared/src/kit/`. Le classique et la carte de l'aventure n'ouvrent pas encore les réglages
    en pleine partie. Les réglages à ajouter, et leurs contrôles : [REGLAGES.md](REGLAGES.md).
 

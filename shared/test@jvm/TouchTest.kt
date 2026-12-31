@@ -35,6 +35,7 @@ import solitaire.engine.Pile
 import solitaire.engine.families.Act
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
+import solitaire.engine.families.Family
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.FamilySession
 import solitaire.engine.families.Journey
@@ -508,6 +509,33 @@ class TouchTest {
                 on.press("Retour"); on.press("Retour")
                 assertEquals(Screen.Menu, on.app.screen)
             }
+        }
+    }
+
+    /** La collection : ses cartes défilent au doigt, se touchent, et leurs onglets restent là. */
+    @Test
+    fun `on a phone, the collection scrolls under its tabs`() {
+        for (phone in listOf({ PhoneScreen(874f, 402f, 62f, 21f) }, { PhoneScreen(667f, 375f, 0f, 0f) })) phone().use { on ->
+            val collection = on.app.collection
+            val size = if (on.name == "ilot") Offset(874f, 402f) else Offset(667f, 375f)
+            fun card(family: Family, age: Int) = on.stage(size) { slot(Member(family, age), collection.tab, phone = true).let { Offset(it.x + it.width / 2, it.y + it.height / 2) } } - Offset(0f, on.scroll().first)
+            on.choose("La collection"); on.wait(1f); on.shot("collection")
+            on.hold(card(Family.Dino, 3), "collection-doigt") { assertTrue(collection.pointing); assertEquals(Member(Family.Dino, 3), collection.focused) }
+            assertFalse(collection.pointing)
+            assertNull(collection.opened, "lever le doigt n'ouvre rien")
+            repeat(3) { on.swipe(160f, size.x, size.y) }
+            on.wait(1f); on.shot("collection-bas")
+            assertNull(collection.opened, "glisser n'ouvre rien")
+            assertEquals(on.scroll().second, on.scroll().first, "on arrive en bas")
+            on.tap(card(Family.Robot, 6)); on.wait(1f)
+            assertEquals(Member(Family.Robot, 6), collection.opened); on.shot("collection-ouverte")
+            // La carte refermée est encore à l'écran, même si l'on en a feuilleté d'autres.
+            on.press("Suivante"); on.press("Fermer"); on.wait(1.5f)
+            assertEquals(0f, on.scroll().first)
+            on.press("Dinosaures"); on.wait(1.5f); on.shot("collection-famille")
+            on.press("Toutes"); on.wait(1f)
+            on.press("Retour")
+            assertEquals(Screen.Menu, on.app.screen)
         }
     }
 

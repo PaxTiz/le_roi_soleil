@@ -170,8 +170,9 @@ avec son clavier pourrait garder les raccourcis : il faudrait alors y répondre 
 
 À la taille du téléphone, certains écrans ne tiendront pas, même une fois la scène réduite :
 
-- **La collection** : toutes les cartes d'un onglet sont posées sur la scène. Sur téléphone, il faudra les faire
-  défiler, ou les répartir sur plusieurs pages.
+- **La collection** : fait. Sur téléphone, « Toutes » défile derrière les onglets, avec des cartes deux fois plus hautes ;
+  une famille seule tient encore sans défiler. Le titre laisse sa place aux cartes, et l'aide ne s'affiche dans « Toutes »
+  que le temps d'un doigt posé.
 - **Les panneaux** : fait. Tout ce qui vient par-dessus le jeu passe par `Pane` (`Pane.kt`) : une hauteur maximale, le
   titre ou les onglets fixes en haut, les boutons fixes en bas, et le milieu qui défile s'il ne tient pas, au doigt, à la
   molette ou avec les flèches. Un fondu et un curseur doré disent qu'il reste à lire. La demande à la Dame garde presque
@@ -243,6 +244,6 @@ faire proprement, une seule fois, sur les deux systèmes.
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
-5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, la carte de l'aventure, le menu, et le détail
-   d'une carte, à table comme dans la collection. Restent la grille de la collection et le solitaire classique.
+5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, la carte de l'aventure, le menu et la
+   collection, avec le détail d'une carte. Reste le solitaire classique.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.
