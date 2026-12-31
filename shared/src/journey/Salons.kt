@@ -1,6 +1,5 @@
 package solitaire.app.journey
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import kotlin.math.PI
@@ -37,14 +36,12 @@ internal fun Pen.gallery(sheet: Path, sunX: Float) {
     clip(sheet) {
         // Le plafond à caissons, et ses médaillons de ciel peint : le soleil du Roi y veille déjà.
         wall(-6.6f, 6.6f, 3.85f, 9f, BACK, VAULT, 0f)
-        for (x in MIRRORS.zipWithNext { a, b -> (a + b) / 2 }) trace(listOf(Spot3(x, 3.95f, BACK), Spot3(x, 9f, BACK))).let { line(it, 3f, Tint.GOLD_DARK) }
-        trace(listOf(Spot3(-6.6f, 5.9f, BACK), Spot3(6.6f, 5.9f, BACK))).let { line(it, 3f, Tint.GOLD_DARK) }
+        for (x in MIRRORS.zipWithNext { a, b -> (a + b) / 2 }) rule(listOf(Spot3(x, 3.95f, BACK), Spot3(x, 9f, BACK)), 3f, Tint.GOLD_DARK)
+        rule(listOf(Spot3(-6.6f, 5.9f, BACK), Spot3(6.6f, 5.9f, BACK)), 3f, Tint.GOLD_DARK)
         for ((x, sun) in listOf(-3.6f to false, 0f to false, sunX to true)) {
             fun oval(rx: Float, ry: Float) = List(40) { val a = 2 * PI.toFloat() * it / 40; Spot3(x + rx * cos(a), 4.92f + ry * sin(a), BACK) }
             face(oval(.82f, .62f), Tint.GOLD, 2.4f)
-            val sky = outline(oval(.7f, .5f))
-            canvas.drawPath(sky, Paint().apply { color = Color(CEILING) })
-            clip(sky) {
+            framed(oval(.7f, .5f), CEILING, 2.4f) {
                 at(Spot3(x, 4.92f, BACK)).let { p ->
                     if (sun) at(p.x, p.y, .55f) {
                         for (a in 0 until 360 step 15) at(0f, 0f, turn = a.toFloat()) { shape(if (a % 30 == 0) LONG else SHORT, Tint.GOLD, 3f) }
@@ -52,7 +49,6 @@ internal fun Pen.gallery(sheet: Path, sunX: Float) {
                     } else at(p.x + 10, p.y + 10, .5f) { fill(PUFF, 0xFFF4F1EA.toInt(), .95f) }
                 }
             }
-            line(sky, 2.4f)
         }
         wall(-6.6f, 6.6f, 3.55f, 3.85f, BACK, Tint.GOLD, 2.4f)
         wall(-6.6f, 6.6f, 3.85f, 3.95f, BACK, Tint.GOLD_DARK, 2f)
@@ -74,21 +70,18 @@ private fun Pen.mirror(x: Float) {
     val frame = arch(x, .5f, .7f, 2.95f).map { (a, b) -> Spot3(a, b, BACK) }
     val glass = arch(x, .58f, .6f, 2.8f).map { (a, b) -> Spot3(a, b, BACK) }
     face(frame, Tint.GOLD, 2.4f)
-    val pane = outline(glass)
-    canvas.drawPath(pane, Paint().apply { color = Color(MIRROR) })
-    clip(pane) {
-        for (u in listOf(-.2f, .2f)) trace(listOf(Spot3(x + u, .58f, BACK), Spot3(x + u, 3.4f, BACK))).let { line(it, 1.4f, MIRROR_LINE) }
-        for (k in 1..5) trace(listOf(Spot3(x - .6f, .58f + k * .48f, BACK), Spot3(x + .6f, .58f + k * .48f, BACK))).let { line(it, 1.4f, MIRROR_LINE) }
+    framed(glass, MIRROR, 2.4f) {
+        for (u in listOf(-.2f, .2f)) rule(listOf(Spot3(x + u, .58f, BACK), Spot3(x + u, 3.4f, BACK)), 1.4f, MIRROR_LINE)
+        for (k in 1..5) rule(listOf(Spot3(x - .6f, .58f + k * .48f, BACK), Spot3(x + .6f, .58f + k * .48f, BACK)), 1.4f, MIRROR_LINE)
         for ((u, w) in listOf(-.3f to .16f, .05f to .07f)) face(
             listOf(Spot3(x + u, .58f, BACK), Spot3(x + u + w, .58f, BACK), Spot3(x + u + w + .5f, 3.4f, BACK), Spot3(x + u + .5f, 3.4f, BACK)), -1, 0f, .35f,
         )
     }
-    line(pane, 2.4f)
 }
 
 /** Un lustre peint, pendu à la corniche. */
 private fun Pen.chandelier(x: Float) {
-    trace(listOf(Spot3(x, 3.55f, BACK), Spot3(x, 3.0f, BACK))).let { line(it, 2.2f) }
+    rule(listOf(Spot3(x, 3.55f, BACK), Spot3(x, 3.0f, BACK)), 2.2f, Pen.INK)
     val p = at(Spot3(x, 2.85f, BACK))
     at(p.x, p.y) {
         glow(0f, -6f, 70f, 54f, Garden.EMBER, .55f)
@@ -106,24 +99,35 @@ private fun Pen.drape(side: Float) {
     val edge = List(13) { val t = it / 12f; Spot3(side * (5.25f + .75f * t * t), 3.9f - 3.7f * t, BACK) }
     val cloth = listOf(Spot3(side * 6.6f, 3.9f, BACK)) + edge + listOf(Spot3(side * 6.6f, .2f, BACK))
     face(cloth, DRAPE, 2.4f)
-    for (k in listOf(.35f, .65f)) trace(List(9) { val t = it / 8f; Spot3(side * (5.25f + .75f * t * t + (6.6f - 5.25f) * k * (1 - t * .6f)), 3.9f - 3.7f * t, BACK) }).let { line(it, 1.6f, DRAPE_DARK) }
+    for (k in listOf(.35f, .65f)) rule(List(9) { val t = it / 8f; Spot3(side * (5.25f + .75f * t * t + (6.6f - 5.25f) * k * (1 - t * .6f)), 3.9f - 3.7f * t, BACK) }, 1.6f, DRAPE_DARK)
     at(Spot3(side * 5.9f, 1.7f, BACK)).let { at(it.x, it.y) { shape(svg("M-5,-8 H5 L7,10 H-7Z"), Tint.GOLD, 2f) } }
 }
 
-/** Le plancher des salons : un parquet de Versailles, peint sur une toile clouée. */
+/**
+ * Le plancher des salons : un parquet de Versailles, peint sur une toile clouée. Ses 12 × 9 carreaux ont chacun leurs deux
+ * diagonales, un losange et deux joints ; ces traits se prolongent d'un carreau à l'autre, et chacun se trace d'un coup.
+ */
 internal fun Pen.parquet() {
     floor(-6.9f, 6.9f, 1.75f, 12.1f, .01f, HONEY, 3f)
-    val size = 13.8f / 12
-    for (i in 0 until 12) for (j in 0 until 9) {
-        val x = -6.9f + i * size
-        val z = 1.75f + j * size
-        if (z + size > 12.11f) continue
-        fun p(u: Float, v: Float) = Spot3(x + u * size, .015f, z + v * size)
-        trace(listOf(p(0f, 0f), p(1f, 1f))).let { line(it, 1.6f, HONEY_LIGHT) }
-        trace(listOf(p(1f, 0f), p(0f, 1f))).let { line(it, 1.6f, HONEY_LIGHT) }
-        trace(listOf(p(.5f, 0f), p(1f, .5f), p(.5f, 1f), p(0f, .5f), p(.5f, 0f))).let { line(it, 1.4f, HONEY_DARK) }
-        trace(listOf(p(0f, 0f), p(1f, 0f), p(1f, 1f))).let { line(it, 2f, HONEY_DARK) }
+    val columns = 12
+    val rows = 9
+    val size = 13.8f / columns
+    // Un point du parquet, compté en carreaux depuis le coin avant gauche.
+    fun p(u: Float, v: Float) = at(Spot3(-6.9f + u * size, .015f, 1.75f + v * size))
+    // La ligne u - v = c qui descend vers la droite, ou u + v = c qui monte, d'un bord du parquet à l'autre.
+    fun slant(c: Float, down: Boolean, width: Float, color: Int) {
+        val from = if (down) maxOf(0f, -c) else maxOf(0f, c - columns)
+        val to = if (down) minOf(rows.toFloat(), columns - c) else minOf(rows.toFloat(), c)
+        fun on(v: Float) = p(if (down) c + v else c - v, v)
+        stroke(listOf(on(from), on(to)), width, color)
     }
+    for (c in -(rows - 1) until columns) slant(c.toFloat(), down = true, 1.6f, HONEY_LIGHT)
+    for (c in 1 until columns + rows) slant(c.toFloat(), down = false, 1.6f, HONEY_LIGHT)
+    // Les côtés des losanges passent par le milieu des joints.
+    for (c in -rows until columns) slant(c + .5f, down = true, 1.4f, HONEY_DARK)
+    for (c in 0 until columns + rows) slant(c + .5f, down = false, 1.4f, HONEY_DARK)
+    for (j in 0 until rows) stroke(listOf(p(0f, j.toFloat()), p(columns.toFloat(), j.toFloat())), 2f, HONEY_DARK)
+    for (i in 1..columns) stroke(listOf(p(i.toFloat(), 0f), p(i.toFloat(), rows.toFloat())), 2f, HONEY_DARK)
     for ((d, w) in listOf(.16f to 5f, .34f to 2f)) trace(
         listOf(-6.9f + d to 1.75f + d, 6.9f - d to 1.75f + d, 6.9f - d to 12.1f - d, -6.9f + d to 12.1f - d, -6.9f + d to 1.75f + d).map { Spot3(it.first, .02f, it.second) },
     ).let { line(it, w, 0xFFE2CF9A.toInt(), .85f) }
@@ -144,6 +148,9 @@ internal fun Pen.candelabra(x: Float, y: Float, z: Float) {
         }
     }
 }
+
+/** Un trait opaque du décor, fait de formes pleines : voir [Pen.stroke]. */
+private fun Pen.rule(points: List<Spot3>, width: Float, color: Int) = stroke(points.map { at(it) }, width, color)
 
 private val PUFF = svg("M-80,0 Q-78,-22 -48,-20 Q-36,-44 -4,-36 Q26,-52 44,-24 Q80,-24 80,0Z")
 private val LONG = svg("M-9,-40 L0,-74 L9,-40Z")

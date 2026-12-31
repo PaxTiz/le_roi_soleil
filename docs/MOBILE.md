@@ -139,17 +139,20 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   limiter à 60, ou ralentir quand rien ne bouge.
 - **La mémoire** : les images décodées restent en mémoire pour toute la partie, et celles de la collection sont trois
   fois plus fines que celles de la table. iOS ferme les applications trop gourmandes : à mesurer sur un appareil.
-- **La fluidité** : mesurée sur un iPhone 15 en Release, pendant une aventure presque entière. Moins d'une image sur cent
-  dépasse 20 ms. Ce qui accroche encore, en part d'images lentes :
+- **La fluidité** : mesurée sur un iPhone 15 en Release, pendant une aventure entière, le 31 décembre. Moins d'une image
+  sur cent dépasse 20 ms. Le parquet des salons traçait près de 400 contours à bouts ronds par image, que Skia dessine
+  lentement sur iOS : il est maintenant fait d'une centaine de longues lignes pleines, et les salons sont aussi fluides
+  que les jardins. En part d'images lentes :
 
-  | Scène | Jardins | Salons |
-  |---|---|---|
-  | Marche d'une estrade à l'autre | 2,2 % | 6,6 % |
-  | Plongée vers une table, et retour | 3,4 % | 19,2 % |
-  | Au repos, à une table | moins de 1 % | moins de 1 % |
+  | Scène | Jardins | Salons, le 30 | Salons, le 31 |
+  |---|---|---|---|
+  | Marche d'une estrade à l'autre | 1,7 % | 6,6 % | 1,1 % |
+  | Plongée vers une table, et retour | 2,9 % | 19,2 % | 0,9 % |
+  | Au repos, à une table | moins de 1 % | moins de 1 % | moins de 1 % |
 
-  À faire, dans l'ordre : les salons quand la caméra bouge (piste : les miroirs et le parquet, redessinés à chaque
-  image), l'entracte (4 % d'images lentes), et l'à-coup au lancement d'une aventure. Pour mesurer, voir le
+  L'entracte passe sous 1 %. Ce qui accroche encore est une seule image, mais longue : de 80 à 170 ms quand on s'assoit
+  à une table ou qu'on la quitte, et 85 ms au lever du rideau d'une aventure. À une table, les images lentes viennent de
+  la recomposition (7 à 25 ms), pas du dessin (1 à 2 ms). Pour mesurer, voir le
   [README](../README.md#mesurer-la-fluidité). Le simulateur sert à comparer deux versions, pas à juger la vitesse réelle.
 - **Le mode jeu** : fait (`LSSupportsGameMode` dans `Info.plist`, à partir d'iOS 18.6). iOS réduit alors ce qui tourne en
   arrière-plan.
@@ -169,7 +172,8 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
 **Décidé** : préparer Android avant les corrections mobiles (la zone sûre, le toucher, la taille de l'écran…), pour les
 faire proprement, une seule fois, sur les deux systèmes.
 
-1. **La fluidité**, en cours sur iOS : restent les salons, l'entracte et le lancement d'une aventure.
+1. **La fluidité**, en cours sur iOS : restent la longue image en s'asseyant à une table ou en la quittant, et celle du
+   lancement d'une aventure.
 2. **Préparer Android** : que le jeu s'y lance et s'y joue, sans rien adapter encore. La licence du SDK s'accepte à la
    main, jamais par un script. Il faut un module de lancement, l'équivalent Android de ce qui est écrit dans `src@ios/`,
    et sortir `Skia.kt` du code commun (voir la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).

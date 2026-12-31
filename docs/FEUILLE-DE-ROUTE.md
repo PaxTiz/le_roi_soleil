@@ -12,7 +12,7 @@ une ligne ici.
 table seule ; la collection ; le solitaire classique. Les tests passent.
 
 **Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Le jeu se joue sur un iPhone ; ce qu'il reste à adapter
-est détaillé dans [MOBILE.md](MOBILE.md) : la fluidité des salons, puis Android, et seulement ensuite les corrections
+est détaillé dans [MOBILE.md](MOBILE.md) : la fin de la fluidité, puis Android, et seulement ensuite les corrections
 mobiles, faites une seule fois pour les deux systèmes.
 
 **À juger en jouant** :

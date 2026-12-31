@@ -310,6 +310,16 @@ class Pen(val canvas: Canvas, var camera: Camera, val scale: Float = 1f) {
         return true
     }
 
+    /** Une face plane et convexe, avec [inside] dessiné dedans, sans déborder sur son contour. */
+    fun framed(points: List<Spot3>, color: Int, width: Float, inside: () -> Unit) {
+        val spots = points.map(::at)
+        if (inked(spots, color, width)) return clip(core, inside)
+        val path = polygon(spots, closed = true)
+        fill(path, color)
+        clip(path, inside)
+        line(path, width)
+    }
+
     /** Une face plane. */
     fun face(points: List<Spot3>, color: Int, width: Float = 2.6f, alpha: Float = 1f) {
         if (!visible(points)) return
