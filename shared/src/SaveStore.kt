@@ -6,6 +6,7 @@ data class SavedGame(
     val moves: String = "",
     val record: Int = 0,
     val sound: Boolean = true,
+    val volume: Int = 80,
 )
 
 /** Partie en cours et réglages. Un fichier illisible est ignoré. */
@@ -19,6 +20,7 @@ class SaveStore(private val file: SaveFile = defaultSaveFile()) {
             moves = values["moves"].orEmpty(),
             record = values["record"]?.toIntOrNull() ?: 0,
             sound = values["sound"] != "false",
+            volume = values["volume"]?.toIntOrNull()?.takeIf { it in 1..100 } ?: 80,
         )
     }
 
@@ -29,6 +31,7 @@ class SaveStore(private val file: SaveFile = defaultSaveFile()) {
             put("moves", game.moves)
             put("record", game.record.toString())
             put("sound", game.sound.toString())
+            put("volume", game.volume.toString())
         },
     )
 

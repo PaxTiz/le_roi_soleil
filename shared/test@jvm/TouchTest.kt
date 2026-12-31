@@ -147,6 +147,21 @@ class TouchTest {
             send(PointerEventType.Release, from - Offset(0f, points * px))
         }
 
+        /** Glisse le doigt sur le curseur [label], d'une part à l'autre de sa largeur, et de [down] points vers le bas. */
+        fun slide(label: String, from: Float, to: Float, down: Float = 0f) {
+            val rail = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }
+                .first { it.config.getOrNull(SemanticsActions.SetProgress) != null && it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }.boundsInRoot
+            assertTrue(rail.height / px >= 43.5f, "« $label » : ${rail.height / px} points de haut")
+            fun at(step: Int) = Offset(rail.left + rail.width * (from + (to - from) * step / 10), rail.center.y + down * px * step / 10)
+            fun send(type: PointerEventType, step: Int) {
+                scene.sendPointerEvent(type, at(step), timeMillis = time / 1_000_000, type = PointerType.Touch)
+                wait(.04f)
+            }
+            send(PointerEventType.Press, 0)
+            if (from != to || down != 0f) for (step in 1..10) send(PointerEventType.Move, step)
+            send(PointerEventType.Release, 10)
+        }
+
         /** Touche le bouton [label], là où il est vraiment. */
         fun press(label: String) {
             val at = find(label)
@@ -183,9 +198,13 @@ class TouchTest {
             on.wait(1f); on.shot("regles")
             assertTrue(table.rulesOpen)
             on.press("Réglages"); on.wait(.2f); on.shot("reglages")
-            val sound = on.app.soundOn
-            on.press("Son")
-            assertEquals(!sound, on.app.soundOn)
+            on.slide("Volume", .5f, .3f); on.shot("volume")
+            assertEquals(30f, on.app.level.toFloat(), 2f, "le curseur suit le doigt")
+            on.slide("Volume", .7f, .7f)
+            assertEquals(70f, on.app.level.toFloat(), 2f, "toucher le rail y amène le curseur")
+            val chosen = on.app.level
+            on.slide("Volume", .3f, .3f, down = 60f)
+            assertEquals(chosen, on.app.level, "un doigt qui descend fait défiler, il ne règle rien")
             on.press("Fermer")
             assertFalse(table.rulesOpen)
             on.wait(2.5f); on.shot("valet")

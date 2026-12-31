@@ -258,7 +258,7 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
 @Composable
 private fun Options(controller: GameController, title: String) {
     Pane(
-        Modifier.at(540f, 250f).width(490.dp).heightIn(max = (MIN_HEIGHT - 270).dp),
+        Modifier.at(540f, 250f).width(if (controller.screen == Screen.Settings) 600.dp else 490.dp).heightIn(max = (MIN_HEIGHT - 270).dp),
         PaddingValues(30.dp),
         12.dp,
         state = key(title) { rememberScrollState() },

@@ -9,8 +9,8 @@ internal const val RATE = 44_100f
 
 /** La sortie audio de la plateforme. Elle joue au plus un son par [key] à la fois, et le garde pour la fois suivante. */
 internal expect class Speaker() {
-    /** Joue le son [key], calculé par [samples] la première fois. Sans sortie audio, appelle [failed]. */
-    fun play(key: Any, samples: () -> ByteArray, failed: () -> Unit)
+    /** Joue le son [key], calculé par [samples] la première fois. [volume], de 0 à 1. Sans sortie audio, appelle [failed]. */
+    fun play(key: Any, volume: Float, samples: () -> ByteArray, failed: () -> Unit)
 }
 
 /** Une note de synthé : [from] et [to] en hertz (glissando), durée en millisecondes. */
@@ -59,6 +59,9 @@ class Voice(val pitch: Float, val fall: Float = 0.85f, val volume: Float = 0.45f
 /** Bips d'arcade synthétisés à la volée, sans aucun fichier audio. */
 class Sound(available: Boolean = true) {
     var enabled = true
+
+    /** Ce que montre le curseur, de 0 à 1. */
+    var volume = 1f
     private val speaker = if (available) Speaker() else null
 
     fun play(sfx: Sfx) = play(sfx, sfx.notes.asList())
@@ -81,7 +84,8 @@ class Sound(available: Boolean = true) {
     private fun play(key: Any, notes: List<Note>) {
         if (!enabled) return
         // Pas de sortie audio : le jeu reste jouable en silence.
-        speaker?.play(key, { synthesize(notes) }) { enabled = false }
+        // L'oreille entend mal les petits écarts quand c'est fort : au carré, la moitié du curseur sonne à peu près moitié moins fort.
+        speaker?.play(key, volume * volume, { synthesize(notes) }) { enabled = false }
     }
 
     private fun synthesize(notes: List<Note>): ByteArray {

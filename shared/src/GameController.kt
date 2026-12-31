@@ -92,6 +92,15 @@ class GameController(
     var soundOn by mutableStateOf(save.sound)
         private set
 
+    /** Le volume choisi, de 1 à 100. Couper le son ne l'oublie pas. */
+    private var volume by mutableStateOf(save.volume)
+
+    /** Là où en est le curseur, tant qu'on ne l'a pas lâché. */
+    private var sliding: Int? by mutableStateOf(null)
+
+    /** Ce que montre le curseur : zéro quand le son est coupé. */
+    val level: Int get() = sliding ?: if (soundOn) volume else 0
+
     /** Les coups qui finiraient la partie tout seuls, quand c'est possible. */
     var finishPlan: List<Move>? by mutableStateOf(session.game.autoFinish(session.state))
         private set
@@ -105,12 +114,15 @@ class GameController(
     private val interactive get() = screen == Screen.Game && dialog == null && !finishing && !session.isWon && stage.dragged.isEmpty()
 
     init {
-        sound.enabled = soundOn
+        applySound()
     }
 
     /** Tous les réglages, au menu comme en pleine partie. */
     val settings = listOf(
-        Setting("Son", "Les cartes, les voix et le cor de chasse." + if (keyboard) " Touche S, à tout moment." else "", { soundOn }, ::toggleSound),
+        Setting.Slider(
+            "Volume", "Les cartes, les voix et le cor de chasse." + if (keyboard) " S : couper le son." else "",
+            { level }, { sliding = it }, ::settleVolume, ::toggleSound,
+        ),
     )
 
     // --- Menus ---
@@ -153,7 +165,7 @@ class GameController(
             Screen.Classic -> listOfNotNull(
                 MenuItem("Reprendre", "Score : ${state.score}.", action = ::resume).takeIf { canResume },
             ) + deals
-            Screen.Settings -> settings.map { MenuItem(it.label, it.note, action = it.toggle) }
+            Screen.Settings -> settings.map { MenuItem(it.label, it.note, action = it.press) }
             Screen.Intro, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
@@ -409,9 +421,34 @@ class GameController(
 
     fun toggleSound() {
         soundOn = !soundOn
-        sound.enabled = soundOn
+        applySound()
         sound.play(Sfx.Click)
         persist()
+    }
+
+    /** Le curseur est lâché : on entend aussitôt le volume choisi. À zéro, le son est coupé, et l'ancien volume reste gardé. */
+    private fun settleVolume() {
+        val chosen = sliding ?: return
+        sliding = null
+        soundOn = chosen > 0
+        if (chosen > 0) volume = chosen
+        applySound()
+        sound.play(Sfx.Click)
+        persist()
+    }
+
+    private fun applySound() {
+        sound.enabled = soundOn
+        sound.volume = volume / 100f
+    }
+
+    /** Au clavier, règle d'un cran le curseur désigné dans les réglages. Faux s'il n'y a rien à régler. */
+    fun nudge(step: Int): Boolean {
+        val slider = settings.getOrNull(menuIndex) as? Setting.Slider
+        if (screen != Screen.Settings || slider == null) return false
+        slider.slide((slider.value + step * 5).coerceIn(0, 100))
+        slider.settle()
+        return true
     }
 
     // --- Après chaque coup ---
@@ -464,7 +501,7 @@ class GameController(
     }
 
     private fun persist() {
-        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record, soundOn)
+        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record, soundOn, volume)
         saves.store(save)
     }
 }

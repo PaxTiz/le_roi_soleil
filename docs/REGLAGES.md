@@ -1,7 +1,7 @@
 # Les réglages
 
-Tout ce que le joueur pourra régler, sur quels appareils, et avec quel contrôle. Seul le son existe aujourd'hui, et il
-est tout ou rien. Sauf mention « décidé », la liste est une proposition.
+Tout ce que le joueur pourra régler, sur quels appareils, et avec quel contrôle. Seul le volume général existe
+aujourd'hui. Sauf mention « décidé », la liste est une proposition.
 
 Un réglage se déclare une seule fois, dans `GameController.settings` : il apparaît alors au menu et en pleine partie,
 avec la même ligne. Le dessin des lignes est dans `shared/src/kit/Setting.kt`.
@@ -14,7 +14,7 @@ avec la même ligne. Le dessin des lignes est dans `shared/src/kit/Setting.kt`.
 
 | Réglage | Contrôle | Ordinateur | Mobile | Au départ | Il faut d'abord |
 |---|---|---|---|---|---|
-| **Volume général** (décidé) | Curseur | Oui. La touche S coupe et remet | Oui, en plus des boutons de volume de l'appareil | 80 % | Le curseur, et `Speaker` qui joue à un volume donné. Sur mobile, `Speaker` est encore muet |
+| **Volume général** (décidé) | Curseur | **Fait**. La touche S coupe et remet | Affiché, mais `Speaker` y est encore muet : il ne règle rien | 80 % | Le son sur mobile |
 | **Musique** (décidé : séparée des bruitages) | Curseur | Oui | Oui | 70 % | De la musique (chantier 5) |
 | **Bruitages** (décidé : séparés de la musique) | Curseur | Oui | Oui | 100 % | Ranger chaque son dans une famille |
 | **Voix** : le babil des personnages | Curseur | Oui | Oui | 100 % | Comme les bruitages |
@@ -52,8 +52,8 @@ Sur iPhone, le bouton silence coupe aussi le jeu : ce n'est pas un réglage, mai
 
 | Contrôle | Pour quoi | État |
 |---|---|---|
-| **Interrupteur** | Oui ou non | **Fait** : `Setting` |
-| **Curseur** | Une quantité, comme un volume | À faire, le premier |
+| **Interrupteur** | Oui ou non | **Fait** : `Setting.Switch`. Aucun réglage ne s'en sert encore |
+| **Curseur** | Une quantité, comme un volume | **Fait** : `Setting.Slider` |
 | **Choix court** | Deux ou trois possibilités, toutes visibles | À faire |
 | **Liste** | Plus de trois possibilités | À faire, avec la langue |
 | **Ligne qui ouvre une page** | Quelque chose à lire | À faire. Le chevron de `Choice` à droite |
@@ -66,11 +66,12 @@ Tous gardent la même ligne : le nom et son explication à gauche, le contrôle 
 - Un rail, rempli en jaune jusqu'à un bouton rond, et la valeur en pourcentage à droite.
 - **Au doigt** : 44 points de haut pour l'attraper, et toucher le rail y amène le bouton. Un geste horizontal règle, un
   geste vertical fait défiler le panneau.
-- **Au clavier** : gauche et droite, par pas de 5 %. Haut et bas changent de ligne. En pleine partie, les flèches ne font
-  aujourd'hui que défiler : il faudra y désigner une ligne, comme au menu.
-- **Le son s'entend en le réglant** : un court bruitage quand on lâche, dans la famille qu'on règle.
+- **Au clavier**, au menu : gauche et droite, par pas de 5 %. Haut et bas changent de ligne, Entrée coupe et remet. En
+  pleine partie, les flèches ne font que défiler : il faudra y désigner une ligne, comme au menu.
+- **Le son s'entend en le réglant** : un court bruitage quand on lâche. Avec plusieurs volumes, ce sera un son de la
+  famille qu'on règle.
 - **À zéro, c'est coupé.** La touche S coupe sans oublier le volume, et le remet.
-- L'ancienne sauvegarde (`sound=false`) doit donner un son coupé, pas un volume perdu.
+- Une sauvegarde d'avant le curseur, son coupé, le garde coupé : le remettre donne 80 %.
 
 ### Le choix court
 
@@ -87,8 +88,8 @@ interrupteur allumé ; le sombre reste aux onglets.
 
 ## Dans quel ordre
 
-1. **Le curseur et le volume général**, avec les bruitages et les voix. Puis le son sur mobile, sans quoi le curseur n'y
-   règle rien.
+1. **Fait : le curseur et le volume général**. Restent les bruitages et les voix, puis le son sur mobile, sans quoi le
+   curseur n'y règle rien.
 2. **Les réglages sans rien à construire avant** : plein écran, raccourcis clavier.
 3. **Avec le mobile** : vibrations, taille des textes, commandes à droite.
 4. **Avec la musique** (chantier 5) : son curseur.

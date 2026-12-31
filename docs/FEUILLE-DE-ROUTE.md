@@ -258,8 +258,8 @@ ressemblent plus au théâtre. Il n'y a aucune musique.
   jouer les partitions nous-mêmes, commander, ou trouver des enregistrements libres.
 - **Une piste maison** : un clavecin synthétisé par le code, comme les sons actuels. Aucun fichier, aucun droit, et un
   thème qui réagit à la partie. À essayer sur une seule mélodie avant de s'engager.
-- **Des volumes séparés**, musique et bruitages, chacun avec son curseur. Aujourd'hui, le son est tout ou rien. Le détail
-  est dans [REGLAGES.md](REGLAGES.md).
+- **Des volumes séparés**, musique et bruitages, chacun avec son curseur. Aujourd'hui, un seul volume pour
+  tout. Le détail est dans [REGLAGES.md](REGLAGES.md).
 
 **À trancher** : clavecin de synthèse, enregistrements libres ou compositeur ? Le solitaire classique garde-t-il ses
 bips ?
