@@ -420,16 +420,18 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     /** Fait passer [set] de 0 à 1 en [seconds]. Accéléré si le joueur s'impatiente, terminé aussitôt s'il passe la scène. */
     private suspend fun run(seconds: Float, set: (Float) -> Unit) {
         var time = 0f
-        var last = if (skipped) 0L else withFrameNanos { it }
+        var last = -1L
         while (time < seconds && !skipped) {
             withFrameNanos { now ->
                 // Coupé par le menu développeur : l'écran arrête ce numéro, mais seulement après cette image.
                 if (playing != take) throw CancellationException()
                 // Une image en retard ne fait pas sauter l'animation.
-                time += ((now - last) / 1e9f).coerceAtMost(.05f) * if (hurried) 7 else 1
+                if (last >= 0) time += ((now - last) / 1e9f).coerceAtMost(.05f) * if (hurried) 7 else 1
                 last = now
+                // Posé avant le dessin de cette image, pas de la suivante : sans image morte au début d'un numéro, où la scène
+                // se croirait au repos et garderait en images un décor qui ne servirait qu'une fois.
+                set((time / seconds).coerceAtMost(1f))
             }
-            set((time / seconds).coerceAtMost(1f))
         }
         set(1f)
     }

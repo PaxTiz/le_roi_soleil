@@ -219,16 +219,18 @@ internal object Garden {
     private val scenery = Still()
     private val received = Still()
     private var last: List<Any?>? = null
+    private var held = 0
 
     /**
-     * La scène est-elle au repos : la même qu'à l'image d'avant, ou derrière le rideau, sans numéro en cours ? Pendant une
-     * animation, garder des images qui ne serviraient qu'une fois coûterait plus cher que de tout dessiner.
+     * La scène est-elle au repos : la même depuis deux images, ou derrière le rideau, sans numéro en cours ? Pendant une
+     * animation, garder des images qui ne serviraient qu'une fois coûterait plus cher que de tout dessiner. Une seule image
+     * ne suffit pas : un numéro change souvent la scène une image avant que son animation démarre.
      */
     private fun settled(show: Show): Boolean {
         val pose = show.pose
-        val same = pose == last
+        held = if (pose == last) held + 1 else 0
         last = pose
-        return (same || show.curtain > 0f) && !works.running && show.close == 0f && show.unseat == 0f
+        return (held >= 2 || show.curtain > 0f) && !works.running && show.close == 0f && show.unseat == 0f
     }
 
     /** Le décor, sous la lumière. Le trône est vide s'il n'est pas [occupied] : on y dessine alors l'occupant à part. */

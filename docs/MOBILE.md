@@ -153,8 +153,11 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   L'entracte passe sous 1 %. En s'asseyant à une table, la table retraçait tout son plateau, veines du bois et ombres
   comprises : une image de 80 à 170 ms. Elle pose maintenant l'image du plateau que la plongée peint déjà, et ses
   images restent à 16,6 ms ; en se levant, la pire est de 47 ms. Ce qui accroche encore, mesuré avec la tournée : une
-  image de 47 ms au début de chaque plongée, une de 75 à 92 ms à la première plongée de chaque acte (l'image du plateau
-  part vers la puce graphique), et 100 ms au premier lever du rideau. Pour mesurer, voir le
+  image de 40 à 45 ms au début de chaque plongée, une de 75 à 92 ms à la première plongée de chaque acte (l'image du
+  plateau part vers la puce graphique), et 100 ms au premier lever du rideau. La première image dessinée après un repos
+  est lente en entier, puis se réchauffe en deux ou trois images : sans doute l'appareil qui ralentit au repos, sur
+  lequel le code n'a pas prise. Juste après une installation, iOS recompile ses programmes graphiques : l'acte I y est
+  bien plus lent (921 ms au rideau). Mesurer donc au deuxième lancement. Pour mesurer, voir le
   [README](../README.md#mesurer-la-fluidité). Le simulateur sert à comparer deux versions, pas à juger la vitesse réelle.
 - **Le mode jeu** : fait (`LSSupportsGameMode` dans `Info.plist`, à partir d'iOS 18.6). iOS réduit alors ce qui tourne en
   arrière-plan.
@@ -174,8 +177,8 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
 **Décidé** : préparer Android avant les corrections mobiles (la zone sûre, le toucher, la taille de l'écran…), pour les
 faire proprement, une seule fois, sur les deux systèmes.
 
-1. **La fluidité**, en cours sur iOS : restent l'image longue au début de chaque plongée, la première plongée de
-   chaque acte et le premier lever du rideau.
+1. **La fluidité** sur iOS : assez bonne pour passer à la suite. Restent l'image longue au début de chaque plongée, la
+   première plongée de chaque acte et le premier lever du rideau.
 2. **Préparer Android** : que le jeu s'y lance et s'y joue, sans rien adapter encore. La licence du SDK s'accepte à la
    main, jamais par un script. Il faut un module de lancement, l'équivalent Android de ce qui est écrit dans `src@ios/`,
    et sortir `Skia.kt` du code commun (voir la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
