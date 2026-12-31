@@ -483,6 +483,34 @@ class TouchTest {
         }
     }
 
+    /** Le menu : une carte se touche, son panneau se lit, et « Retour » ramène aux cartes. */
+    @Test
+    fun `on a phone, every card of the menu opens and comes back`() {
+        for (phone in listOf({ PhoneScreen(874f, 402f, 62f, 21f) }, { PhoneScreen(667f, 375f, 0f, 0f) })) {
+            JourneyStore(file("aventure.properties")).store(SavedJourney(Journey(7, path = listOf(Place.FrontLeft), sprung = true, drawn = false)))
+            phone().use { on ->
+                on.shot("menu")
+                for ((card, screen, option) in listOf(
+                    Triple("L'aventure", Screen.Adventure, "Reprendre l'aventure"),
+                    Triple("Le classique", Screen.Classic, "Pioche 3"),
+                    Triple("Réglages", Screen.Settings, "Volume"),
+                )) {
+                    on.press(card); on.wait(1f)
+                    assertEquals(screen, on.app.screen)
+                    assertTrue(on.app.menu.any { it.label == option })
+                    on.shot("menu-${screen.name}")
+                    on.press("Retour"); on.wait(1f)
+                    assertEquals(Screen.Menu, on.app.screen)
+                }
+                on.press("Une table"); on.wait(1f); on.shot("menu-adversaires")
+                on.press("La Dame"); on.wait(1f)
+                assertEquals(Screen.Rival, on.app.screen); on.shot("menu-dame")
+                on.press("Retour"); on.press("Retour")
+                assertEquals(Screen.Menu, on.app.screen)
+            }
+        }
+    }
+
     /** Gagne la table contre le Valet, en dénonçant toujours le bon mensonge. */
     private fun win(table: FamilyController) {
         table.closeRules()

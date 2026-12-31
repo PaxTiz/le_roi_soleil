@@ -243,6 +243,6 @@ faire proprement, une seule fois, sur les deux systèmes.
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
-5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, la carte de l'aventure, et le détail d'une carte,
-   à table comme dans la collection. Restent le menu, la grille de la collection et le solitaire classique.
+5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, la carte de l'aventure, le menu, et le détail
+   d'une carte, à table comme dans la collection. Restent la grille de la collection et le solitaire classique.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.
