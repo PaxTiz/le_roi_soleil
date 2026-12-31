@@ -27,9 +27,8 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ```
 
 Pour jouer sur iPhone ou iPad : ouvrir `iosApp/module.xcodeproj` dans Xcode et lancer (⌘R) sur un simulateur ou un
-appareil. L'app demande iOS 17 ou plus récent. Chaque usage a son schéma, à choisir dans la barre d'Xcode, sans
-toucher à ses arguments : `app` pour jouer, `iosApp` pour [mesurer la fluidité](#mesurer-la-fluidité) en jouant, et
-`tournee` pour la mesurer avec la tournée.
+appareil. L'app demande iOS 17 ou plus récent. Les schémas d'Xcode ne sont pas
+dans git : Xcode et IntelliJ les recréent à leur façon.
 
 Pour jouer sur Android : l'app demande Android 10 ou plus récent, et se joue couchée. Le Toolchain télécharge lui-même
 ce qui manque au SDK, dans `~/Library/Android/sdk` ; la licence du SDK s'accepte à la main, une fois. Dans un émulateur
@@ -152,8 +151,9 @@ Un chronomètre d'images (`shared/src/ui/Chrono.kt`) affiche la cadence et écri
 20 ms, avec la scène où elle est tombée. Il est éteint par un drapeau, et absent de l'application iOS :
 
 1. Passer `CHRONO` à `true` dans `shared/src/Platform.kt`, sans commiter ce changement.
-2. Sur iPhone, lancer le schéma `iosApp` : il construit en Release, passe l'argument `-chrono-direct` et affiche le cadre
-   d'Apple. `-chrono` mesure le rendu habituel, mais ne voit pas les images sautées par le fil de rendu.
+2. Sur iPhone, régler le schéma dans Xcode (Product > Scheme > Edit Scheme > Run) : « Build Configuration » sur Release,
+   l'argument `-chrono-direct`, et la variable `MTL_HUD_ENABLED` à `1` pour le cadre d'Apple. `-chrono` mesure le rendu
+   habituel, mais ne voit pas les images sautées par le fil de rendu.
    Sur ordinateur : `SOLITAIRE_CHRONO=1 ./kotlin run -m desktopApp`.
 3. Remettre `CHRONO` à `false`.
 
@@ -162,7 +162,7 @@ qui allume aussi le chronomètre, joue une tournée toute seule (`shared/src/ui/
 rideau de chaque acte, trois tables où l'on s'assoit puis se lève, la marche vers le trône, les deux duels et l'entracte.
 Chaque étape s'annonce dans la console par `chrono : tournée`, avant les images lentes qu'elle provoque, et la tournée
 dure un peu plus de deux minutes.
-Dans Xcode, lancer le schéma `tournee`. Dans le simulateur, elle se lance aussi sans Xcode :
+Dans Xcode, ajouter `-chrono-tour` aux arguments du schéma. Dans le simulateur, elle se lance aussi sans Xcode :
 `xcrun simctl launch --console-pty <simulateur> local.solitaire -chrono-direct -chrono-tour`.
 
 Mesurer en Release : en Debug, tout est bien plus lent.
