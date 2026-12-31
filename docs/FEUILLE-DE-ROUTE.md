@@ -315,8 +315,8 @@ Dès maintenant, pour ne pas alourdir le portage :
    ouvert est en sombre.
 8. Un panneau se referme par sa croix, en haut à droite ; un écran entier se quitte par « Retour », en bas à gauche. On dit
    « Réglages » partout.
-9. Une explication du jeu n'est pas un panneau technique. Quand elle s'ouvre seule, la première fois : un titre, le texte,
-   et un seul bouton jaune, « J'ai compris ». Ni onglets, ni croix, ni sortie.
+9. Une explication du jeu n'est pas un panneau technique. Quand elle s'ouvre seule, la première fois (une fois par
+   adversaire) : un titre, le texte, et un seul bouton jaune, « J'ai compris ». Ni onglets, ni croix, ni sortie.
 
 ## Ce qui dépend du joueur
 

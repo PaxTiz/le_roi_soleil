@@ -59,8 +59,8 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     var rulesOpen by mutableStateOf(false)
         private set
 
-    /** La première partie : les règles s'ouvrent seules, pour les découvrir, sans rien d'autre autour. */
-    val discovering: Boolean get() = !save.rulesSeen
+    /** La première partie contre cet adversaire : ses règles s'ouvrent seules, pour les découvrir, sans rien d'autre autour. */
+    val discovering: Boolean get() = rival !in save.rulesSeen
     var held: Held? by mutableStateOf(null)
         private set
 
@@ -146,7 +146,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     private fun begin(seed: Long, rules: TableRules) {
         save = save.copy(rules = rules)
         session = FamilySession(rules.game(seed))
-        rulesOpen = !save.rulesSeen
+        rulesOpen = discovering
         enter()
         refresh()
     }
@@ -346,8 +346,8 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     fun closeRules() {
         rulesOpen = false
-        if (!save.rulesSeen) {
-            save = save.copy(rulesSeen = true)
+        if (discovering) {
+            save = save.copy(rulesSeen = save.rulesSeen + rival)
             store.store(save)
         }
     }

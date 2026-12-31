@@ -222,7 +222,13 @@ class TouchTest {
             on.press("Infos"); on.wait(.2f); on.press("Retour au menu"); on.wait(.5f)
             assertEquals(Screen.Menu, on.app.screen)
             on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète"); on.wait(.2f)
-            table.sit(8, TableRules(rival = Rival.Lady, spied = 2)); table.openRules()
+            assertFalse(table.rulesOpen, "les règles du Valet sont connues")
+            table.sit(8, TableRules(rival = Rival.Lady, spied = 2))
+            assertTrue(table.rulesOpen, "celles de la Dame, pas encore")
+            on.wait(.5f); on.shot("regles-dame-decouverte")
+            on.press("J'ai compris")
+            assertFalse(table.rulesOpen)
+            on.press("Infos")
             on.wait(.5f); on.shot("regles-dame")
             // Sur le plus petit écran, ces règles ne tiennent pas : elles défilent sous les onglets, qui restent là.
             if (on.name == "se") {
@@ -285,7 +291,7 @@ class TouchTest {
             val session = FamilySession(FamilyGame(seed))
             val advisor = Advisor(session.game)
             while (!session.state.over && session.actions.size < 200) {
-                if (stop(session)) return SavedTable(seed, actions = session.encode(), rulesSeen = true)
+                if (stop(session)) return SavedTable(seed, actions = session.encode(), rulesSeen = Rival.entries.toSet())
                 session.play(if (session.state.battle != null) advisor.fight(session.state) else advisor.suggest(session.state) ?: break)
             }
         }

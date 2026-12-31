@@ -21,6 +21,7 @@ import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.FamilySession
 import solitaire.engine.families.Member
 import solitaire.engine.families.Outcome
+import solitaire.engine.families.Rival
 import solitaire.engine.families.Spot
 import solitaire.engine.families.TableRules
 import java.nio.file.Files
@@ -120,7 +121,7 @@ class FamilyPlayTest {
             val session = FamilySession(FamilyGame(seed))
             val advisor = Advisor(session.game)
             while (!session.state.over && session.actions.size < 200) {
-                if (stop(session)) return SavedTable(seed, actions = session.encode(), rulesSeen = true)
+                if (stop(session)) return SavedTable(seed, actions = session.encode(), rulesSeen = Rival.entries.toSet())
                 session.play(if (session.state.battle != null) advisor.fight(session.state) else advisor.suggest(session.state) ?: break)
             }
         }
@@ -145,7 +146,7 @@ class FamilyPlayTest {
             play.click(play.layout.stock + Offset(50f, 50f))
             assertEquals(1, play.table.state.waste.size)
             assertEquals(2, play.table.state.patience)
-            assertTrue(store.load().rulesSeen)
+            assertEquals(setOf(Rival.Valet), store.load().rulesSeen)
             play.table.back()
             assertEquals(Screen.Menu, play.app.screen)
             assertEquals("Une table", play.app.menu[play.app.menuIndex].label)
@@ -219,7 +220,7 @@ class FamilyPlayTest {
     @Test
     fun `an older table still opens and shows its seals`() {
         val actions = "M6>C4 M6>H M9>C1 D D D F17,9,1\\:1\\: D M10>C2 M7>H M2>C0 D M12>H D F10,9,2\\:0\\: D D M8>H M9>H D F17,16,2\\:\\: M10>C2 M10>C1 M10>C2 D D D D F16,10,2\\:\\: D D D D F17,16,2\\:\\: M10>C2 D M23>C1"
-        Screenplay(SavedTable(3240957398285115992, TableRules(FamilyGame.FIRST_SKILLS), actions = actions.replace("\\", ""), rulesSeen = true)).use { play ->
+        Screenplay(SavedTable(3240957398285115992, TableRules(FamilyGame.FIRST_SKILLS), actions = actions.replace("\\", ""), rulesSeen = Rival.entries.toSet())).use { play ->
             play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("p4-capture")
             assertEquals(2, play.layout.sealed.size)
