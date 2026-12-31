@@ -150,7 +150,9 @@ class TouchTest {
         /** Glisse le doigt sur le curseur [label], d'une part à l'autre de sa largeur, et de [down] points vers le bas. */
         fun slide(label: String, from: Float, to: Float, down: Float = 0f) {
             val rail = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }
-                .first { it.config.getOrNull(SemanticsActions.SetProgress) != null && it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }.boundsInRoot
+                .filter { it.config.getOrNull(SemanticsActions.SetProgress) != null && it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
+                // Le plus petit, comme dans [find] : le voile reprend ce que dit le curseur.
+                .map { it.boundsInRoot }.minBy { it.width * it.height }
             assertTrue(rail.height / px >= 43.5f, "« $label » : ${rail.height / px} points de haut")
             fun at(step: Int) = Offset(rail.left + rail.width * (from + (to - from) * step / 10), rail.center.y + down * px * step / 10)
             fun send(type: PointerEventType, step: Int) {
@@ -158,6 +160,8 @@ class TouchTest {
                 wait(.04f)
             }
             send(PointerEventType.Press, 0)
+            // Un doigt se pose souvent un instant avant de glisser : plus longtemps ici qu'un appui long.
+            Thread.sleep(700); wait(.1f)
             if (from != to || down != 0f) for (step in 1..10) send(PointerEventType.Move, step)
             send(PointerEventType.Release, 10)
         }

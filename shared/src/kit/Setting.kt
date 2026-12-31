@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -33,7 +34,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import solitaire.app.isFinger
-import solitaire.app.onPoint
+import solitaire.app.onPointer
 import kotlin.math.roundToInt
 
 /**
@@ -59,7 +60,8 @@ val LocalSettings = staticCompositionLocalOf { emptyList<Setting>() }
 fun SettingRows(pointed: Int = -1, onHover: (Int) -> Unit = {}) = Column {
     LocalSettings.current.forEachIndexed { index, setting ->
         Row(
-            Modifier.fillMaxWidth().onPoint(show = { onHover(index) })
+            // Pas d'appui long ici : un doigt posé sur le curseur avant de glisser ne doit pas le bloquer.
+            Modifier.fillMaxWidth().onPointer(PointerEventType.Enter) { onHover(index) }
                 // Toucher la ligne d'un curseur ne règle rien : c'est lui qu'il faut toucher.
                 .then(if (setting is Setting.Switch) Modifier.clickable(interactionSource = null, indication = null, onClick = setting.press) else Modifier)
                 .drawBehind {
@@ -100,8 +102,9 @@ private fun Toggle(on: Boolean) = Canvas(Modifier.size(70.dp, 38.dp)) {
 @Composable
 private fun Rail(setting: Setting.Slider) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
     Canvas(
-        Modifier.size(200.dp, LocalHandheld.current?.button?.dp ?: 42.dp)
-            .semantics {
+        Modifier.size(if (LocalHandheld.current == null) 200.dp else 340.dp, LocalHandheld.current?.button?.dp ?: 42.dp)
+            // Un élément à lui seul : sinon le voile, derrière le panneau, parlerait à sa place aux lecteurs d'écran.
+            .semantics(mergeDescendants = true) {
                 contentDescription = setting.label
                 progressBarRangeInfo = ProgressBarRangeInfo(setting.value / 100f, 0f..1f)
                 setProgress { setting.slide((it * 100).roundToInt().coerceIn(0, 100)); setting.settle(); true }

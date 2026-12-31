@@ -118,7 +118,7 @@ class GameController(
     }
 
     /** Tous les réglages, au menu comme en pleine partie. */
-    val settings = listOf(
+    val settings: List<Setting> = listOf(
         Setting.Slider(
             "Volume", "Les cartes, les voix et le cor de chasse." + if (keyboard) " S : couper le son." else "",
             { level }, { sliding = it }, ::settleVolume, ::toggleSound,
