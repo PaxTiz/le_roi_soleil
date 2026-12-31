@@ -201,6 +201,10 @@ class TouchTest {
             on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète")
             on.wait(1f); on.shot("regles")
             assertTrue(table.rulesOpen)
+            // La première fois, les règles seules : rien n'y propose de repartir.
+            on.press("J'ai compris")
+            assertFalse(table.rulesOpen)
+            on.press("Infos"); on.wait(.2f); on.shot("infos")
             on.press("Réglages"); on.wait(.2f); on.shot("reglages")
             on.slide("Volume", .5f, .3f); on.shot("volume")
             assertEquals(30f, on.app.level.toFloat(), 2f, "le curseur suit le doigt")
@@ -242,6 +246,34 @@ class TouchTest {
             on.choose("La collection"); on.wait(.5f)
             on.app.collection.open(Member.of(13)!!); on.wait(1f); on.shot("collection")
             on.app.collection.open(Member.of(1)!!); on.wait(1f); on.shot("collection-longue")
+        }
+    }
+
+    @Test
+    fun `on a phone, a battle is fought with the finger`() {
+        val ready = { s: FamilySession -> s.state.battle != null && s.state.fighters.size == 5 }
+        val skilled = played { s -> ready(s) && s.state.fighters.any { s.game.canFightWithSkill(s.state, it) } }
+        // Les annonces les plus longues, sur le plus petit écran.
+        val wordy = played { s -> ready(s) && s.state.battle!!.claims.count { it.age == 5 } >= 2 }
+        val notched = { PhoneScreen(874f, 402f, 62f, 21f) }
+        val small = { PhoneScreen(667f, 375f, 0f, 0f) }
+        for ((step, save, screen) in listOf(Triple("bataille", skilled, notched), Triple("bataille", skilled, small), Triple("annonces", wordy, small))) {
+            FamilyStore(file("valet.properties")).store(save)
+            screen().use { on ->
+                val table = on.app.families
+                on.choose("Une table"); on.choose("Le Valet"); on.choose("Reprendre la table")
+                on.wait(12f); on.shot(step)
+                for (who in table.state.fighters.sortedBy { it.age }.take(3)) table.toggleFighter(who)
+                on.wait(.3f); on.shot("$step-prete")
+                on.press("Menteur !")
+                assertTrue(table.accused != null, "« Menteur ! » se touche au doigt")
+                on.wait(.3f); on.shot("$step-menteur")
+                on.press("Se battre")
+                repeat(5) { Thread.sleep(900); on.wait(.3f) }
+                on.wait(.5f); on.shot("$step-verdict")
+                on.press("Continuer"); on.wait(.5f)
+                assertFalse(table.inBattle)
+            }
         }
     }
 

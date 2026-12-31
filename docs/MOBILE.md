@@ -57,6 +57,8 @@ la tablette comme l'ordinateur ne voient aucune différence.
   (`Handheld.button` et `Handheld.slack`).
 - Le personnage rétrécit un peu. Sa réplique se pose par-dessus la marge le temps qu'il parle ; quand la Dame demande
   une carte, elle reste jusqu'au prochain geste.
+- La bataille garde sa mise en scène et ses cartes. Les annonces et l'aide-mémoire s'élargissent avec leurs textes, et
+  l'éclair d'une carte réagit bien au-delà de son dessin.
 - Deux lignes de boutons : le passe-droit, toujours à sa place, puis « Indice », « Annuler » et « Infos ». Infos réunit les
   règles, les réglages et la sortie.
 
@@ -79,7 +81,8 @@ iPhone couché, quand l'îlot n'en prend que 48. `Bleed.of` part donc de la form
 
 - **Du côté de l'encoche**, une bande de toute la hauteur, large de l'encoche et 14 points. Le jeu n'y entre jamais. Au
   mur des tables, elle porte un pilastre de lambris, et un médaillon doré au cœur noir entoure l'encoche
-  (`Paneling.kt`).
+  (`Paneling.kt`). Pas dans la bataille : rien ne s'y joue près des bords, donc son salon et son tapis vont jusqu'au bout,
+  l'encoche posée dessus. Seuls ses textes restent hors de la bande.
 - **En face**, seulement de quoi éviter le coin arrondi : un tiers de son rayon, une vingtaine de points.
 - **En bas**, rien : la scène prend toute la hauteur (5 % plus grande sur un iPhone) et seul le décor passe sous la barre
   d'accueil. Ce qui se touche remonte au-dessus (`Bleed.floor`, `Bleed.lift`) ; la main de la bataille, qui dépasse du
@@ -238,6 +241,6 @@ faire proprement, une seule fois, sur les deux systèmes.
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
-5. **En cours : la taille sur téléphone**. Faits : la table, et le détail d'une carte, à table comme dans la collection.
-   Restent la bataille, la carte de l'aventure, le menu, la grille de la collection et le solitaire classique.
+5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, et le détail d'une carte, à table comme dans la
+   collection. Restent la carte de l'aventure, le menu, la grille de la collection et le solitaire classique.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.

@@ -58,6 +58,9 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         private set
     var rulesOpen by mutableStateOf(false)
         private set
+
+    /** La première partie : les règles s'ouvrent seules, pour les découvrir, sans rien d'autre autour. */
+    val discovering: Boolean get() = !save.rulesSeen
     var held: Held? by mutableStateOf(null)
         private set
 

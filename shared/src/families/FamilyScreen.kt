@@ -127,10 +127,10 @@ fun FamilyScreen(controller: FamilyController) {
                 Table(controller, layout, scale)
                 Rail(controller, layout, reach)
                 Legible(handheld) { InfoLine(controller, layout, width, reach) }
-                if (controller.inBattle) BattleScene(controller, width, reach)
+                if (controller.inBattle) Legible(handheld) { BattleScene(controller, width, reach) }
                 if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, if (handheld == null) height else reach)
                 if (controller.state.over && !controller.inBattle) Legible(handheld) { TheEnd(controller, handheld) }
-                if (controller.rulesOpen) Legible(handheld) { Infos(controller, handheld) }
+                if (controller.rulesOpen) Legible(handheld) { if (controller.discovering) Discovery(controller, handheld) else Infos(controller, handheld) }
                 controller.album.opened?.let { StudyScene(controller, it, layout) }
             }
         }
@@ -476,6 +476,20 @@ private fun InfoLine(controller: FamilyController, layout: FamilyLayout, width: 
 @Composable
 private fun rulesOf(controller: FamilyController): List<String> =
     (if (controller.rival == Rival.Lady) LadyWords.rules(controller.game) else Words.rules(controller.game)) + listOfNotNull(Words.HOLD.takeIf { !LocalKeyboard.current })
+
+/**
+ * Les règles, la première fois : on apprend à jouer, et un seul bouton mène à la table. Ni onglets, ni croix, ni sortie, et
+ * toucher à côté ne le referme pas : ce serait passer les règles sans le vouloir.
+ */
+@Composable
+private fun Discovery(controller: FamilyController, handheld: Handheld?) = Veil {
+    Pane(
+        Modifier.width(if (handheld == null) 940.dp else 1130.dp).atMost(.88f),
+        PaddingValues(start = 38.dp, end = 38.dp, top = 30.dp, bottom = if (handheld == null) 30.dp else 18.dp),
+        head = { PaneHead { Say(if (controller.rival == Rival.Lady) "Contre la Dame" else "Contre le Valet", 32, color = Ink.Line) } },
+        foot = { InkButton("J'ai compris", Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).width(300.dp), primary = true, size = ButtonSize.Large) { controller.closeRules() } },
+    ) { for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line) }
+}
 
 /** Un seul panneau pour ce qui ne sert pas à chaque coup : les règles, les réglages et, sur téléphone, la sortie. */
 @Composable

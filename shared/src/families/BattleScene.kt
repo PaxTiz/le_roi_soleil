@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,12 +44,17 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import solitaire.app.Voice
 import solitaire.app.journey.stage
+import solitaire.app.kit.Bleed
 import solitaire.app.kit.ButtonSize
+import solitaire.app.kit.Handheld
 import solitaire.app.kit.Ink
 import solitaire.app.kit.InkButton
 import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalHandheld
+import solitaire.app.kit.LocalKeyboard
 import solitaire.app.kit.Say
 import solitaire.app.kit.at
+import solitaire.app.kit.bleeding
 import solitaire.app.kit.panel
 import solitaire.app.kit.paper
 import solitaire.app.onPoint
@@ -65,7 +71,19 @@ import kotlin.math.cos
 private const val EDGE = 296f
 private const val W = 118f
 private const val H = 161f
-private const val LANE_STEP = 235f
+
+/** Les trois manches, au milieu, et les deux colonnes de texte de part et d'autre. Sur téléphone, les annonces s'élargissent avec leur texte. */
+private class Lanes(private val width: Float, handheld: Handheld?) {
+    val claim = if (handheld == null) 222f else 252f
+    private val step = claim + 13
+
+    /** Le milieu d'une manche. */
+    fun middle(lane: Int) = width / 2 + (lane - 1) * step
+
+    /** La largeur des colonnes de texte, et le bord gauche de celle de droite. */
+    val side = width / 2 - step - claim / 2 - 15 - 24
+    val right = width - 24 - side
+}
 
 /** La bataille en trois manches : le Valet annonce trois cartes et ment sur une seule. */
 @Composable
@@ -82,26 +100,28 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
     }
     var pointed: Member? by remember { mutableStateOf(null) }
     val center = width / 2
-    fun laneX(lane: Int) = center + (lane - 1) * LANE_STEP - W / 2
+    val lanes = Lanes(width, LocalHandheld.current)
 
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = arrival.value }.clickable(interactionSource = null, indication = null) {}) {
         Wall()
         val valetY = EDGE - 300 + (1 - arrival.value) * 180
         val typing = rememberTyping(if (controller.unveiled > LANES) controller.speech else "${Words.claims(battle.claims)} ${controller.speech}", Voice.Valet)
         Valet(controller.mood, 246f, 300f, Modifier.at(center - 123, valetY), talking = !typing.done)
+        val bleed = LocalBleed.current
         Box(Modifier.at(0f, EDGE).fillMaxSize().drawBehind {
-            drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width / 2, 120.dp.toPx()), radius = size.width * 0.6f))
-            stage(Offset.Zero) { TableTop.edge(it, width, -10f) }
+            val across = Size(size.width + bleed.left + bleed.right, size.height + bleed.bottom)
+            drawRect(Brush.radialGradient(listOf(Ink.Table, Ink.Night), center = Offset(size.width / 2, 120.dp.toPx()), radius = size.width * 0.6f), Offset(-bleed.left, 0f), across)
+            stage(Offset(-bleed.left / density, 0f)) { TableTop.edge(it, across.width / density, -10f) }
         })
 
         Bubble(typing, center)
         Known(controller, width)
 
         for (lane in 0 until LANES) {
-            ValetCard(controller, battle, lane, laneX(lane))
-            Claim(controller, battle, lane, laneX(lane) + W / 2)
+            ValetCard(controller, battle, lane, lanes.middle(lane) - W / 2)
+            Claim(controller, battle, lane, lanes.middle(lane) - lanes.claim / 2, lanes.claim)
             val mine = controller.lanes[lane]
-            Box(Modifier.at(laneX(lane), 536f).size(W.dp, H.dp).drawBehind {
+            Box(Modifier.at(lanes.middle(lane) - W / 2, 536f).size(W.dp, H.dp).drawBehind {
                 drawRoundRect(Ink.Line.copy(alpha = 0.35f), cornerRadius = CornerRadius(8.dp.toPx()))
             }, contentAlignment = Alignment.Center) {
                 if (mine == null) Say("Ta carte ${lane + 1}", 16, color = Ink.Paper.copy(alpha = 0.7f)) else {
@@ -117,8 +137,8 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
             val start = center - (hand.size * (W + 14) - 14) / 2
             hand.forEachIndexed { i, who -> Fighter(controller, who, who, start + i * (W + 14), height - 74) { pointed = it } }
         }
-        Advice(controller, pointed, width)
-        Decision(controller, width)
+        Advice(controller, pointed, lanes)
+        Decision(controller, lanes)
     }
 }
 
@@ -126,13 +146,17 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
 @Composable
 private fun Wall() {
     val bleed = LocalBleed.current
-    // Le mur va jusqu'aux bords de la fenêtre, avec le pilastre des tables ; les panneaux du salon restent dans le jeu.
-    Canvas(Modifier.fillMaxSize().paneling(bleed)) { salon(size, 1.dp.toPx(), EDGE.dp.toPx()) }
+    // Jusqu'aux bords de la fenêtre, comme le tapis. Pas de pilastre autour de l'encoche, comme aux tables : ici, rien ne
+    // se joue près des bords, et une bande vide n'y ferait que rétrécir la scène.
+    Canvas(Modifier.fillMaxSize().bleeding(Ink.Wall, bleed)) { salon(bleed, 1.dp.toPx(), EDGE.dp.toPx()) }
 }
 
-private fun DrawScope.salon(size: Size, u: Float, edge: Float) {
-    val side = (size.width - 380 * u) / 4
-    for ((x, w) in listOf(0f to side, side to side, 2 * side to 380 * u, 2 * side + 380 * u to side, 3 * side + 380 * u to side)) {
+/** Cinq panneaux : le grand derrière le Valet, et deux de chaque côté, étirés jusqu'au bord. */
+private fun DrawScope.salon(bleed: Bleed, u: Float, edge: Float) {
+    val (from, to) = size.width / 2 - 190 * u to size.width / 2 + 190 * u
+    val left = (from + bleed.left) / 2
+    val right = (size.width + bleed.right - to) / 2
+    for ((x, w) in listOf(-bleed.left to left, left - bleed.left to left, from to 380 * u, to to right, to + right to right)) {
         val at = Offset(x + 14 * u, 34 * u)
         val box = Size(w - 28 * u, edge)
         drawRoundRect(Ink.WallLight, at, box, CornerRadius(5 * u))
@@ -140,8 +164,9 @@ private fun DrawScope.salon(size: Size, u: Float, edge: Float) {
         drawRoundRect(Ink.Gilt.copy(alpha = 0.25f), at + Offset(9 * u, 9 * u), Size(box.width - 18 * u, box.height), CornerRadius(3 * u), style = Stroke(1.5f * u))
     }
     // La corniche.
-    drawRect(Ink.Wall, size = Size(size.width, 20 * u))
-    drawRect(Ink.Gilt.copy(alpha = 0.6f), Offset(0f, 18 * u), Size(size.width, 3 * u))
+    val across = size.width + bleed.left + bleed.right
+    drawRect(Ink.Wall, Offset(-bleed.left, 0f), Size(across, 20 * u))
+    drawRect(Ink.Gilt.copy(alpha = 0.6f), Offset(-bleed.left, 18 * u), Size(across, 3 * u))
     val light = Path().apply {
         moveTo(size.width * 0.38f, 0f); lineTo(size.width * 0.62f, 0f); lineTo(size.width * 0.8f, edge); lineTo(size.width * 0.2f, edge); close()
     }
@@ -162,13 +187,15 @@ private fun Bubble(typing: Typing, center: Float) {
 @Composable
 private fun Known(controller: FamilyController, width: Float) {
     val hidden = controller.state.hidden.toSet()
-    Column(Modifier.at(width - 316, 40f).width(280.dp).background(Ink.Line.copy(alpha = 0.9f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    val cell = if (LocalHandheld.current == null) 38 else 45
+    val wide = 6 * cell + 5 * 5 + 24
+    Column(Modifier.at(width - wide - 36, if (LocalHandheld.current == null) 40f else 30f).width(wide.dp).background(Ink.Line.copy(alpha = 0.9f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Say("En couleur : ce que tu vois", 15)
         for (family in Family.entries) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             for (who in Member.all.filter { it.family == family }) {
                 val seen = who !in hidden
                 Box(
-                    Modifier.size(38.dp).background(if (seen) family.color else Color.Transparent, RoundedCornerShape(7.dp))
+                    Modifier.size(cell.dp).background(if (seen) family.color else Color.Transparent, RoundedCornerShape(7.dp))
                         .border(2.dp, family.color.copy(alpha = if (seen) 1f else 0.55f), RoundedCornerShape(7.dp)),
                     contentAlignment = Alignment.Center,
                 ) { Say(who.age.toString(), 20, color = Ink.Paper.copy(alpha = if (seen) 1f else 0.35f)) }
@@ -190,25 +217,29 @@ private fun ValetCard(controller: FamilyController, battle: Battle, lane: Int, x
         }
         if (controller.verdict == null && !choosing) {
             val accused = controller.accused == lane
-            InkButton("Menteur !", Modifier.at(-4f, 116f).width(126.dp).rotate(if (accused) -5f else 0f), size = ButtonSize.Small, fill = if (accused) Ink.Gold else null) { controller.accuse(lane) }
+            // Sur téléphone, il réagit au-delà de son dessin : son bas reste au même endroit de la carte.
+            val top = LocalHandheld.current?.let { 156 - it.button + it.slack } ?: 116f
+            InkButton("Menteur !", Modifier.at(-4f, top).width(126.dp).rotate(if (accused) -5f else 0f), size = ButtonSize.Small, fill = if (accused) Ink.Gold else null) { controller.accuse(lane) }
         } else if (controller.unveiled > lane && battle.lie == lane) {
-            Say("Mensonge !", 17, Modifier.at(-2f, 66f).rotate(-9f).paper(Ink.Gold, 8).padding(horizontal = 9.dp, vertical = 3.dp), Ink.Line)
+            Say("Mensonge !", if (LocalHandheld.current == null) 17 else 16, Modifier.at(0f, 66f).fillMaxWidth().wrapContentWidth(unbounded = true).rotate(-9f).paper(Ink.Gold, 8).padding(horizontal = 9.dp, vertical = 3.dp), Ink.Line)
         }
     }
 }
 
 /** L'annonce du Valet, remplacée par le résultat une fois la manche dévoilée. */
 @Composable
-private fun Claim(controller: FamilyController, battle: Battle, lane: Int, center: Float) {
+private fun Claim(controller: FamilyController, battle: Battle, lane: Int, x: Float, width: Float) {
     val claim = battle.claims[lane]
     val outcome = controller.verdict?.takeIf { controller.unveiled > lane }?.ended?.lanes?.get(lane)?.outcome
     if (outcome == null) return Row(
         // Le chiffre, l'âge et le symbole : la famille se lit à la couleur et à la silhouette, comme sur les cartes.
-        Modifier.at(center - 111, 488f).size(222.dp, 42.dp).paper(claim.family.color, 12).padding(horizontal = 12.dp),
+        Modifier.at(x, 488f).size(width.dp, 42.dp).paper(claim.family.color, 12).padding(horizontal = if (LocalHandheld.current == null) 12.dp else 10.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        Say(claim.age.toString(), 28)
-        Say(Words.age(claim.age), 19)
+        // La hauteur, elle, est comptée : ses textes grossissent un peu moins que les autres.
+        val small = LocalHandheld.current != null
+        Say(claim.age.toString(), if (small) 23 else 28)
+        Say(Words.age(claim.age), if (small) 16 else 19)
         Canvas(Modifier.size(32.dp)) { stage(Offset(16f, 15f)) { it.at(0f, 0f, .6f) { it.symbol(claim.family, Ink.Paper.toArgb()) } } }
     }
     val (text, fill) = when (outcome) {
@@ -216,7 +247,7 @@ private fun Claim(controller: FamilyController, battle: Battle, lane: Int, cente
         Outcome.Tie -> "Manche nulle" to Color(0xFF7C7689)
         Outcome.Loss -> "Manche perdue" to Ink.Bad
     }
-    Box(Modifier.at(center - 111, 488f).size(222.dp, 42.dp).paper(fill, 12), contentAlignment = Alignment.Center) { Say(text, 19) }
+    Box(Modifier.at(x, 488f).size(width.dp, 42.dp).paper(fill, 12), contentAlignment = Alignment.Center) { Say(text, if (LocalHandheld.current == null) 19 else 18) }
 }
 
 @Composable
@@ -235,23 +266,25 @@ private fun Fighter(controller: FamilyController, who: Member, shown: Member, x:
         }
         // Une compétence ne sert que sur une carte engagée, sauf celle du grand-parent, qui regarde avant.
         if (usable && (who in controller.lanes || who.age == GRANDPARENT)) {
-            Canvas(Modifier.at(W * 0.52f - 17, 4f).size(34.dp).clickable(interactionSource = null, indication = null) { controller.toggleFightingSkill(who) }) {
-                bolt(Offset(size.width / 2, size.height / 2), 13.dp.toPx(), lit = active)
+            // Le même éclair, plus gros sous le doigt, et qui réagit plus large que son dessin.
+            val (radius, reach) = if (LocalHandheld.current == null) 13f to 17f else 17f to 32f
+            Canvas(Modifier.at(W * .52f - reach, 0f).size((2 * reach).dp, (21 + reach).dp).clickable(interactionSource = null, indication = null) { controller.toggleFightingSkill(who) }) {
+                bolt(Offset(size.width / 2, 21.dp.toPx()), radius.dp.toPx(), lit = active)
             }
         }
     }
 }
 
 @Composable
-private fun Advice(controller: FamilyController, pointed: Member?, width: Float) {
+private fun Advice(controller: FamilyController, pointed: Member?, lanes: Lanes) {
     val subject = controller.peeker ?: controller.fightingSkill ?: pointed?.takeIf { controller.canUseInBattle(it) }
     val text = when {
         controller.verdict != null -> return
         subject != null -> Words.fightingSkill(subject.age)
-        !controller.readyToFight -> "Clique sur trois de tes cartes, en bas, pour les placer dans l'ordre."
+        !controller.readyToFight -> "${if (LocalKeyboard.current) "Clique sur" else "Touche"} trois de tes cartes, en bas, pour les placer dans l'ordre."
         else -> "Si une annonce te paraît fausse, crie « Menteur ! ». Juste : manche gagnée. Raté : manche perdue."
     }
-    Column(Modifier.at(24f, 336f).width((width / 2 - 24 - LANE_STEP - 112 - 14).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.at(24f, 336f).width(lanes.side.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Say("Bataille", 30)
         Say("La carte la plus âgée gagne la manche. Une seule annonce est fausse.", 17, color = Ink.Paper.copy(alpha = 0.85f))
         Say(text, 17, Modifier.paper().padding(horizontal = 14.dp, vertical = 10.dp), Ink.Line)
@@ -260,10 +293,9 @@ private fun Advice(controller: FamilyController, pointed: Member?, width: Float)
 
 /** Le bouton pour se battre, puis l'issue et ses conséquences. */
 @Composable
-private fun Decision(controller: FamilyController, width: Float) {
+private fun Decision(controller: FamilyController, lanes: Lanes) {
     val ended = controller.verdict?.ended
-    val left = width / 2 + LANE_STEP + 112 + 14
-    Column(Modifier.at(left, 336f).width((width - left - 24).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.at(lanes.right, 336f).width(lanes.side.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (ended == null) {
             Box(Modifier.height(200.dp))
             InkButton("Se battre", Modifier.fillMaxWidth(), "Entrée", primary = true, enabled = controller.readyToFight, size = ButtonSize.Large) { controller.fight() }
