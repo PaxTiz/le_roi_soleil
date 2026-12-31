@@ -1,5 +1,6 @@
 package solitaire.android
 
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,6 +26,8 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        // Les boutons de volume règlent le jeu, même quand rien ne joue à cet instant.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         setContent {
             App(remember { GameController(SaveStore(), Sound(), intro = true) })
         }

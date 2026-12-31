@@ -179,9 +179,11 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
 
 ## 6. La plateforme
 
-- **Le son sur iOS** : `Speaker` est muet. Les sons sont calculés par le jeu, en échantillons : iOS peut les jouer par
-  AVAudioEngine. La session audio doit respecter le bouton silence et laisser jouer la musique du joueur (catégorie
-  « ambient »).
+- **Le son** : fait. Les sons sont calculés par le jeu, en échantillons ; `Speaker` les donne au système. Sur iOS, un
+  `AVAudioPlayer` par son, en catégorie « ambient » : le bouton silence coupe le jeu, et la musique du joueur continue.
+  Écouté sur un iPhone : tout va bien. Plus simple qu'AVAudioEngine, qui fait planter
+  l'application si on joue pendant qu'un appel l'a arrêté. Sur Android, un `AudioTrack` par son, seize au plus. Pas encore
+  essayé.
 - **Mettre en pause** : quand l'application passe en arrière-plan, arrêter les animations et le son, puis reprendre au
   retour. Les sauvegardes, elles, sont déjà écrites après chaque coup : fermer l'application ne perd rien.
 - **L'énergie** : le fond animé du solitaire, les bougies et les marionnettes redessinent sans cesse, jusqu'à 120 images
@@ -221,7 +223,7 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   au téléphone.
 - **Android** : le jeu s'y lance et s'y joue, vu dans l'émulateur d'un Pixel 9 (Android 16) : le menu, le classique,
   l'aventure et une table. Il demande Android 10, pour le calque qui garde les décors peints. Restent son geste de
-  retour, qui quitte le jeu, ses encoches, le son, muet, et le fond animé du solitaire, uni avant Android 13. Pas encore
+  retour, qui quitte le jeu, ses encoches, le son, à écouter, et le fond animé du solitaire, uni avant Android 13. Pas encore
   essayé sur un vrai téléphone, ni mesuré.
 
 ## Dans quel ordre

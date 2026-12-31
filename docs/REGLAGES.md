@@ -14,7 +14,7 @@ avec la même ligne. Le dessin des lignes est dans `shared/src/kit/Setting.kt`.
 
 | Réglage | Contrôle | Ordinateur | Mobile | Au départ | Il faut d'abord |
 |---|---|---|---|---|---|
-| **Volume général** (décidé) | Curseur | **Fait**. La touche S coupe et remet | Affiché, mais `Speaker` y est encore muet : il ne règle rien | 80 % | Le son sur mobile |
+| **Volume général** (décidé) | Curseur | **Fait**. La touche S coupe et remet | **Fait**, en plus des boutons de volume de l'appareil. Android reste à écouter | 80 % | |
 | **Musique** (décidé : séparée des bruitages) | Curseur | Oui | Oui | 70 % | De la musique (chantier 5) |
 | **Bruitages** (décidé : séparés de la musique) | Curseur | Oui | Oui | 100 % | Ranger chaque son dans une famille |
 | **Voix** : le babil des personnages | Curseur | Oui | Oui | 100 % | Comme les bruitages |
@@ -88,8 +88,8 @@ interrupteur allumé ; le sombre reste aux onglets.
 
 ## Dans quel ordre
 
-1. **Fait : le curseur et le volume général**. Restent les bruitages et les voix, puis le son sur mobile, sans quoi le
-   curseur n'y règle rien.
+1. **Fait : le curseur et le volume général**. **Fait** aussi : le son sur mobile. Restent les bruitages et les
+   voix.
 2. **Les réglages sans rien à construire avant** : plein écran, raccourcis clavier.
 3. **Avec le mobile** : vibrations, taille des textes, commandes à droite.
 4. **Avec la musique** (chantier 5) : son curseur.

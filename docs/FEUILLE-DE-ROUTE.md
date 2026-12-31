@@ -87,7 +87,7 @@ taille de l'écran**.
 | **Dessin** | Au départ, 16 fichiers (4 200 lignes sur 9 800) appelaient directement Skia, qui n'est [pas accessible sur Android](https://slack-chats.kotlinlang.org/t/519068/hello-does-anyone-know-why-i-get-this-error-when-i-try-build). Compose propose un équivalent commun pour presque tout : traits, dégradés, images, tracés. Deux exceptions repérées : les flous des décors, et le fond animé du solitaire classique. **Fait** : seul `src@skia/Skia.kt` appelle encore Skia, et Android a son équivalent |
 | **Taille** | La table fait 1240 × 780 unités. Sur un téléphone couché, elle est réduite de moitié, donc illisible : texte de 8 points, boutons de 21. Une tablette l'affiche presque en taille réelle. Chiffres et pistes dans [MOBILE.md](MOBILE.md#1-la-taille-de-lécran) |
 | **Toucher** | Pas de survol, alors que l'aide en dépend : à table (où va cette carte, que fait son éclair) et sur la carte (ce qu'est une étape lointaine, le caprice du boss). **Fait** : l'appui long (décidé) |
-| **Sons, sauvegardes** | Séparés du reste : `Speaker` et `SaveFile`. Sur iOS, le son est encore muet et les sauvegardes vont dans les réglages de l'application, à vérifier sur un appareil |
+| **Sons, sauvegardes** | Séparés du reste : `Speaker` et `SaveFile`. **Fait** pour le son, sur iOS et sur Android, où il reste à l'écouter. Sur iOS, les sauvegardes vont dans les réglages de l'application, à vérifier sur un appareil |
 
 **Les étapes**
 
@@ -115,7 +115,7 @@ taille de l'écran**.
    système. `shared/src/Drawing.kt` déclare le dessin que Compose ne fait pas seul ; Android l'écrit avec son propre
    dessin (`src@android/Drawing.kt`) : un calque `RenderNode` garde les décors peints, d'où Android 10 au minimum. Le
    `onPointerEvent` de Compose n'existe pas sur Android : `onPointer` le remplace partout. Sauvegardes dans les
-   préférences de l'application, comme sur iOS ; son muet. Le menu, le classique, l'aventure et une table s'affichent
+   préférences de l'application, comme sur iOS. Le menu, le classique, l'aventure et une table s'affichent
    dans l'émulateur d'un Pixel 9. Les étapes suivantes se feront une seule fois, pour les deux systèmes.
 5. **Fait** : les petites choses décidées. Sur mobile, le menu n'a plus de carte « Quitter » et aucun raccourci clavier
    n'est affiché ; chaque écran se tient dans la zone sûre, et ses décors débordent jusqu'aux bords (`Bleed.kt`). La

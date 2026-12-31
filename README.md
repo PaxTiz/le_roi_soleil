@@ -39,7 +39,7 @@ adb install -r build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.ap
 adb shell am start -n local.solitaire/solitaire.android.MainActivity
 ```
 
-Le son y est encore muet, comme sur iOS, et le geste de retour quitte le jeu.
+Le geste de retour quitte le jeu.
 
 Ne pas utiliser `kotlin package -f executable-jar` ni `kotlin run -v release` : avec le Toolchain 0.13,
 le jar produit perd une bibliothèque de Compose et plante (détails dans `packaging/macos.sh`).
