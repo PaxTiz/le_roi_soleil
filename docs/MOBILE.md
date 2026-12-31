@@ -176,7 +176,9 @@ avec son clavier pourrait garder les raccourcis : il faudrait alors y répondre 
   titre ou les onglets fixes en haut, les boutons fixes en bas, et le milieu qui défile s'il ne tient pas, au doigt, à la
   molette ou avec les flèches. Un fondu et un curseur doré disent qu'il reste à lire. La demande à la Dame garde presque
   toute la hauteur : ses 24 cartes se comparent d'un coup d'œil.
-- **La carte de l'aventure** : déjà prévu au chantier 4, « une carte qui défile ».
+- **La carte de l'aventure** : fait, sans défilement. La scène tient entière ; ce sont ses textes, ses étiquettes et ses
+  panneaux qui grossissent. L'aide quitte le bord de la scène, où elle passait sur les bougies, pour le rideau, en face
+  des pièces. L'étiquette d'une étape se touche comme l'étape.
 
 Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se confondre avec le glisser d'une carte.
 
@@ -241,6 +243,6 @@ faire proprement, une seule fois, sur les deux systèmes.
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
-5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, et le détail d'une carte, à table comme dans la
-   collection. Restent la carte de l'aventure, le menu, la grille de la collection et le solitaire classique.
+5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, la carte de l'aventure, et le détail d'une carte,
+   à table comme dans la collection. Restent le menu, la grille de la collection et le solitaire classique.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.

@@ -18,6 +18,7 @@ import solitaire.app.art.CARD_W
 import solitaire.app.board.ClassicTable
 import solitaire.app.collection.slot
 import solitaire.app.families.CARD_WIDTH
+import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyStore
 import solitaire.app.families.MIN_HEIGHT
@@ -31,6 +32,7 @@ import solitaire.app.journey.site
 import solitaire.app.ui.App
 import solitaire.engine.Move
 import solitaire.engine.Pile
+import solitaire.engine.families.Act
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
 import solitaire.engine.families.FamilyGame
@@ -110,7 +112,7 @@ class TouchTest {
     }
 
     /** Un téléphone, en points, et sa zone sûre : la marge de la table y est refaite. */
-    private inner class PhoneScreen(width: Float, height: Float, side: Float, floor: Float) : AutoCloseable {
+    private inner class PhoneScreen(width: Float, height: Float, private val side: Float, private val floor: Float) : AutoCloseable {
         private val px = 2f
         val app = GameController(SaveStore(file("save.properties")), Sound(available = false))
         private val scene = ImageComposeScene((width * px).toInt(), (height * px).toInt(), Density(px)) {
@@ -129,6 +131,31 @@ class TouchTest {
             app.selectMenu(app.menu.indexOfFirst { it.label == label }.also { check(it >= 0) { label } })
             app.activateMenu()
             wait(.05f)
+        }
+
+        /** Un point de la scène de l'aventure, centrée dans la zone sûre d'un écran de [size] points, en pixels. */
+        fun stage(size: Offset, at: () -> Offset): Offset {
+            val (wide, high) = size.x - 2 * side to size.y - floor
+            val scale = minOf(wide / MIN_WIDTH, high / MIN_HEIGHT)
+            return (Offset(side + (wide - MIN_WIDTH * scale) / 2, (high - MIN_HEIGHT * scale) / 2) + at() * scale) * px
+        }
+
+        private fun send(type: PointerEventType, at: Offset) {
+            scene.sendPointerEvent(type, at, timeMillis = time / 1_000_000, type = PointerType.Touch)
+            wait(.04f)
+        }
+
+        fun tap(at: Offset) {
+            send(PointerEventType.Press, at)
+            send(PointerEventType.Release, at)
+        }
+
+        fun hold(at: Offset, name: String, meanwhile: () -> Unit) {
+            send(PointerEventType.Press, at)
+            Thread.sleep(700)
+            wait(.3f); shot(name)
+            meanwhile()
+            send(PointerEventType.Release, at)
         }
 
         /** De combien le panneau ouvert a défilé, et de combien il peut le faire. */
@@ -387,6 +414,125 @@ class TouchTest {
             assertTrue(play.journey.path.isEmpty(), "lever le doigt n'y va pas")
             on.tap(spot(Place.FrontLeft))
             assertEquals(Place.FrontLeft, play.journey.at)
+        }
+    }
+
+    /** La carte de l'aventure et ses panneaux, à la taille du téléphone. */
+    @Test
+    fun `on a phone, the adventure is read and walked with the finger`() {
+        fun journey(vararg path: Place, change: Journey.() -> Journey = { this }) = Journey(7, path = path.toList(), sprung = true, drawn = false).change()
+        val scenes = listOf(
+            "depart" to journey(),
+            "bal" to journey(Place.FrontLeft) { copy(act = Act.Salons) },
+            "table" to journey(Place.FrontLeft) { copy(settled = false, coins = 13, passes = 2) },
+            "trone" to journey(Place.FrontLeft, Place.Middle, Place.BackLeft) { copy(coins = 13, passes = 2) },
+            "peintre" to journey(Place.FrontLeft, Place.MiddleLeft) { copy(settled = false) },
+            "marchand" to journey(Place.FrontLeft, Place.MiddleLeft, Place.BackLeft) { copy(settled = false, coins = 16, candles = 2, passes = 1) },
+            "rencontre" to journey(Place.FrontRight) { copy(settled = false, coins = 5) },
+            "abandon" to journey(Place.FrontLeft) { copy(settled = false) },
+            "fin" to journey(Place.FrontLeft) { copy(settled = false, candles = 1) },
+            "salons" to journey(Place.FrontRight) { copy(settled = false, coins = 5, act = Act.Salons) },
+        )
+        for (phone in listOf({ PhoneScreen(874f, 402f, 62f, 21f) }, { PhoneScreen(667f, 375f, 0f, 0f) })) for ((name, journey) in scenes) {
+            JourneyStore(file("aventure.properties")).store(SavedJourney(journey))
+            phone().use { on ->
+                val play = on.app.journey
+                on.choose("L'aventure"); on.choose("Reprendre l'aventure")
+                fun settle() { var guard = 0; while (play.cue != null) { check(guard++ < 600); on.wait(.1f) }; on.wait(.6f) }
+                settle()
+                val size = if (on.name == "ilot") Offset(874f, 402f) else Offset(667f, 375f)
+                fun spot(place: Place) = on.stage(size) { Garden.camera(play.show).project(Spot3(place.site.x, place.site.height, place.site.z)) }
+                when (name) {
+                    // Rester posé renseigne ; toucher y va.
+                    "depart" -> {
+                        on.shot("aventure-depart")
+                        on.hold(spot(Place.FrontLeft), "aventure-estrade") { assertEquals(Place.FrontLeft, play.show.focus) }
+                        on.hold(spot(Place.Throne), "aventure-duel") { assertEquals(Place.Throne, play.show.glimpse) }
+                        assertTrue(play.journey.path.isEmpty())
+                        on.press("Retour"); on.wait(.5f)
+                        assertEquals(Screen.Menu, on.app.screen)
+                        return@use
+                    }
+                    // « Jouer » se presse comme un bouton ; une table commencée s'abandonne, en deux fois.
+                    "abandon" -> {
+                        on.tap(on.stage(size) { Garden.camera(play.show).project(Spot3(Place.FrontLeft.site.x, Place.FrontLeft.site.height + 1.95f, Place.FrontLeft.site.z)) - Offset(0f, 18f) })
+                        settle()
+                        assertTrue(play.seated, "l'étiquette mène à la table")
+                        play.table.closeRules(); play.table.draw(); play.table.back(); settle()
+                        on.press("Abandonner"); on.wait(.1f); on.shot("aventure-abandon")
+                        on.press("Sûr ? −1 bougie"); settle()
+                        assertEquals(2, play.journey.candles)
+                        return@use
+                    }
+                    "fin" -> {
+                        play.confirm(); settle(); play.table.closeRules(); play.table.draw(); play.table.back(); settle()
+                        play.giveUp(); play.giveUp(); settle()
+                    }
+                    "marchand" -> {
+                        on.press("Un passe-droit")
+                        assertEquals(2, play.journey.passes)
+                    }
+                }
+                on.shot("aventure-$name")
+                when (name) {
+                    "rencontre" -> { on.press("Admirer la tante"); on.wait(.1f); on.shot("aventure-reponse"); on.press("Continuer") }
+                    "marchand" -> on.press("Repartir")
+                    "peintre" -> on.press("Réveiller le grand-parent")
+                }
+            }
+        }
+    }
+
+    /** Gagne la table contre le Valet, en dénonçant toujours le bon mensonge. */
+    private fun win(table: FamilyController) {
+        table.closeRules()
+        val advisor = Advisor(table.game)
+        var guard = 0
+        while (!table.state.over && guard++ < 400) {
+            val battle = table.state.battle
+            if (battle == null) table.perform(advisor.suggest(table.state) ?: Action.Draw)
+            else {
+                table.state.fighters.sortedByDescending { it.age }.take(3).forEach(table::toggleFighter)
+                table.accuse(battle.lie)
+                table.fight()
+                repeat(4) { table.unveilNext() }
+                table.closeVerdict()
+            }
+        }
+        assertTrue(table.state.won)
+    }
+
+    /** Les répliques, du lever de rideau au changement de décor : chaque bulle se photographie pendant qu'elle s'écrit. */
+    @Test
+    fun `on a phone, what the hosts say fits the screen`() {
+        for (phone in listOf({ PhoneScreen(874f, 402f, 62f, 21f) }, { PhoneScreen(667f, 375f, 0f, 0f) })) {
+            for ((name, journey) in listOf("lever" to null, "decor" to Journey(7, path = listOf(Place.FrontLeft, Place.Middle, Place.BackLeft, Place.Throne), settled = false, sprung = true, drawn = false))) {
+                Files.deleteIfExists(folder.resolve("aventure.properties"))
+                journey?.let { JourneyStore(file("aventure.properties")).store(SavedJourney(it)) }
+                phone().use { on ->
+                    val play = on.app.journey
+                    on.choose("L'aventure")
+                    if (journey != null) on.choose("Reprendre l'aventure") else if (play.cue == null) play.start(7)
+                    // Le décor ne change qu'une fois le duel gagné.
+                    if (journey != null) {
+                        play.confirm()
+                        while (play.cue != null) on.wait(.1f)
+                        win(play.table)
+                        play.table.confirm()
+                    }
+                    val said = mutableListOf<String>()
+                    var guard = 0
+                    while (play.cue != null) {
+                        check(guard++ < 1200)
+                        on.wait(.1f)
+                        val says = play.says ?: continue
+                        if (said.lastOrNull() == says) continue
+                        on.wait(1.2f); on.shot("dit-$name-${said.size}")
+                        said += says
+                    }
+                    assertTrue(said.isNotEmpty(), "$name : personne ne parle")
+                }
+            }
         }
     }
 

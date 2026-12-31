@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -222,7 +223,7 @@ fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(chosen) { if (chosen) view.bringIntoView() }
     Row(
-        Modifier.bringIntoViewRequester(view).fillMaxWidth().onPoint(enabled, show = onHover)
+        Modifier.bringIntoViewRequester(view).fillMaxWidth().heightIn(min = (LocalHandheld.current?.button ?: 0f).dp).onPoint(enabled, show = onHover)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
                 val radius = CornerRadius(11.dp.toPx())
