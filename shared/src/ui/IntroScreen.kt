@@ -2,10 +2,8 @@ package solitaire.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -14,15 +12,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import solitaire.app.GameController
@@ -36,10 +31,7 @@ import solitaire.app.journey.Pen
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
 import solitaire.app.journey.svg
-import solitaire.app.kit.Ink
 import solitaire.app.kit.LocalBleed
-import solitaire.app.kit.Say
-import solitaire.app.kit.at
 import solitaire.engine.families.Member
 import kotlin.math.PI
 import kotlin.math.abs
@@ -73,7 +65,7 @@ private const val TITLE_FALL = .4f
 const val INTRO_LENGTH = 5.6f
 
 private val SPOT = Glow(0xFFFFE9B8.toInt(), 0f to .5f, .6f to .2f, 1f to 0f)
-private val SUN = Glow(0xFFFFD36A.toInt(), 0f to .7f, .5f to .25f, 1f to 0f)
+private val HALO = Glow(0xFFFFD36A.toInt(), 0f to .7f, .5f to .25f, 1f to 0f)
 
 private const val GLOVE = 0xFFF6EEDB.toInt()
 private const val SLEEVE = 0xFF34508F.toInt()
@@ -156,15 +148,12 @@ fun IntroScreen(controller: GameController) {
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 stage(margin) { pen ->
-                    FrontStage.draw(pen, show, 1f, reach.x, reach.y, crest = 601f)
-                    pen.sunrise(time)
-                    if (drop > -400f) pen.at(0f, drop) { pen.ribbon() }
+                    FrontStage.draw(pen, show, 1f, reach.x, reach.y, crest = null)
+                    pen.halo(time)
+                    if (drop > -400f) pen.at(0f, drop) { pen.banner() }
                     pen.dim(time)
                     pen.house(time, slots, faces, back, floor, reach)
                 }
-            }
-            Box(Modifier.at(margin.x + 270f, margin.y + 134f + drop).width(700.dp).alpha(if (drop > -400f) 1f else 0f), contentAlignment = Alignment.Center) {
-                Say(GAME_NAME, 50, color = Ink.Line)
             }
         }
     }
@@ -187,11 +176,11 @@ private fun Pen.dim(time: Float) {
     if (dark > 0f) flood(0xFF07040B.toInt(), dark)
 }
 
-/** Le soleil du rideau s'éclaire quand le titre arrive devant lui. */
-private fun Pen.sunrise(time: Float) {
+/** Le rideau s'éclaire derrière le titre quand il se pose. */
+private fun Pen.halo(time: Float) {
     val t = time - TITLE - TITLE_FALL
     if (t < 0f) return
-    glow(620f, 168f, 330f, 220f, SUN, .9f * exp(-t * 1.6f))
+    glow(620f, 150f, 420f, 200f, HALO, .9f * exp(-t * 1.6f))
 }
 
 private fun Pen.house(time: Float, slots: List<Slot>, faces: List<ImageBitmap>, back: ImageBitmap, floor: Float, margin: Offset) {

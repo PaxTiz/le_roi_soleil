@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Le jeu se joue couché. Il garde son activité quand l'écran tourne ou change de taille. -->
+    <!-- Sous l'icône, le nom est raccourci : entier, le téléphone le couperait.
+         Le jeu se joue couché. Il garde son activité quand l'écran tourne ou change de taille. -->
     <application
             android:allowBackup="true"
-            android:label="Solitaire"
+            android:icon="@mipmap/icone"
+            android:label="The Shady Court"
             android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
                 android:name="solitaire.android.MainActivity"
                 android:exported="true"
+                android:label="Shady Court"
                 android:screenOrientation="sensorLandscape"
                 android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
             <intent-filter>
