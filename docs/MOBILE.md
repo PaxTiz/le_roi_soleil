@@ -10,7 +10,8 @@ y est proposé tant que ce n'est pas marqué « décidé ».
 ## Ce qui est décidé
 
 - **Le jeu se joue couché**, sur téléphone comme sur tablette. C'est déjà le cas sur iOS (`iosApp/src/Info.plist` :
-  paysage seulement, plein écran sur iPad, sans barre d'état). Android devra faire de même (`sensorLandscape`).
+  paysage seulement, plein écran sur iPad, sans barre d'état), et sur Android (`sensorLandscape`, barres du système
+  cachées).
 - **Pas de carte « Quitter »** sur mobile : on quitte une application par le système. Apple refuse les applications
   qui se ferment d'elles-mêmes.
 - **Aucun raccourci clavier affiché** sur mobile : ni les touches dans les boutons (« Entrée », « Échap », « R »,
@@ -169,8 +170,10 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   qu'elles survivent à une mise à jour.
 - **Les vibrations** : rien n'y oblige, mais une petite vibration à la pose d'une carte ou à une victoire se sent bien
   au téléphone.
-- **Android** : son geste de retour, ses encoches, et le fond animé du solitaire, qui ne marche qu'à partir d'Android 13
-  (voir la feuille de route).
+- **Android** : le jeu s'y lance et s'y joue, vu dans l'émulateur d'un Pixel 9 (Android 16) : le menu, le classique,
+  l'aventure et une table. Il demande Android 10, pour le calque qui garde les décors peints. Restent son geste de
+  retour, qui quitte le jeu, ses encoches, le son, muet, et le fond animé du solitaire, uni avant Android 13. Pas encore
+  essayé sur un vrai téléphone, ni mesuré.
 
 ## Dans quel ordre
 
@@ -179,9 +182,8 @@ faire proprement, une seule fois, sur les deux systèmes.
 
 1. **La fluidité** sur iOS : assez bonne pour passer à la suite. Restent l'image longue au début de chaque plongée, la
    première plongée de chaque acte et le premier lever du rideau.
-2. **Préparer Android** : que le jeu s'y lance et s'y joue, sans rien adapter encore. La licence du SDK s'accepte à la
-   main, jamais par un script. Il faut un module de lancement, l'équivalent Android de ce qui est écrit dans `src@ios/`,
-   et sortir `Skia.kt` du code commun (voir la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
+2. **Fait : préparer Android**. Le jeu s'y lance et s'y joue, sans rien adapter encore (voir la
+   [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile)).
 3. **Les petites choses décidées** : retirer « Quitter », cacher les raccourcis, garder l'interface dans la zone sûre.
    Peu de code, et le jeu devient montrable sur un téléphone.
 4. **Le geste qui remplace le survol**, le même partout.

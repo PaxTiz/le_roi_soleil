@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -48,7 +47,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isShiftPressed
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -79,6 +77,7 @@ import solitaire.app.families.symbol
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
+import solitaire.app.onPointer
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 import kotlin.math.atan2
@@ -155,7 +154,6 @@ fun CollectionScreen(controller: CollectionController) {
 
 private fun Color.blend() = Color(red * .35f + .65f * Ink.Paper.red, green * .35f + .65f * Ink.Paper.green, blue * .35f + .65f * Ink.Paper.blue)
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Tabs(controller: CollectionController) {
     val width = 168f
@@ -191,7 +189,6 @@ private fun Tabs(controller: CollectionController) {
 }
 
 /** Une carte de la grille. Elle glisse d'un onglet à l'autre, et s'efface quand sa famille n'est pas montrée. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun GridCard(controller: CollectionController, who: Member) {
     val index = controller.shown.indexOf(who)
@@ -213,7 +210,7 @@ private fun GridCard(controller: CollectionController, who: Member) {
                 scaleY = lift
                 this.alpha = alpha
             }
-            .onPointerEvent(PointerEventType.Enter) { if (visible && controller.opened == null) controller.hover(index) }
+            .onPointer(PointerEventType.Enter) { if (visible && controller.opened == null) controller.hover(index) }
             .clickable(interactionSource = null, indication = null, enabled = visible) { controller.open(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -243,7 +240,6 @@ private fun Note(controller: CollectionController) {
 }
 
 /** La carte ouverte en grand : on la tourne en la faisant glisser, on la grossit à la molette. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Viewer(controller: CollectionController, who: Member, margin: Offset) {
     val scope = rememberCoroutineScope()
@@ -265,11 +261,12 @@ private fun Viewer(controller: CollectionController, who: Member, margin: Offset
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200)) }
     val center by rememberUpdatedState(margin + VIEW_CENTER)
+    val density = LocalDensity.current.density
 
     Box(
         Modifier.fillMaxSize().zIndex(10f).graphicsLayer { alpha = appear.value }
             .background(Color(0xEE120A16))
-            .onPointerEvent(PointerEventType.Scroll) { event ->
+            .onPointer(PointerEventType.Scroll) { event ->
                 val change = event.changes.first()
                 controller.zoomBy(exp(-change.scrollDelta.y * 0.12f), change.position / density - center)
             }

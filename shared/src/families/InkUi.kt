@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -39,7 +38,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -49,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import solitaire.app.onPointer
 import solitaire.app.ui.TextFont
 import kotlin.math.PI
 import kotlin.math.cos
@@ -135,11 +134,10 @@ fun InkButton(
 }
 
 /** Une réponse dans un panneau : ce qu'on fait, et ce qu'on y gagne. Souris et clavier partagent la même sélection. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true, onHover: () -> Unit, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().onPointerEvent(PointerEventType.Enter) { if (enabled) onHover() }
+        Modifier.fillMaxWidth().onPointer(PointerEventType.Enter) { if (enabled) onHover() }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
                 val radius = CornerRadius(11.dp.toPx())

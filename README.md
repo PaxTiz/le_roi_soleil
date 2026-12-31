@@ -23,11 +23,23 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ./kotlin test                # tests du moteur et de l'interface
 ./packaging/macos.sh         # fabrique release/Solitaire.app
 ./kotlin build -m iosApp -p iosSimulatorArm64   # construit l'app pour le simulateur iOS
+./kotlin build -m androidApp # construit l'app Android, dans build/tasks/_androidApp_buildAndroidDebug/
 ```
 
 Pour jouer sur iPhone ou iPad : ouvrir `iosApp/module.xcodeproj` dans Xcode et lancer (⌘R) sur un simulateur ou un
 appareil. L'app demande iOS 17 ou plus récent. Le schéma `app` sert à jouer ; `iosApp` sert à
 [mesurer la fluidité](#mesurer-la-fluidité).
+
+Pour jouer sur Android : l'app demande Android 10 ou plus récent, et se joue couchée. Le Toolchain télécharge lui-même
+ce qui manque au SDK, dans `~/Library/Android/sdk` ; la licence du SDK s'accepte à la main, une fois. Dans un émulateur
+démarré ou sur un appareil branché :
+
+```sh
+adb install -r build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.apk
+adb shell am start -n local.solitaire/solitaire.android.MainActivity
+```
+
+Le son y est encore muet, comme sur iOS, et le geste de retour quitte le jeu.
 
 Ne pas utiliser `kotlin package -f executable-jar` ni `kotlin run -v release` : avec le Toolchain 0.13,
 le jar produit perd une bibliothèque de Compose et plante (détails dans `packaging/macos.sh`).
@@ -84,10 +96,11 @@ La collection (carte « La collection » du menu) :
 ## Organisation
 
 `engine/` contient les règles, en Kotlin pur, sans affichage : états immuables, et chaque coup renvoie le nouvel état
-avec la liste de ce qui s'est passé. `shared/` contient l'interface, commune à l'ordinateur et à iOS (Android
-viendra) : les deux jeux y sont indépendants. Ce qui dépend d'une plateforme y est déclaré `expect` dans `src/`
-(`Platform.kt`, `SaveFile.kt`, le son dans `Sound.kt`) et écrit dans `src@jvm/` et `src@ios/` ; le dessin qui
-demande Skia est dans `Skia.kt`. `desktopApp/` ne fait que lancer le jeu sur ordinateur : la fenêtre et le clavier.
+avec la liste de ce qui s'est passé. `shared/` contient l'interface, commune à l'ordinateur, à iOS et à Android :
+les deux jeux y sont indépendants. Ce qui dépend d'une plateforme y est déclaré `expect` dans `src/` (`Platform.kt`,
+`SaveFile.kt`, le son dans `Sound.kt`, le dessin dans `Drawing.kt`) et écrit dans `src@jvm/`, `src@ios/` et
+`src@android/`. Le dessin est commun à l'ordinateur et à iOS, où Compose dessine avec Skia : `src@skia/Skia.kt`.
+`desktopApp/`, `iosApp/` et `androidApp/` ne font que lancer le jeu, chacun sur sa plateforme.
 Les tests, qui jouent dans l'interface rendue hors écran, sont dans `shared/test@jvm/`, ceux des règles dans
 `engine/test@jvm/`.
 

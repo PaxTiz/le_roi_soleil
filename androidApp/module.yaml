@@ -1,0 +1,20 @@
+# Le jeu sur téléphone et tablette Android : une activité Compose qui affiche l'interface de shared/.
+product: android/app
+
+dependencies:
+  - //shared
+  - $libs.androidx.activity.compose
+
+settings:
+  compose:
+    enabled: true
+    version: 1.13.0 # la même que shared/
+  android:
+    namespace: local.solitaire
+    applicationId: local.solitaire # comme sur iOS
+    # Android 10 : le calque qui garde les décors peints (Still, dans src@android/Drawing.kt) en a besoin.
+    minSdk: 29
+    # Compose 1.13 demande d'être compilé avec Android 37.1.
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1

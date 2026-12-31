@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -49,6 +47,7 @@ import solitaire.app.families.InkButton
 import solitaire.app.families.Lady
 import solitaire.app.families.Mood
 import solitaire.app.families.Valet
+import solitaire.app.onPointer
 import solitaire.engine.families.Rival
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -139,7 +138,6 @@ fun MenuScreen(controller: GameController) {
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pose: Pose, chosen: Boolean) {
     // Les cartes arrivent l'une après l'autre : les dernières sont un peu plus molles.
@@ -160,7 +158,7 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
                 scaleY = size
                 this.alpha = alpha
             }
-            .onPointerEvent(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
+            .onPointer(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
             .clickable(interactionSource = null, indication = null, enabled = choosing) {
                 controller.selectMenu(index)
                 controller.activateMenu()
@@ -176,7 +174,6 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
 }
 
 /** Les adversaires d'« Une table » : une carte chacun, avec sa marionnette. Celle qu'on choisit passe à gauche. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Rivals(controller: GameController) {
     val choosing = controller.screen == Screen.Table
@@ -210,7 +207,7 @@ private fun Rivals(controller: GameController) {
                     scaleY = size
                     this.alpha = alpha
                 }
-                .onPointerEvent(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
+                .onPointer(PointerEventType.Enter) { if (choosing) controller.selectMenu(index) }
                 .clickable(interactionSource = null, indication = null, enabled = choosing) {
                     controller.selectMenu(index)
                     controller.activateMenu()

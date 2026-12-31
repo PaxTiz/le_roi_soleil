@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -40,11 +39,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import solitaire.app.Voice
 import solitaire.app.journey.stage
+import solitaire.app.onPointer
 import solitaire.engine.families.Battle
 import solitaire.engine.families.Family
 import solitaire.engine.families.GRANDPARENT
@@ -211,14 +210,13 @@ private fun Claim(controller: FamilyController, battle: Battle, lane: Int, cente
     Box(Modifier.at(center - 111, 488f).size(222.dp, 42.dp).paper(fill, 12), contentAlignment = Alignment.Center) { Say(text, 19) }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Fighter(controller: FamilyController, who: Member, shown: Member, x: Float, y: Float, point: (Member?) -> Unit) {
     val usable = controller.canUseInBattle(who)
     val active = controller.fightingSkill == who || controller.peeker == who
     Box(
         Modifier.at(x, y).size(W.dp, H.dp)
-            .onPointerEvent(PointerEventType.Enter) { point(who) }.onPointerEvent(PointerEventType.Exit) { point(null) }
+            .onPointer(PointerEventType.Enter) { point(who) }.onPointer(PointerEventType.Exit) { point(null) }
             .clickable(interactionSource = null, indication = null) { controller.toggleFighter(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {

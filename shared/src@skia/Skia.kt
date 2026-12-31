@@ -32,11 +32,9 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import kotlin.math.ceil
 
-// Ce que le dessin commun de Compose ne sait pas faire seul, écrit pour Skia : Compose dessine avec lui sur ordinateur
-// et sur iOS, toutes les plateformes construites aujourd'hui. Avec Android, ce fichier passera dans src@skia/, et
-// Android écrira le sien. Le Toolchain 0.13 ne relie pas au code commun un groupe qui couvre toutes les plateformes.
+// Drawing.kt, écrit pour Skia : Compose dessine avec lui sur ordinateur et sur iOS. Android a le sien, dans src@android/.
 
-internal fun artwork(path: String): ImageBitmap {
+internal actual fun artwork(path: String): ImageBitmap {
     val bitmap = Bitmap.makeFromImage(Image.makeFromEncoded(resource(path))).apply { setImmutable() }
     val image = bitmap.asComposeImageBitmap()
     // Compose referait l'image Skia, donc ses tailles réduites, à chaque dessin : on garde la nôtre.
@@ -44,7 +42,7 @@ internal fun artwork(path: String): ImageBitmap {
     return image
 }
 
-internal fun Canvas.drawArtwork(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, paint: Paint) {
+internal actual fun Canvas.drawArtwork(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, paint: Paint) {
     val skia = skiaImages.find(image) ?: last?.takeIf { it.first === image }?.second ?: Image.makeFromBitmap(image.asSkiaBitmap()).also { last = image to it }
     skiaCanvas.drawImageRect(skia, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeXYWH(left, top, width, height), SMOOTH, paint.skiaPaint, false)
 }
@@ -55,20 +53,13 @@ private val skiaImages = Memo<ImageBitmap, Image>()
 private var last: Pair<ImageBitmap, Image>? = null
 private val SMOOTH = FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR)
 
-/**
- * Un dessin qui ne change pas : la puce graphique le peint une fois, garde le résultat et le repose à chaque image. Skia
- * retrouve ce résultat tant qu'on lui redonne le même enregistrement, à la même échelle.
- */
-internal class Still {
+/** Skia retrouve ce qu'il a peint tant qu'on lui redonne le même enregistrement, à la même échelle. */
+internal actual class Still actual constructor() {
     private var key: Any? = null
     private var paints = emptyList<Paint>()
     private var band = Size.Zero
 
-    /**
-     * Pose le dessin de [width] sur [height] dont le coin est en ([left], [top]). [draw] ne le refait que si [key] change.
-     * [scale] : les pixels par unité, pour qu'il reste net. [mode] : sa façon de se mélanger à ce qui est dessous.
-     */
-    fun draw(canvas: Canvas, key: Any, left: Float, top: Float, width: Float, height: Float, scale: Float, mode: BlendMode = BlendMode.SrcOver, draw: (Canvas) -> Unit) {
+    actual fun draw(canvas: Canvas, key: Any, left: Float, top: Float, width: Float, height: Float, scale: Float, mode: BlendMode, draw: (Canvas) -> Unit) {
         val now = listOf(key, left, width, height, scale)
         if (now != this.key) {
             val w = ceil(width * scale)
@@ -114,18 +105,18 @@ internal class Still {
     }
 }
 
-internal fun Paint.blurred(sigma: Float): Paint = apply { skiaPaint.maskFilter = blurs.get(sigma) { MaskFilter.makeBlur(FilterBlurMode.NORMAL, it) } }
+internal actual fun Paint.blurred(sigma: Float): Paint = apply { skiaPaint.maskFilter = blurs.get(sigma) { MaskFilter.makeBlur(FilterBlurMode.NORMAL, it) } }
 
 private val blurs = Memo<Float, MaskFilter>()
 
-internal fun fontOf(path: String, weight: FontWeight): FontFamily = FontFamily(
+internal actual fun fontOf(path: String, weight: FontWeight): FontFamily = FontFamily(
     Font(path, resource(path), weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))),
 )
 
-internal class Effect(code: String) {
+internal actual class Effect actual constructor(code: String) {
     private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(code))
 
-    fun uniform(name: String, vararg values: Float) {
+    actual fun uniform(name: String, vararg values: Float) {
         when (values.size) {
             1 -> builder.uniform(name, values[0])
             2 -> builder.uniform(name, values[0], values[1])
@@ -134,5 +125,5 @@ internal class Effect(code: String) {
         }
     }
 
-    fun brush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
+    actual fun brush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
 }

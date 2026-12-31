@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -68,11 +66,11 @@ import solitaire.app.families.at
 import solitaire.app.families.panel
 import solitaire.app.families.paper
 import solitaire.app.families.seal
+import solitaire.app.onPointer
 import solitaire.engine.families.Act
 import solitaire.engine.families.Place
 
 /** L'aventure : les jardins, la table quand on y est assis, et le rideau devant les deux. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun JourneyScreen(controller: JourneyController) {
     LaunchedEffect(controller, controller.cue, controller.take) { controller.perform() }
@@ -129,9 +127,9 @@ fun JourneyScreen(controller: JourneyController) {
             if (!controller.seated) {
                 Canvas(
                     Modifier.fillMaxSize()
-                        .onPointerEvent(PointerEventType.Move) { point(it.changes.first().position) }
-                        .onPointerEvent(PointerEventType.Enter) { point(it.changes.first().position) }
-                        .onPointerEvent(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
+                        .onPointer(PointerEventType.Move) { point(it.changes.first().position) }
+                        .onPointer(PointerEventType.Enter) { point(it.changes.first().position) }
+                        .onPointer(PointerEventType.Press) { event -> placeAt(event.changes.first().position, controller.reachable)?.let(controller::choose) },
                 ) {
                     if (show.dive < .98f || tabletop == null) stage(margin) {
                         Garden.draw(it, show, valet, stamp.value, lady, peeker, Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y))
