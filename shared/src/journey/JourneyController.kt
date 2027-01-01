@@ -14,10 +14,13 @@ import solitaire.app.families.FamilyStore
 import solitaire.app.families.Gesture
 import solitaire.app.families.Mood
 import solitaire.app.families.Words
+import solitaire.app.music.Theme
+import solitaire.app.music.Tune
 import solitaire.engine.families.Act
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.Journey
 import solitaire.engine.families.Place
+import solitaire.engine.families.Rival
 import solitaire.engine.families.Stop
 import solitaire.engine.families.Ware
 import kotlinx.coroutines.CancellationException
@@ -75,6 +78,14 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     val canResume: Boolean get() = saved.journey != null
     val waiting: Boolean get() = cue == null && !seated && !panelOpen && !ended
+
+    /** La musique du moment. Celle de l'adversaire commence dès qu'on marche vers sa table. */
+    val tune: Tune
+        get() = when {
+            seated -> table.tune
+            (cue == Cue.Travel || cue == Cue.Sit || cue == Cue.Duel) && atTable -> Tune(if (journey.act.rival == Rival.Lady) Theme.Lady else Theme.Valet)
+            else -> Tune(Theme.Court)
+        }
 
     fun start(seed: Long = Random.nextLong(), act: Act = Act.Gardens) {
         journey = Journey(seed, saved.skills, act = act)
@@ -322,7 +333,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
                 journey = journey.buy(ware)
                 persist()
                 show.count(journey)
-                sound.play(Sfx.Hint)
+                sound.play(Sfx.Score)
                 if (!journey.canBuy(ware)) selected = Ware.entries.size
             }
         } + Option("Repartir") {
@@ -348,7 +359,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         show.count(journey)
         told = title to text
         selected = 0
-        sound.play(if (happy) Sfx.Hint else Sfx.Blow)
+        sound.play(if (happy) Sfx.Score else Sfx.Blow)
     }
 
     private fun moveOn() {
@@ -736,7 +747,7 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 private val MACHINES = listOf(
     0f to Sfx.Whistle, .04f to Sfx.Recycle, .08f to Sfx.Winch, .17f to Sfx.Winch, .25f to Sfx.Winch, .33f to Sfx.Winch, .41f to Sfx.Winch, .46f to Sfx.Thud,
     .5f to Sfx.Whistle, .54f to Sfx.Winch, .61f to Sfx.Winch, .67f to Sfx.Thud, .71f to Sfx.Place, .75f to Sfx.Place, .79f to Sfx.Place, .83f to Sfx.Place,
-    .87f to Sfx.Winch, .96f to Sfx.Hint,
+    .87f to Sfx.Winch, .96f to Sfx.Score,
 )
 
 /** Dépasse un peu son but avant d'y revenir, comme un diable qui sort de sa boîte. */

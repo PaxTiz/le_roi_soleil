@@ -116,6 +116,10 @@ class PlayTest {
             assertEquals(75, game.level)
             repeat(20) { game.nudge(-1) }
             assertFalse(game.soundOn, "à zéro, le son est coupé")
+            game.choose("Musique")
+            assertFalse(store.load().musicOn)
+            assertEquals(70, store.load().music, "couper la musique n'oublie pas son volume")
+            assertTrue(store.load().effectsOn, "les bruitages restent")
             assertEquals(null, store.load().seed, "changer le son ne crée pas de partie à reprendre")
             game.back()
             assertEquals(Screen.Menu, game.screen)

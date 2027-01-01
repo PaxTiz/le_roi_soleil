@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -94,11 +96,22 @@ import solitaire.app.tourAsked
 @Composable
 fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing, shape: DisplayShape = displayShape()) {
     CompositionLocalProvider(LocalSound provides controller.sound, LocalSettings provides controller.settings, LocalKeyboard provides controller.keyboard, LocalPaneScroll provides controller.panes) {
+        Soundtrack(controller)
         if (!DEV) return@CompositionLocalProvider Game(controller, safe, shape)
         Box(Modifier.fillMaxSize()) {
             Game(controller, safe, shape)
             DevLayer(controller)
         }
+    }
+}
+
+/** La musique suit le jeu, et se tait quand il n'est plus à l'écran. */
+@Composable
+private fun Soundtrack(controller: GameController) {
+    LaunchedEffect(controller) { snapshotFlow { controller.tune }.collect(controller.sound::play) }
+    LifecycleStartEffect(controller) {
+        controller.sound.wake()
+        onStopOrDispose { controller.sound.sleep() }
     }
 }
 

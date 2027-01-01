@@ -451,7 +451,7 @@ histoires de famille. Quelques pistes :
   commandent depuis la mise en scène, et chaque marionnette les traduit à sa manière.
 - **Personne ne surgit quand on s'assoit à une table** : un personnage qui jaillissait pendant la plongée de la caméra
   faisait l'effet d'un *screamer*.
-- **Les répliques s'écrivent à la machine** (dans le prototype), avec un babil synthétisé à la voix de chacun ; un clic
+- **Les répliques s'écrivent à la machine** (dans le prototype), avec un babil à la voix de chacun ; un clic
   termine la phrase.
 
 `art/exporter.sh` redessine toutes les images du jeu.

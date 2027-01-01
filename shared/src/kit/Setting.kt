@@ -141,7 +141,7 @@ private fun Rail(setting: Setting.Slider) = Row(horizontalArrangement = Arrangem
         drawCircle(Ink.Line, end - line / 2, Offset(x, size.height / 2), style = Stroke(line))
     }
     // Toujours la même place, pour que rien ne bouge pendant qu'on règle.
-    Say("${setting.value} %", 17, Modifier.width(((LocalHandheld.current?.text ?: 1f) * 52).coerceAtLeast(64f).dp), Ink.Line, TextAlign.End)
+    Say("${setting.value}\u00A0%", 17, Modifier.width(((LocalHandheld.current?.text ?: 1f) * 62).coerceAtLeast(64f).dp), Ink.Line, TextAlign.End)
 }
 
 /** Le rayon du bouton du curseur. */
