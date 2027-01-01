@@ -4,6 +4,9 @@
     <dict>
         <key>CFBundleDevelopmentRegion</key>
         <string>$(DEVELOPMENT_LANGUAGE)</string>
+        <!-- Sous l'icône, le nom est raccourci : entier, le téléphone le couperait. -->
+        <key>CFBundleDisplayName</key>
+        <string>Shady Court</string>
         <key>CFBundleExecutable</key>
         <string>$(EXECUTABLE_NAME)</string>
         <key>CFBundleIdentifier</key>

@@ -56,13 +56,15 @@ import solitaire.app.journey.Cast
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Pen
 import solitaire.app.journey.Show
-import solitaire.app.journey.Tint
 import solitaire.app.journey.stage
-import solitaire.app.journey.svg
 import solitaire.app.kit.BackButton
+import solitaire.app.kit.ButtonSize
 import solitaire.app.kit.Choice
+import solitaire.app.kit.Handheld
 import solitaire.app.kit.Ink
+import solitaire.app.kit.Legible
 import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalHandheld
 import solitaire.app.kit.LocalKeyboard
 import solitaire.app.kit.Pane
 import solitaire.app.kit.PaneHead
@@ -74,13 +76,18 @@ import solitaire.app.onPoint
 import solitaire.engine.families.Rival
 import kotlin.math.PI
 
-/** Le nom du jeu, écrit une seule fois. */
-internal const val GAME_NAME = "Le Roi Soleil"
+/** Le nom du jeu, pour la fenêtre. Au menu, il est dessiné sur la bannière (`art/identite.py`). */
+const val GAME_NAME = "The Shady Court"
 
 private const val WIDTH = 190f
 private const val HEIGHT = WIDTH * 904 / 664
-/** L'éventail des cartes : leur écart. */
-private const val SPREAD = 190f
+
+/** L'éventail des cartes : leur écart et leur taille. Au téléphone, elles prennent un peu de la place libre. */
+private fun spread(handheld: Handheld?) = if (handheld == null) 190f else 210f
+private fun size(handheld: Handheld?) = if (handheld == null) 1f else 1.1f
+
+/** La largeur de la bannière du titre. */
+private const val BANNER = 625f
 private val ART = listOf("aventure", "table", "classique", "collection", "reglages", "quitter")
 
 /** Où se trouve une carte du menu : son centre, son inclinaison et sa taille. */
@@ -95,6 +102,9 @@ fun MenuScreen(controller: GameController) {
         // Les rideaux et la rampe débordent de la zone sûre jusqu'aux bords.
         val bleed = LocalBleed.current
         val reach = margin + (bleed / scale).across
+        val handheld = Handheld.of(MIN_WIDTH + 2 * margin.x, scale, bleed.dp)
+        val (spread, grown) = spread(handheld) to size(handheld)
+        val lift = bleed.lift(16 + margin.y, scale)
         val closed = remember { Show().apply { curtain = 1f } }
         // « Une table » s'ouvre sur ses adversaires : les cartes du menu laissent toute la place.
         val table = controller.screen == Screen.Table || controller.screen == Screen.Rival
@@ -110,12 +120,11 @@ fun MenuScreen(controller: GameController) {
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 stage(margin) {
-                    FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = 601f)
-                    it.ribbon()
+                    FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = null)
+                    it.banner()
                 }
             }
             Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
-                Box(Modifier.at(270f, 134f).width(700.dp), contentAlignment = Alignment.Center) { Say(GAME_NAME, 50, color = Ink.Line) }
                 val cards = remember { controller.cards }
                 val middle = (cards.size - 1) / 2f
                 cards.forEachIndexed { index, item ->
@@ -124,18 +133,21 @@ fun MenuScreen(controller: GameController) {
                         !dealt -> Pose(620f, 1000f)
                         opened == index -> Pose(330f, 440f, -3f, 1.42f)
                         opened >= 0 -> Pose(620f + (index - middle) * 180, 900f, alpha = 0f)
-                        chosen -> Pose(620f + (index - middle) * SPREAD, 392f, 0f, 1.14f)
-                        else -> Pose(620f + (index - middle) * SPREAD, 408f + (index - middle) * (index - middle) * 6, (index - middle) * 2.4f)
+                        chosen -> Pose(620f + (index - middle) * spread, 392f, 0f, 1.14f * grown)
+                        else -> Pose(620f + (index - middle) * spread, 408f + (index - middle) * (index - middle) * 6, (index - middle) * 2.4f, grown)
                     }
                     MenuCard(controller, item, index, pose, chosen)
                 }
-                if (table) Rivals(controller)
-                if (controller.screen != Screen.Menu) BackButton(Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale))) { controller.back() }
+                if (table) Rivals(controller, grown)
+                // Au téléphone, au même endroit que sur les autres écrans : contre le bord, et plus haut à toucher.
+                if (controller.screen != Screen.Menu) Legible(handheld) {
+                    BackButton(if (handheld == null) Modifier.at(24f, 722f - lift) else Modifier.at(14 - margin.x, 722f - lift - (handheld.button - ButtonSize.Medium.height))) { controller.back() }
+                }
                 if (opened < 0 || controller.screen == Screen.Table) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
-                    Box(Modifier.at(150f, 598f).width(940.dp), contentAlignment = Alignment.Center) {
-                        Say(item.note, 21, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+                    Box(Modifier.at(70f, 598f).width(1100.dp), contentAlignment = Alignment.Center) {
+                        Legible(handheld) { Say(item.note, if (handheld == null) 21 else 18, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center) }
                     }
-                } else Options(controller, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label)
+                } else Legible(handheld) { Options(controller, lift, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label) }
                 if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
                     Say(if (opened < 0) "Flèches pour choisir, Entrée pour jouer" else "Flèches pour choisir, Entrée pour valider, Échap pour revenir", 18)
                 }
@@ -181,7 +193,7 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
 
 /** Les adversaires d'« Une table » : une carte chacun, avec sa marionnette. Celle qu'on choisit passe à gauche. */
 @Composable
-private fun Rivals(controller: GameController) {
+private fun Rivals(controller: GameController, grown: Float) {
     val choosing = controller.screen == Screen.Table
     val rivals = controller.rivals
     val middle = (rivals.size - 1) / 2f
@@ -194,8 +206,8 @@ private fun Rivals(controller: GameController) {
             !dealt -> Pose(620f + (index - middle) * 260, 1000f)
             !choosing && controller.tableRival == rival -> Pose(330f, 440f, -3f, 1.42f)
             !choosing -> Pose(620f + (index - middle) * 260, 1000f, alpha = 0f)
-            chosen -> Pose(620f + (index - middle) * 250, 392f, 0f, 1.14f)
-            else -> Pose(620f + (index - middle) * 250, 408f, (index - middle) * 3f)
+            chosen -> Pose(620f + (index - middle) * 250 * grown, 392f, 0f, 1.14f * grown)
+            else -> Pose(620f + (index - middle) * 250 * grown, 408f, (index - middle) * 3f, grown)
         }
         val feel = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35)
         val x by animateFloatAsState(pose.x, feel)
@@ -256,9 +268,10 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
 
 /** Ce que propose la carte choisie. */
 @Composable
-private fun Options(controller: GameController, title: String) {
+private fun Options(controller: GameController, lift: Float, title: String) {
+    val width = if (LocalHandheld.current != null) 680 else if (controller.screen == Screen.Settings) 600 else 490
     Pane(
-        Modifier.at(540f, 250f).width(if (controller.screen == Screen.Settings) 600.dp else 490.dp).heightIn(max = (MIN_HEIGHT - 270).dp),
+        Modifier.at(540f, 250f).width(width.dp).heightIn(max = (MIN_HEIGHT - 270 - lift).dp),
         PaddingValues(30.dp),
         12.dp,
         state = key(title) { rememberScrollState() },
@@ -273,24 +286,23 @@ private fun Options(controller: GameController, title: String) {
     }
 }
 
-/** Le ruban du titre, tendu devant le soleil. */
-internal fun Pen.ribbon() = at(620f, 166f) {
-    for (side in listOf(-1f, 1f)) {
-        canvas.save()
-        canvas.scale(side, 1f)
-        shape(svg("M200,-14 H306 L278,17 L306,48 H200Z"), Tint.RED, 5f)
-        fill(svg("M212,-14 H236 V48 H212Z"), Tint.RED_DARK)
-        shape(svg("M212,37 H236 L212,48Z"), Pen.INK, 3f)
-        canvas.restore()
-    }
-    shape(svg("M-236,-37 Q0,-49 236,-37 V37 Q0,25 -236,37Z"), Tint.CREAM, 5.5f)
-    line(svg("M-224,-28 Q0,-39 224,-28 M-224,27 Q0,16 224,27"), 2f, Tint.GOLD)
+/** La bannière du titre, tendue devant le rideau. */
+internal fun Pen.banner() {
+    val image = MenuArt.title
+    val height = BANNER * image.height / image.width
+    picture(image, 620f - BANNER / 2, 150f - height / 2, BANNER, height)
 }
 
 internal object MenuArt {
+    /** La bannière du titre. */
+    val title by lazy { artwork("/menu/titre.webp") }
     private val images = ART.map { name -> lazy { artwork("/menu/$name.webp") } }
 
     /** Décode tout d'avance, pendant l'écran de lancement. */
-    fun warmUp() = images.forEach { it.value }
+    fun warmUp() {
+        title
+        images.forEach { it.value }
+    }
+
     operator fun get(index: Int): ImageBitmap = images[index].value
 }

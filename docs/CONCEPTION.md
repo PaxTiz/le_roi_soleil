@@ -228,6 +228,13 @@ règle.
 
 - Il peut **prendre la place** du Valet, de la Dame ou du Roi à une table, et nous affronter à un autre jeu. Au plus
   une fois par personnage, peut-être jamais : c'est le hasard.
+- **Décidé, son allure** : un marionnettiste, qui tient notre villageois au bout de ses ficelles. Visage poudré, losange
+  rouge sous l'œil, sourire calme : le Valet montre ses dents, lui n'en a pas besoin. Malin, il laisse pendre le
+  villageois ; furieux, il boude, sa poudre s'envole et le villageois se retrouve la tête en bas ; hilare, il rit aux
+  larmes. Il ne doit jamais faire peur. Dessiné dans `art/joker.py`, en calques, mais pas encore dans le jeu.
+
+  ![Le Joker, ses trois humeurs, puis entre le Valet et la Dame](joker.webp)
+
 - Les dames et les échecs avaient été écartés pour leurs règles : il n'en garde que l'idée d'un plateau.
 - **Décidé** : son jeu est un **plateau avec des pièces à déplacer**, comme les dames ou les échecs, mais avec une
   mécanique entièrement inventée et bien plus simple. Il se complique à mesure qu'on avance : le Joker du Valet se bat
@@ -449,6 +456,12 @@ histoires de famille. Quelques pistes :
 
 `art/exporter.sh` redessine toutes les images du jeu.
 
+**Le nom et l'icône** (décidé) : le jeu s'appelle « The Shady Court », « Shady Court » sous l'icône d'un téléphone. Le titre est
+une bannière à grelots, sans rien autour : le rideau du menu suffit. L'icône montre le Joker par la fente du rideau, coiffé
+de la couronne volée au Roi ; aucun or sur son bonnet, pour ne pas brouiller la couronne. Les deux sont dessinés par
+`art/identite.py`, et `art/identite.sh` les exporte pour Mac, Windows, Linux, iOS, Android et les magasins. Jusqu'à
+48 pixels, l'icône prend un dessin simplifié : le visage et la couronne, à gros traits.
+
 **Le plateau et les menus** (dans le prototype)
 
 - **La table est un vrai plateau** vu du dessus : cadre de noyer marqueté, tapis incrusté et brodé.
@@ -595,7 +608,6 @@ terminé 3 % des tables. C'est un premier adversaire, volontairement facile.
 - Comment les compétences s'améliorent.
 - D'autres rencontres, d'autres choses à acheter, et la lumière qui change au fil de l'acte.
 - Ce que chaque lieu change aux règles de la table.
-- Le nom du jeu : « Le Roi Soleil » pour l'instant, dans le menu et le README, mais rien de définitif. L'application s'appelle encore « Solitaire ».
 
 ## Idées écartées
 

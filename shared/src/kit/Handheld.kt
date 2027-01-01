@@ -8,14 +8,14 @@ import androidx.compose.ui.unit.Density
 
 /**
  * Un téléphone couché : la scène y est réduite de moitié, mais il reste de la place en largeur. Les textes et les boutons
- * y grossissent d'autant. [point] : un point de l'écran, dans l'unité de la scène.
+ * y grossissent d'autant. [point] : un point de l'écran, dans l'unité de la scène. [most] : le grossissement au plus.
  */
-class Handheld(point: Float) {
+class Handheld(point: Float, most: Float = 1.4f) {
     /** Ce qui fait passer un texte de 17 unités, le plus courant, à 11 points et demi. */
-    val text = (11.5f * point / 17).coerceIn(1.15f, 1.4f)
+    val text = (11.5f * point / 17).coerceIn(1.15f, most)
 
     /** La hauteur où un bouton réagit : 44 points, de quoi ne pas le manquer. */
-    val button = (44 * point).coerceIn(70f, 92f)
+    val button = (44 * point).coerceIn(70f, 92f * most / 1.4f)
 
     /** Ce que son dessin laisse libre en haut et en bas : on n'en voit que 28 points, à la mesure de son texte. */
     val slack = button * 8 / 44
@@ -25,7 +25,7 @@ class Handheld(point: Float) {
 
     companion object {
         /** La scène est-elle aussi réduite que sur un téléphone, et assez large ? [scale] : une unité, et [dp] : un point, en pixels. */
-        fun of(width: Float, scale: Float, dp: Float): Handheld? = if (scale / dp < .68f && width >= 1360) Handheld(dp / scale) else null
+        fun of(width: Float, scale: Float, dp: Float, most: Float = 1.4f): Handheld? = if (scale / dp < .68f && width >= 1360) Handheld(dp / scale, most) else null
     }
 }
 

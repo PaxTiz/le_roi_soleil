@@ -4,6 +4,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -22,16 +24,20 @@ import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.launch
 import solitaire.app.families.FamilyController
 import solitaire.app.ui.App
+import solitaire.app.ui.GAME_NAME
 import java.awt.Dimension
 
 fun main() {
-    System.setProperty("apple.awt.application.name", "Solitaire")
+    System.setProperty("apple.awt.application.name", GAME_NAME)
     application {
         val controller = remember { GameController(SaveStore(), Sound(), quit = ::exitApplication, keyboard = true, intro = true) }
         val scope = rememberCoroutineScope()
+        val icon = remember { BitmapPainter(object {}.javaClass.getResourceAsStream("/icone.png")!!.use { it.readAllBytes().decodeToImageBitmap() }) }
         Window(
             onCloseRequest = ::exitApplication,
-            title = "Solitaire",
+            title = GAME_NAME,
+            // Pour Windows et Linux : sur Mac, l'icône est celle de l'application.
+            icon = icon,
             state = rememberWindowState(size = DpSize(1240.dp, 780.dp), position = WindowPosition(Alignment.Center)),
             onPreviewKeyEvent = { event -> handleKey(event, controller) { scope.launch { controller.finish() } } },
         ) {
@@ -78,6 +84,7 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
         else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
             'h', 'i' -> controller.hint()
             'n' -> controller.openNewGame()
+            'r' -> if (controller.dialog == Dialog.Settings) controller.closeDialog() else controller.openSettings()
             'f' -> finish()
             's' -> controller.toggleSound()
             else -> return false

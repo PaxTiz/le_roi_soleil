@@ -18,7 +18,7 @@ import solitaire.app.journey.stage
 internal object ClassicTable {
     /** Unités de table par pixel d'art : à la taille habituelle de la fenêtre, le classique et les familles se ressemblent. */
     const val UNITS = 2.5f
-    /** La marge, côté mur. */
+    /** La marge, côté mur ; sur téléphone, elle s'élargit avec ses textes. */
     const val RAIL = 100
     private const val EDGE = 2
     private const val RIM = 8
@@ -34,29 +34,29 @@ internal object ClassicTable {
     const val FELT_TOP = EDGE + RIM
 
     /** Le tapis, où se posent les cartes, dans une fenêtre de [size] pixels d'art. */
-    fun felt(size: IntSize) = IntRect(FELT_LEFT, FELT_TOP, size.width - EDGE - RIM, size.height - EDGE - APRON - RIM)
+    fun felt(size: IntSize, rail: Int = RAIL) = IntRect(rail + RIM, FELT_TOP, size.width - EDGE - RIM, size.height - EDGE - APRON - RIM)
 
     /** Le mur, la marge et le bois. Rien n'y bouge. */
-    fun DrawScope.frame(size: IntSize) = stage(Offset.Zero) { pen ->
+    fun DrawScope.frame(size: IntSize, rail: Int) = stage(Offset.Zero) { pen ->
         with(pen) {
             val w = size.width * UNITS
             val h = size.height * UNITS
-            wall(h, w)
-            val body = round(RAIL * UNITS, EDGE * UNITS, w - EDGE * UNITS, h - (EDGE + APRON) * UNITS, 20f)
+            wall(h, w, rail * UNITS)
+            val body = round(rail * UNITS, EDGE * UNITS, w - EDGE * UNITS, h - (EDGE + APRON) * UNITS, 20f)
             at(0f, APRON * UNITS) { shape(body, TableTop.WALNUT_DARK, 5f) }
             fill(body, TableTop.WALNUT)
             clip(body) {
-                grain(RAIL * UNITS, 0f, w, h, 15f)
-                line(round(RAIL * UNITS + 5, EDGE * UNITS + 4, w - EDGE * UNITS - 5, h - (EDGE + APRON) * UNITS - 4, 16f), 3f, TableTop.WALNUT_LIGHT)
+                grain(rail * UNITS, 0f, w, h, 15f)
+                line(round(rail * UNITS + 5, EDGE * UNITS + 4, w - EDGE * UNITS - 5, h - (EDGE + APRON) * UNITS - 4, 16f), 3f, TableTop.WALNUT_LIGHT)
             }
             line(body, 5f)
         }
     }
 
     /** Par-dessus la lumière du tapis : l'ombre du cadre et le jonc de laiton. */
-    fun DrawScope.trim(size: IntSize) = stage(Offset.Zero) { pen ->
+    fun DrawScope.trim(size: IntSize, rail: Int) = stage(Offset.Zero) { pen ->
         with(pen) {
-            val felt = felt(size)
+            val felt = felt(size, rail)
             val cloth = round(felt.left * UNITS, felt.top * UNITS, felt.right * UNITS, felt.bottom * UNITS, FELT_CORNER)
             clip(cloth) {
                 canvas.save()

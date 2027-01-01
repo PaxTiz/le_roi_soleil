@@ -30,6 +30,10 @@ class CollectionController(private val sound: Sound, private val exit: () -> Uni
     var focus by mutableIntStateOf(0)
         private set
 
+    /** Une carte est montrée du doigt ou de la souris, à l'instant. */
+    var pointing by mutableStateOf(false)
+        private set
+
     var opened: Member? by mutableStateOf(null)
         private set
 
@@ -67,6 +71,11 @@ class CollectionController(private val sound: Sound, private val exit: () -> Uni
 
     fun hover(index: Int) {
         focus = index
+        pointing = true
+    }
+
+    fun unhover() {
+        pointing = false
     }
 
     /** Les flèches : d'une carte à l'autre dans la grille, ou à la suivante quand une carte est ouverte. */

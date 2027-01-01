@@ -24,10 +24,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -73,6 +76,7 @@ import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
 import solitaire.app.kit.BackButton
+import solitaire.app.kit.ButtonSize
 import solitaire.app.kit.Handheld
 import solitaire.app.kit.Ink
 import solitaire.app.kit.InkButton
@@ -108,6 +112,7 @@ private val VEIL = Color(0xEE120A16)
 
 /** La largeur d'un onglet : les cinq ont la même. */
 internal const val TAB_WIDTH = 172
+private const val PHONE_TAB_WIDTH = 200
 
 /** Toutes les cartes : une rangée par famille, sous son nom. */
 private const val ALL_HEIGHT = 118f
@@ -119,12 +124,25 @@ private const val FAMILY_HEIGHT = 250f
 private const val FAMILY_GAP = 14f
 private const val FAMILY_TOP = 200f
 
+/** Sur téléphone, les cartes doublent : on fait défiler les familles, et une famille seule tient encore d'un coup d'œil. */
+private const val PHONE_ALL_HEIGHT = 240f
+private const val PHONE_ALL_GAP = 16f
+private const val PHONE_ALL_TOP = 100f
+private const val PHONE_FAMILY_HEIGHT = 285f
+private const val PHONE_FAMILY_TOP = 180f
+
 /** Où la carte ouverte a son centre. */
 internal val VIEW_CENTER = Offset(410f, 392f)
 
-internal fun slot(who: Member, tab: Int): Slot {
+internal fun slot(who: Member, tab: Int, phone: Boolean = false): Slot {
     val column = who.age - 1
-    return if (tab == 0) {
+    return if (phone) {
+        val height = if (tab == 0) PHONE_ALL_HEIGHT else PHONE_FAMILY_HEIGHT
+        val step = height * CARD_RATIO + 13
+        // À gauche des rangées, la place du nom de leur famille.
+        val left = (MIN_WIDTH - COLUMNS * step + 13) / 2 + if (tab == 0) 90 else 0
+        Slot(left + column * step, if (tab == 0) PHONE_ALL_TOP + who.family.ordinal * (PHONE_ALL_HEIGHT + PHONE_ALL_GAP) else PHONE_FAMILY_TOP, height)
+    } else if (tab == 0) {
         val width = ALL_HEIGHT * CARD_RATIO
         val left = (MIN_WIDTH - COLUMNS * width - (COLUMNS - 1) * ALL_GAP) / 2 + 70
         Slot(left + column * (width + ALL_GAP), ALL_TOP + who.family.ordinal * (ALL_HEIGHT + ALL_GAP), ALL_HEIGHT)
@@ -148,37 +166,81 @@ fun CollectionScreen(controller: CollectionController) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 stage(margin) { FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = 601f) }
             }
-            Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
+            val lift = bleed.lift(16 + margin.y, scale)
+            val handheld = Handheld.of(MIN_WIDTH + 2 * margin.x, scale, bleed.dp)
+            if (handheld != null) Legible(handheld) { PhoneCollection(controller, handheld, margin, lift, bleed.bottom / scale) }
+            else Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
                 Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) {
                     Say(CollectionWords.TITLE, 34, Modifier.paper().padding(horizontal = 26.dp, vertical = 6.dp), Ink.Line)
                 }
                 Families(controller)
-                if (controller.tab == 0) for (family in Family.entries) {
-                    val first = slot(Member(family, 1), 0)
-                    Box(Modifier.at(first.x - 196, first.y + first.height / 2 - 22).width(180.dp), contentAlignment = Alignment.CenterEnd) {
-                        Say(CollectionWords.family(family), 22, Modifier.paper(family.color.blend()).padding(horizontal = 14.dp, vertical = 5.dp), Ink.Line)
-                    }
-                }
-                for (who in Member.all) key(who) { GridCard(controller, who) }
-                Note(controller)
+                Grid(controller, phone = false)
+                Note(controller, if (controller.tab == 0) 690f else 560f)
                 if (controller.opened == null) {
                     if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
-                    BackButton(Modifier.at(24f, 722f - bleed.lift(16 + margin.y, scale))) { controller.back() }
+                    BackButton(Modifier.at(24f, 722f - lift)) { controller.back() }
                 }
             }
-            controller.opened?.let { who -> Viewer(controller, who, margin) { Details(controller, who, margin, Handheld.of(MIN_WIDTH + 2 * margin.x, scale, bleed.dp)) } }
+            controller.opened?.let { who -> Viewer(controller, who, margin) { Details(controller, who, margin, handheld) } }
         }
     }
+}
+
+/**
+ * La collection sur téléphone : ses cartes défilent derrière les onglets, jusqu'aux bords de l'écran. Le titre laisse sa
+ * place aux cartes. [bottom] : ce que la fenêtre a de plus sous la zone sûre.
+ */
+@Composable
+private fun PhoneCollection(controller: CollectionController, handheld: Handheld, margin: Offset, lift: Float, bottom: Float) {
+    val all = controller.tab == 0
+    val state = rememberScrollState()
+    val scrolled by remember { derivedStateOf { state.value > 0 } }
+    val view = MIN_HEIGHT + 2 * margin.y + bottom
+    val whole = PHONE_ALL_TOP + Family.entries.size * (PHONE_ALL_HEIGHT + PHONE_ALL_GAP) + lift + 14 + bottom
+    val unit = LocalDensity.current.density
+    // La carte désignée revient à l'écran : au clavier, ou quand on referme une autre carte que celle qu'on avait ouverte.
+    LaunchedEffect(all, controller.focus) {
+        val card = slot(controller.focused, controller.tab, phone = true)
+        val top = if (all) card.y - PHONE_ALL_TOP else 0f
+        val low = (card.y + card.height + 40 + lift + bottom - view).coerceAtMost(top)
+        val to = state.value.toFloat().coerceIn((low * unit).coerceAtLeast(0f), top * unit)
+        if (to.toInt() != state.value) state.animateScrollTo(to.toInt())
+    }
+    Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).fillMaxWidth().height(view.dp).verticalScroll(state)) {
+        // En quittant « Toutes », la hauteur reste le temps de remonter : les cartes glissent sans sauter.
+        Box(Modifier.fillMaxWidth().height((if (all || scrolled) whole else view).dp)) {
+            Box(Modifier.at(margin.x, 0f).width(MIN_WIDTH.dp)) { Grid(controller, phone = true) }
+        }
+    }
+    Box(Modifier.at(margin.x, 0f).width(MIN_WIDTH.dp)) {
+        Families(controller, PHONE_TAB_WIDTH, 4f)
+        // Toutes ensemble, les cartes prennent l'écran : l'aide n'y vient que le temps d'un doigt posé.
+        if (controller.opened == null && (!all || controller.pointing)) Note(controller, if (all) 690f - lift else 550f)
+    }
+    if (controller.opened == null) BackButton(Modifier.at(14f, 722f + 2 * margin.y - lift - (handheld.button - ButtonSize.Medium.height))) { controller.back() }
+}
+
+/** Les cartes de l'onglet ouvert et, quand elles y sont toutes, le nom de chaque famille devant sa rangée. */
+@Composable
+private fun Grid(controller: CollectionController, phone: Boolean) {
+    if (controller.tab == 0) for (family in Family.entries) {
+        val first = slot(Member(family, 1), 0, phone)
+        // Sur téléphone, en haut de la rangée : au milieu, « Retour » cacherait le troisième dès l'ouverture.
+        Box(Modifier.at(first.x - 196, first.y + if (phone) 8f else first.height / 2 - 22).width(180.dp), contentAlignment = Alignment.CenterEnd) {
+            Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = 14.dp, vertical = 5.dp), Ink.Line)
+        }
+    }
+    for (who in Member.all) key(who) { GridCard(controller, who, phone) }
 }
 
 private fun Color.blend() = Color(red * .35f + .65f * Ink.Paper.red, green * .35f + .65f * Ink.Paper.green, blue * .35f + .65f * Ink.Paper.blue)
 
 /** Les familles, en onglets, chacune avec son symbole. */
 @Composable
-private fun Families(controller: CollectionController) {
+private fun Families(controller: CollectionController, width: Int = TAB_WIDTH, y: Float = 98f) {
     val families = listOf(null) + Family.entries
     Tabs(
-        families.map(CollectionWords::tab), controller.tab, Modifier.at((MIN_WIDTH - families.size * TAB_WIDTH - 12) / 2, 98f), TAB_WIDTH.dp,
+        families.map(CollectionWords::tab), controller.tab, Modifier.at((MIN_WIDTH - families.size * width - 12) / 2, y), width.dp,
         badge = { index ->
             families[index]?.let { family ->
                 {
@@ -196,16 +258,16 @@ private fun Families(controller: CollectionController) {
 
 /** Une carte de la grille. Elle glisse d'un onglet à l'autre, et s'efface quand sa famille n'est pas montrée. */
 @Composable
-private fun GridCard(controller: CollectionController, who: Member) {
+private fun GridCard(controller: CollectionController, who: Member, phone: Boolean) {
     val index = controller.shown.indexOf(who)
     val visible = index >= 0
-    val target = slot(who, if (visible) controller.tab else 0)
+    val target = slot(who, if (visible) controller.tab else 0, phone)
     val feel = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
     val x by animateFloatAsState(target.x, feel)
     val y by animateFloatAsState(target.y, feel)
     val height by animateFloatAsState(target.height, feel)
     val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(220))
-    val focused = visible && controller.opened == null && controller.focus == index
+    val focused = visible && controller.opened == null && controller.focus == index && (!phone || controller.tab != 0 || controller.pointing)
     val lift by animateFloatAsState(if (focused) 1.07f else 1f, spring(dampingRatio = 0.6f))
     if (alpha <= 0f) return
     val width = height * CARD_RATIO
@@ -216,7 +278,7 @@ private fun GridCard(controller: CollectionController, who: Member) {
                 scaleY = lift
                 this.alpha = alpha
             }
-            .onPoint(visible && controller.opened == null) { controller.hover(index) }
+            .onPoint(visible && controller.opened == null, leave = controller::unhover) { controller.hover(index) }
             .clickable(interactionSource = null, indication = null, enabled = visible) { controller.open(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -234,9 +296,8 @@ private fun GridCard(controller: CollectionController, who: Member) {
 
 /** Ce que fait la carte désignée. */
 @Composable
-private fun Note(controller: CollectionController) {
+private fun Note(controller: CollectionController, top: Float) {
     val who = controller.focused
-    val top = if (controller.tab == 0) 690f else 560f
     Box(Modifier.at(150f, top).width(940.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.paper().padding(horizontal = 22.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Say("${CollectionWords.title(who)} · ${CollectionWords.name(who)}", 21, color = Ink.Line, align = TextAlign.Center)
