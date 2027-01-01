@@ -22,11 +22,12 @@ object Words {
         else -> "ancêtre"
     }
 
+    /** Un nom de famille, comme aux 7 familles : il garde sa majuscule. */
     fun family(family: Family) = when (family) {
-        Family.Pirate -> "pirate"
-        Family.Dino -> "dinosaure"
-        Family.Ghost -> "fantôme"
-        Family.Robot -> "robot"
+        Family.Wig -> "Perruque"
+        Family.Knight -> "Chevalier"
+        Family.Actor -> "Comédien"
+        Family.Puppet -> "Marionnette"
     }
 
     fun name(who: Member) = "${age(who.age)} ${family(who.family)}"
@@ -35,7 +36,7 @@ object Words {
     fun placement(who: Member): String {
         val card = "${name(who).replaceFirstChar(Char::uppercase)} (${who.age})"
         if (who.age == ELDER) return "$card : ouvre une colonne vide."
-        val frame = if (who.family.camp == Camp.Living) "sombre" else "clair"
+        val frame = if (who.family.camp == Camp.Court) "sombre" else "clair"
         val families = Family.entries.filter { it.camp != who.family.camp }.joinToString(" ou ", transform = ::family)
         return "$card : se pose sur un ${who.age + 1} à cadre $frame, $families."
     }
@@ -113,7 +114,7 @@ object LadyWords {
     /** « le bébé », « l'enfant »… */
     fun the(age: Int) = Words.age(age).let { if (it.first() in "aeéio") "l'$it" else "le $it" }
 
-    /** La phrase rituelle : « Dans la famille pirate, je voudrais l'enfant. » */
+    /** La phrase rituelle : « Dans la famille Perruque, je voudrais l'enfant. » */
     fun ask(card: Member) = "Dans la famille ${Words.family(card.family)}, je voudrais ${the(card.age)}."
 
     val welcome = listOf(

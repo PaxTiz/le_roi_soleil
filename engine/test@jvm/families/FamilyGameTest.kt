@@ -6,10 +6,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import solitaire.engine.families.Family.Dino
-import solitaire.engine.families.Family.Ghost
-import solitaire.engine.families.Family.Pirate
-import solitaire.engine.families.Family.Robot
+import solitaire.engine.families.Family.Knight
+import solitaire.engine.families.Family.Actor
+import solitaire.engine.families.Family.Wig
+import solitaire.engine.families.Family.Puppet
 
 private fun up(vararg cards: Member) = cards.map { Placed(it, faceUp = true) }
 private fun down(vararg cards: Member) = cards.map { Placed(it, faceUp = false) }
@@ -28,44 +28,44 @@ class FamilyGameTest {
 
     @Test
     fun `cards stack by age and camp`() {
-        val state = table(up(Member(Pirate, 4)), up(Member(Ghost, 3)), up(Member(Dino, 3)), emptyList(), up(Member(Robot, 6)))
-        assertTrue(game.isLegal(state, Action.Move(Member(Ghost, 3), column(0))))
-        assertFalse(game.isLegal(state, Action.Move(Member(Dino, 3), column(0))), "même camp")
-        assertFalse(game.isLegal(state, Action.Move(Member(Pirate, 4), column(3))), "seul un ancêtre ouvre une colonne")
-        assertTrue(game.isLegal(state, Action.Move(Member(Robot, 6), column(3))))
+        val state = table(up(Member(Wig, 4)), up(Member(Actor, 3)), up(Member(Knight, 3)), emptyList(), up(Member(Puppet, 6)))
+        assertTrue(game.isLegal(state, Action.Move(Member(Actor, 3), column(0))))
+        assertFalse(game.isLegal(state, Action.Move(Member(Knight, 3), column(0))), "même camp")
+        assertFalse(game.isLegal(state, Action.Move(Member(Wig, 4), column(3))), "seul un ancêtre ouvre une colonne")
+        assertTrue(game.isLegal(state, Action.Move(Member(Puppet, 6), column(3))))
     }
 
     @Test
     fun `a teen disobeys, a parent carries, a child sneaks out`() {
-        val teen = Member(Dino, 3)
-        val state = table(up(Member(Pirate, 4)), down(Member(Robot, 1)) + up(teen, Member(Ghost, 2)), emptyList())
+        val teen = Member(Knight, 3)
+        val state = table(up(Member(Wig, 4)), down(Member(Puppet, 1)) + up(teen, Member(Actor, 2)), emptyList())
         val after = game.play(state, Action.Skill(teen, column(0)))
         assertEquals(listOf(4, 3, 2), after.state.columns[0].map { it.who.age }, "la suite accompagne l'ado")
         assertTrue(after.state.columns[1].single().faceUp)
         assertFalse(game.skillReady(after.state, teen), "l'ado dort")
 
-        val parent = Member(Ghost, 4)
-        val carried = game.play(table(down(Member(Pirate, 1)) + up(parent, Member(Dino, 3)), emptyList()), Action.Skill(parent, column(1))).state
+        val parent = Member(Actor, 4)
+        val carried = game.play(table(down(Member(Wig, 1)) + up(parent, Member(Knight, 3)), emptyList()), Action.Skill(parent, column(1))).state
         assertEquals(listOf(4, 3), carried.columns[1].map { it.who.age })
 
-        val child = Member(Pirate, 2)
-        val sneaky = table(up(child, Member(Ghost, 1)), up(Member(Dino, 5)), stored = listOf(Member(Pirate, 1)))
-        assertEquals(listOf(Member(Ghost, 1)), game.play(sneaky, Action.Skill(child, home)).state.columns[0].map { it.who })
+        val child = Member(Wig, 2)
+        val sneaky = table(up(child, Member(Actor, 1)), up(Member(Knight, 5)), stored = listOf(Member(Wig, 1)))
+        assertEquals(listOf(Member(Actor, 1)), game.play(sneaky, Action.Skill(child, home)).state.columns[0].map { it.who })
     }
 
     @Test
     fun `a baby calls, a grandparent guesses, an elder silences the valet`() {
-        val baby = Member(Pirate, 1)
-        val called = game.play(table(up(baby), down(Member(Pirate, 2)) + up(Member(Robot, 5))), Action.Skill(baby)).state
-        assertEquals(Placed(Member(Pirate, 2), faceUp = true), called.columns[1].last())
+        val baby = Member(Wig, 1)
+        val called = game.play(table(up(baby), down(Member(Wig, 2)) + up(Member(Puppet, 5))), Action.Skill(baby)).state
+        assertEquals(Placed(Member(Wig, 2), faceUp = true), called.columns[1].last())
 
-        val wise = Member(Ghost, 5)
-        val guessed = game.play(table(up(wise), down(Member(Dino, 1), Member(Dino, 2), Member(Dino, 3)) + up(Member(Robot, 4))), Action.Skill(wise)).state
+        val wise = Member(Actor, 5)
+        val guessed = game.play(table(up(wise), down(Member(Knight, 1), Member(Knight, 2), Member(Knight, 3)) + up(Member(Puppet, 4))), Action.Skill(wise)).state
         assertEquals(listOf(false, true, true), guessed.columns[1].take(3).map { it.known })
-        assertFalse(Member(Dino, 3) in guessed.hidden)
+        assertFalse(Member(Knight, 3) in guessed.hidden)
 
-        val elder = Member(Robot, 6)
-        var state = table(up(elder), up(Member(Dino, 4)), up(Member(Pirate, 4)), waste = listOf(Member(Ghost, 1))).copy(patience = 1)
+        val elder = Member(Puppet, 6)
+        var state = table(up(elder), up(Member(Knight, 4)), up(Member(Wig, 4)), waste = listOf(Member(Actor, 1))).copy(patience = 1)
         state = game.play(state, Action.Skill(elder)).state
         val turn = game.play(state, Action.Draw)
         assertTrue(Happening.ValetSkipped in turn.happenings)
@@ -73,17 +73,17 @@ class FamilyGameTest {
         assertFalse(turn.state.awake(elder), "l'ancêtre dort pour toute la table")
     }
 
-    /** Bataille truquée : ancêtre robot, bébé fantôme, et un mensonge sur la troisième carte. */
+    /** Bataille truquée : ancêtre Marionnette, bébé Comédien, et un mensonge sur la troisième carte. */
     private fun battle(vararg fighters: Member): TableState {
-        val cards = listOf(Member(Robot, 6), Member(Ghost, 1), Member(Dino, 5))
-        val claims = listOf(cards[0], cards[1], Member(Pirate, 1))
+        val cards = listOf(Member(Puppet, 6), Member(Actor, 1), Member(Knight, 5))
+        val claims = listOf(cards[0], cards[1], Member(Wig, 1))
         return table(*fighters.map { up(it) }.toTypedArray()).copy(battle = Battle(cards, claims))
     }
 
     @Test
     fun `winning a battle grants a pass and frees the hostage`() {
-        val mine = listOf(Member(Pirate, 1), Member(Dino, 2), Member(Pirate, 4))
-        val captive = Member(Ghost, 3)
+        val mine = listOf(Member(Wig, 1), Member(Knight, 2), Member(Wig, 4))
+        val captive = Member(Actor, 3)
         val start = battle(*mine.toTypedArray()).let { it.copy(hostages = listOf(captive), stock = it.stock - captive) }
         val result = game.play(start, Action.Fight(mine, accuse = 2))
         val ended = result.happenings.filterIsInstance<Happening.BattleEnded>().single()
@@ -93,20 +93,20 @@ class FamilyGameTest {
         assertEquals(captive, result.state.waste.last())
 
         // Le passe-droit autorise un rangement normalement interdit, une seule fois.
-        val stored = game.play(result.state, Action.Move(Member(Pirate, 4), home)).state
+        val stored = game.play(result.state, Action.Move(Member(Wig, 4), home)).state
         assertEquals(0, stored.passes)
-        assertEquals(1, stored.expected(Pirate))
-        assertFalse(game.isLegal(stored, Action.Move(Member(Dino, 2), home)))
+        assertEquals(1, stored.expected(Wig))
+        assertFalse(game.isLegal(stored, Action.Move(Member(Knight, 2), home)))
     }
 
     @Test
     fun `losing a battle costs the oldest beaten card, and a second hostage ends the table`() {
-        val mine = listOf(Member(Pirate, 5), Member(Dino, 1), Member(Pirate, 2))
+        val mine = listOf(Member(Wig, 5), Member(Knight, 1), Member(Wig, 2))
         val state = battle(*mine.toTypedArray())
         val lost = game.play(state, Action.Fight(mine, accuse = 1))
-        assertEquals(listOf(Member(Pirate, 5)), lost.state.hostages)
+        assertEquals(listOf(Member(Wig, 5)), lost.state.hostages)
         assertEquals(24, allCards(lost.state).toSet().size)
-        val held = listOf(Member(Ghost, 3))
+        val held = listOf(Member(Actor, 3))
         val end = game.play(state.copy(hostages = held, stock = state.stock - held.toSet()), Action.Fight(mine, accuse = 1))
         assertTrue(end.state.lost)
         assertTrue(Happening.Lost in end.happenings)
@@ -119,19 +119,19 @@ class FamilyGameTest {
             assertTrue(game.isLegal(state, Action.Fight(mine, skill = skill)))
             return game.play(state, Action.Fight(mine, skill = skill)).happenings.filterIsInstance<Happening.BattleEnded>().single().lanes.map { it.outcome }
         }
-        val others = listOf(Member(Pirate, 2), Member(Pirate, 6))
+        val others = listOf(Member(Wig, 2), Member(Wig, 6))
         fun first(who: Member, vararg extra: Member) = outcomes(listOf(who) + others, who, extra.toList()).first()
-        assertEquals(Outcome.Tie, first(Member(Dino, 2)), "l'enfant fuit l'ancêtre")
-        assertEquals(Outcome.Win, first(Member(Dino, 3)), "l'ado inverse la règle")
-        assertEquals(Outcome.Tie, first(Member(Dino, 4), Member(Dino, 2)), "le parent ajoute l'âge du petit")
-        assertEquals(Outcome.Win, first(Member(Dino, 6)), "l'ancêtre gagne d'office")
-        assertEquals(Outcome.Tie, first(Member(Dino, 1), Member(Dino, 6)), "un proche remplace le bébé")
+        assertEquals(Outcome.Tie, first(Member(Knight, 2)), "l'enfant fuit l'ancêtre")
+        assertEquals(Outcome.Win, first(Member(Knight, 3)), "l'ado inverse la règle")
+        assertEquals(Outcome.Tie, first(Member(Knight, 4), Member(Knight, 2)), "le parent ajoute l'âge du petit")
+        assertEquals(Outcome.Win, first(Member(Knight, 6)), "l'ancêtre gagne d'office")
+        assertEquals(Outcome.Tie, first(Member(Knight, 1), Member(Knight, 6)), "un proche remplace le bébé")
 
-        val wise = Member(Dino, 5 - 1 + 1)
-        val state = battle(Member(Pirate, 5), Member(Dino, 2), Member(Dino, 6))
-        val peeked = game.play(state, Action.Peek(Member(Pirate, 5), 2)).state
+        val wise = Member(Knight, 5 - 1 + 1)
+        val state = battle(Member(Wig, 5), Member(Knight, 2), Member(Knight, 6))
+        val peeked = game.play(state, Action.Peek(Member(Wig, 5), 2)).state
         assertEquals(setOf(2), peeked.battle!!.peeked)
-        assertFalse(game.isLegal(peeked, Action.Fight(peeked.fighters, skill = Member(Dino, 6))), "une compétence par bataille")
+        assertFalse(game.isLegal(peeked, Action.Fight(peeked.fighters, skill = Member(Knight, 6))), "une compétence par bataille")
         assertEquals(5, wise.age)
     }
 

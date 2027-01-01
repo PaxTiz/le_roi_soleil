@@ -112,7 +112,7 @@ private val VEIL = Color(0xEE120A16)
 
 /** La largeur d'un onglet : les cinq ont la même. */
 internal const val TAB_WIDTH = 172
-private const val PHONE_TAB_WIDTH = 200
+private const val PHONE_TAB_WIDTH = 232
 
 /** Toutes les cartes : une rangée par famille, sous son nom. */
 private const val ALL_HEIGHT = 118f
@@ -226,8 +226,8 @@ private fun Grid(controller: CollectionController, phone: Boolean) {
     if (controller.tab == 0) for (family in Family.entries) {
         val first = slot(Member(family, 1), 0, phone)
         // Sur téléphone, en haut de la rangée : au milieu, « Retour » cacherait le troisième dès l'ouverture.
-        Box(Modifier.at(first.x - 196, first.y + if (phone) 8f else first.height / 2 - 22).width(180.dp), contentAlignment = Alignment.CenterEnd) {
-            Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = 14.dp, vertical = 5.dp), Ink.Line)
+        Box(Modifier.at(first.x - 216, first.y + if (phone) 8f else first.height / 2 - 22).width(200.dp), contentAlignment = Alignment.CenterEnd) {
+            Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = if (phone) 10.dp else 14.dp, vertical = 5.dp), Ink.Line)
         }
     }
     for (who in Member.all) key(who) { GridCard(controller, who, phone) }

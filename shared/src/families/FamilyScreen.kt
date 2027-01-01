@@ -232,7 +232,7 @@ private fun Expected(layout: FamilyLayout) {
         val top = column.lastOrNull()?.who ?: return@forEachIndexed
         if (top.age == BABY) return@forEachIndexed
         val wanted = Member.all.filter { it.follows(top) }
-        val light = wanted.first().family.camp == Camp.Living
+        val light = wanted.first().family.camp == Camp.Court
         val at = layout.places.getValue(top).at
         Row(
             Modifier.at(at.x + (CARD_WIDTH - 104) / 2, at.y + CARD_HEIGHT + 9).size(104.dp, 34.dp).paper(if (light) Ink.LightFrame else Ink.DarkFrame, 9),

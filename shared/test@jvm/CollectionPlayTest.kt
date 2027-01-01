@@ -84,13 +84,13 @@ class CollectionPlayTest {
         shot("c1-toutes")
 
         click(tab(4))
-        assertEquals(Family.Robot, collection.family)
+        assertEquals(Family.Puppet, collection.family)
         click(tab(1))
-        wait(1f); shot("c2-pirates")
-        assertEquals(Family.Pirate, collection.family)
-        assertTrue(collection.shown.all { it.family == Family.Pirate })
+        wait(1f); shot("c2-perruques")
+        assertEquals(Family.Wig, collection.family)
+        assertTrue(collection.shown.all { it.family == Family.Wig })
 
-        val teen = Member(Family.Pirate, 3)
+        val teen = Member(Family.Wig, 3)
         send(PointerEventType.Move, center(teen, 1))
         assertEquals(teen, collection.focused, "le survol désigne la carte")
         click(center(teen, 1))
@@ -113,7 +113,7 @@ class CollectionPlayTest {
         assertEquals(1f, collection.zoom, 1e-3f)
 
         collection.move(1, 0)
-        assertEquals(Member(Family.Pirate, 4), collection.opened)
+        assertEquals(Member(Family.Wig, 4), collection.opened)
         click(Offset(60f, 60f))
         assertNull(collection.opened, "un clic à côté de la carte la referme")
         collection.back()

@@ -11,10 +11,10 @@ import solitaire.engine.families.Member
 
 val Family.color: Color
     get() = when (this) {
-        Family.Pirate -> Color(0xFFC8402F)
-        Family.Dino -> Color(0xFF4C8A3F)
-        Family.Ghost -> Color(0xFF6A58B8)
-        Family.Robot -> Color(0xFFCF7F1F)
+        Family.Wig -> Color(0xFFC8402F)
+        Family.Knight -> Color(0xFF34609F)
+        Family.Actor -> Color(0xFF4C8A3F)
+        Family.Puppet -> Color(0xFFCF7F1F)
     }
 
 enum class Mood(val file: String) { Sly("malin"), Angry("furieux"), Laughing("hilare") }

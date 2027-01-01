@@ -288,21 +288,26 @@ internal fun DrawScope.tableTop(layout: FamilyLayout) = stage(Offset.Zero) { Tab
 /** Le symbole d'une famille, le même que sur ses cartes, centré et haut d'une cinquantaine d'unités. */
 internal fun Pen.symbol(family: Family, color: Int, eyes: Int = family.color.toArgb()) {
     when (family) {
-        Family.Pirate -> {
-            line(svg("M-20,12 L20,24 M20,12 L-20,24"), 7f, color)
-            fill(svg("M-17,-6 Q-17,-23 0,-23 Q17,-23 17,-6 Q17,2 10,5 V13 H-10 V5 Q-17,2 -17,-6Z"), color)
-            dot(-7f, -5f, 5f, eyes); dot(7f, -5f, 5f, eyes)
+        Family.Wig -> {
+            fill(svg("M0,-25 Q-20,-25 -18,-10 Q-27,-8 -24,2 Q-30,8 -23,14 Q-22,24 -12,21 Q-6,16 -9,10 Q-13,0 -8,-8 H8 Q13,0 9,10 Q6,16 12,21 Q22,24 23,14 Q30,8 24,2 Q27,-8 18,-10 Q20,-25 0,-25Z"), color)
+            line(svg("M-17,-3 q-4,5 1,8 M17,-3 q4,5 -1,8"), 3f, eyes)
         }
-        Family.Dino -> fill(svg("M0,22 Q-15,22 -13,8 L-25,-8 L-27,-17 L-17,-14 L-7,-2 L-5,-15 L0,-25 L5,-15 L7,-2 L17,-14 L27,-17 L25,-8 L13,8 Q15,22 0,22Z"), color)
-        Family.Ghost -> {
-            fill(svg("M-17,20 V-4 Q-17,-22 0,-22 Q17,-22 17,-4 V20 L8,12 L0,20 L-8,12Z"), color)
-            dot(-6f, -5f, 4f, eyes); dot(7f, -5f, 4f, eyes)
+        Family.Knight -> {
+            fill(svg("M-17,24 Q-20,-2 -14,-12 Q-8,-20 0,-20 Q8,-20 14,-12 Q20,-2 17,24 Q0,30 -17,24Z"), color)
+            fill(svg("M0,-20 Q6,-32 24,-26 Q20,-14 12,-13Z"), color)
+            fill(svg("M-17,-3.5 H-3 V1.5 H-17Z M3,-3.5 H17 V1.5 H3Z"), eyes)
+            line(svg("M0,4 V24 M-9,9 V19 M9,9 V19"), 3f, eyes)
         }
-        Family.Robot -> {
-            fill(svg("M-19,-10 H19 V19 H-19Z M-2,-20 H2 V-9 H-2Z"), color)
-            dot(0f, -21f, 5f, color)
-            dot(-8f, 0f, 4.5f, eyes); dot(8f, 0f, 4.5f, eyes)
-            line(svg("M-9,11 H9"), 4f, eyes)
+        Family.Actor -> {
+            fill(svg("M-22,-21 Q0,-13 22,-21 Q26,8 14,19 Q0,30 -14,19 Q-26,8 -22,-21Z"), color)
+            line(svg("M-14,-5 Q-9,-12 -4,-5 M4,-5 Q9,-12 14,-5"), 3.8f, eyes)
+            fill(svg("M-12,4 Q0,9 12,4 Q9,18 0,18 Q-9,18 -12,4Z"), eyes)
+        }
+        Family.Puppet -> {
+            dot(0f, -13f, 11.5f, color)
+            fill(svg("M-6,-1 H6 L9,4 L22,-9 Q28,-10 27,-3 L13,12 L17,25 H-17 L-13,12 L-27,-3 Q-28,-10 -22,-9 L-9,4Z"), color)
+            dot(-4f, -14f, 2.2f, eyes); dot(4f, -14f, 2.2f, eyes)
+            line(svg("M-4,-8.5 Q0,-5 4,-8.5"), 2.2f, eyes)
         }
     }
 }

@@ -521,19 +521,19 @@ class TouchTest {
             val size = if (on.name == "ilot") Offset(874f, 402f) else Offset(667f, 375f)
             fun card(family: Family, age: Int) = on.stage(size) { slot(Member(family, age), collection.tab, phone = true).let { Offset(it.x + it.width / 2, it.y + it.height / 2) } } - Offset(0f, on.scroll().first)
             on.choose("La collection"); on.wait(1f); on.shot("collection")
-            on.hold(card(Family.Dino, 3), "collection-doigt") { assertTrue(collection.pointing); assertEquals(Member(Family.Dino, 3), collection.focused) }
+            on.hold(card(Family.Knight, 3), "collection-doigt") { assertTrue(collection.pointing); assertEquals(Member(Family.Knight, 3), collection.focused) }
             assertFalse(collection.pointing)
             assertNull(collection.opened, "lever le doigt n'ouvre rien")
             repeat(3) { on.swipe(160f, size.x, size.y) }
             on.wait(1f); on.shot("collection-bas")
             assertNull(collection.opened, "glisser n'ouvre rien")
             assertEquals(on.scroll().second, on.scroll().first, "on arrive en bas")
-            on.tap(card(Family.Robot, 6)); on.wait(1f)
-            assertEquals(Member(Family.Robot, 6), collection.opened); on.shot("collection-ouverte")
+            on.tap(card(Family.Puppet, 6)); on.wait(1f)
+            assertEquals(Member(Family.Puppet, 6), collection.opened); on.shot("collection-ouverte")
             // La carte refermée est encore à l'écran, même si l'on en a feuilleté d'autres.
             on.press("Suivante"); on.press("Fermer"); on.wait(1.5f)
             assertEquals(0f, on.scroll().first)
-            on.press("Dinosaures"); on.wait(1.5f); on.shot("collection-famille")
+            on.press("Chevaliers"); on.wait(1.5f); on.shot("collection-famille")
             on.press("Toutes"); on.wait(1f)
             on.press("Retour")
             assertEquals(Screen.Menu, on.app.screen)
