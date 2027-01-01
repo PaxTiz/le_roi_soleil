@@ -119,19 +119,19 @@ data class Gift(val coins: Int = 0, val passes: Int = 0, val candles: Int = 0)
 class Answer(val good: Gift, val bad: Gift? = null)
 
 enum class Tale(val answers: List<Answer>, val act: Act = Act.Gardens) {
-    /** Un fantôme coincé dans la trappe. */
+    /** Un souffleur coincé dans la trappe. */
     Trapdoor(listOf(Answer(Gift(passes = 1)), Answer(Gift(coins = 8)))),
 
-    /** Un pirate vend sa jambe de bois. */
-    WoodenLeg(listOf(Answer(Gift(coins = -5, candles = 1)), Answer(Gift(coins = 4)))),
+    /** Un Chevalier vend son heaume. */
+    Helmet(listOf(Answer(Gift(coins = -5, candles = 1)), Answer(Gift(coins = 4)))),
 
-    /** Un dinosaure a taillé sa tante au lieu du buisson. */
+    /** Un jardinier a taillé la perruque de sa tante au lieu du buisson. */
     Topiary(listOf(Answer(Gift(coins = 5)), Answer(Gift(passes = 2), bad = Gift(candles = -1)))),
 
-    /** Un robot majordome a renversé le thé de la Dame : il faut un coupable. */
+    /** Une Marionnette a renversé le thé de la Dame : il faut un coupable. */
     Teapot(listOf(Answer(Gift(coins = 6)), Answer(Gift(passes = 1, coins = -3), bad = Gift(coins = -3))), Act.Salons),
 
-    /** Une grand-mère fantôme cherche son cavalier pour le menuet. */
+    /** Une ingénue de quatre-vingt-six ans cherche son cavalier pour le menuet. */
     Minuet(listOf(Answer(Gift(candles = 1), bad = Gift(coins = -4)), Answer(Gift(coins = 3))), Act.Salons),
 }
 

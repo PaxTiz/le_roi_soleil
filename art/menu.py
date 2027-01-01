@@ -24,14 +24,13 @@ def classique(): # trois cartes ordinaires, avec un seul roi
     return o+c(-28,"V",TREFLE,INK)+c(26,"D",COEUR,"#c8402f")+c(-1,"R",PIQUE,INK)
 def collection(): # trois cartes epinglees sur le velours, et la loupe pour les regarder de pres
     o='<rect y="50" width="300" height="380" fill="#6e3248"/>'+parquet("#d98aa6",.14)+rayons(150,220,16,"#fff1c0",.16)+nimbe(150,214,116)
-    def c(x,y,r,f):
-        fond,_=FOND[f]
-        return f'<g transform="translate({x},{y}) rotate({r})">'+P("M-44,-62 H44 V62 H-44Z",fond,4.5)+P("M-44,-62 H44 V-34 H-44Z",COULEUR[f],4.5)+f'<g transform="translate(26,-48) scale(.42)">{SYM[f](COULEUR[f])}</g>'+C(0,10,24,COULEUR[f],4)+f'<g transform="translate(0,11) scale(.75)">{SYM[f](COULEUR[f])}</g>'+C(0,-70,7,"#c8402f",3.5)+dot(-2,-72,2.2,"#fff")+'</g>'
-    o+=c(82,214,-12,"pirate")+c(218,212,11,"fantome")+c(150,190,-1,"dino")
+    def c(x,y,r,f,fond):
+        return f'<g transform="translate({x},{y}) rotate({r})">'+P("M-44,-62 H44 V62 H-44Z",fond,4.5)+P("M-44,-62 H44 V-34 H-44Z",f.COULEUR,4.5)+f'<g transform="translate(26,-48) scale(.42)">{f.SYMBOLE(f.COULEUR)}</g>'+C(0,10,24,f.COULEUR,4)+f'<g transform="translate(0,11) scale(.75)">{f.SYMBOLE(f.COULEUR)}</g>'+C(0,-70,7,"#c8402f",3.5)+dot(-2,-72,2.2,"#fff")+'</g>'
+    o+=c(82,214,-12,perruques,"#eeb08a")+c(218,212,11,chevaliers,"#b9cbe0")+c(150,190,-1,marionnettes,"#4d5f8c")
     o+=P("M-10,322 H310 V430 H-10Z","#6b3d22",5)+L("M-10,338 H310",3.5,"#8a5434")
     o+='<g transform="translate(184,262) rotate(-32)">'+P("M-10,52 h20 v76 q0,8 -10,8 q-10,0 -10,-8Z","#8a5434",5)+L("M-10,62 h20 M-10,72 h20",3.5,"#e6a92f")+'</g>'
     o+=C(166,234,58,"#e6a92f",6)+'<circle cx="166" cy="234" r="46" fill="#d6f0f6" fill-opacity=".45" stroke="#1c1826" stroke-width="4"/>'
-    o+=f'<g transform="translate(166,236) scale(1.7)">{SYM["robot"]("#cf7f1f").replace("#fff","#fff6e0")}</g>'+L("M136,212 Q148,198 166,196",5,"#fff")
+    o+=f'<g transform="translate(166,236) scale(1.7)">{comediens.SYMBOLE(comediens.COULEUR).replace("#fff","#fff6e0")}</g>'+L("M136,212 Q148,198 166,196",5,"#fff")
     return o
 def reglages(): # un cor de chasse qui ne connait pas le mot « moderato »
     o='<rect y="50" width="300" height="380" fill="#34508f"/>'+rayons(120,250,16,"#cfe0ff",.2)+nimbe(146,240,118)

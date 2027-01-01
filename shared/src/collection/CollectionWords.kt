@@ -7,7 +7,7 @@ import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 
 /**
- * Les textes de la collection. Chaque carte a un titre, celui de son portrait (art/images.py l'écrit aussi sur l'image),
+ * Les textes de la collection. Chaque carte a un titre, celui de son portrait (`CARTES`, dans le fichier de sa famille, dans art/, l'écrit aussi sur l'image),
  * et une histoire qui raconte le gag et glisse le verbe de son âge : appelle, se faufile, désobéit, porte, devine, impose.
  */
 object CollectionWords {
@@ -25,10 +25,10 @@ object CollectionWords {
     fun tab(family: Family?) = family?.let(::family) ?: "Toutes"
 
     fun family(family: Family) = when (family) {
-        Family.Pirate -> "Pirates"
-        Family.Dino -> "Dinosaures"
-        Family.Ghost -> "Fantômes"
-        Family.Robot -> "Robots"
+        Family.Wig -> "Perruques"
+        Family.Knight -> "Chevaliers"
+        Family.Actor -> "Comédiens"
+        Family.Puppet -> "Marionnettes"
     }
 
     fun name(who: Member) = "${who.age}. " + Words.name(who).replaceFirstChar(Char::uppercase)
@@ -37,37 +37,37 @@ object CollectionWords {
     fun story(who: Member) = cards.getValue(who).second
 
     private val cards: Map<Member, Pair<String, String>> = listOf(
-        Family.Pirate to listOf(
-            "Le naufrage" to "A coulé le navire familial avec son hochet. Au premier cri, toute la famille accourt.",
-            "La planche" to "Puni, il devait marcher sur la planche. Il s'est faufilé jusqu'au bout et en a fait un plongeoir. Les requins l'attendent encore.",
-            "Le tatouage" to "Interdit de tatouage avant ses 18 ans. « MAMAM » n'en saura rien.",
-            "Le butin" to "Elle porte le coffre, le sabre et toute la famille. Le navire, lui, n'a pas tenu.",
-            "La longue-vue" to "Il voit venir le danger de très loin. Enfin, de très près, mais à l'envers.",
-            "Les termites" to "Plus de bois que d'os. Les termites attendent qu'il ait fini de parler. Ça peut durer.",
+        Family.Wig to listOf(
+            "L'héritière" to "Sa perruque pèse plus lourd qu'elle. Quand elle appelle, on soulève tout pour vérifier qu'elle est dessous.",
+            "Le buffet" to "Il se faufile sous la nappe du banquet. La pièce montée avance toute seule.",
+            "La teinture" to "Perruque blanche obligatoire. Il a désobéi : la sienne est verte, et le portrait de son père ne s'en remet pas.",
+            "La frégate" to "Elle porte un navire de guerre dans les cheveux. Il a déjà coulé deux cousins.",
+            "Le face-à-main" to "Il devine les dettes, les amants et l'heure du souper. Pas le chat qui vit dans sa coiffure.",
+            "Le lustre" to "Sa perruque a pris feu. Elle impose qu'on fasse comme si de rien n'était.",
         ),
-        Family.Dino to listOf(
-            "Le nid" to "Premier jour, première éruption. Il appelle sa mère, et c'est le volcan qui répond.",
-            "Cache-cache" to "Il se faufile dans n'importe quel arbre creux. La queue, elle, dépasse toujours. Celui qui cherche ne se cache pas du tout.",
-            "Le selfie" to "Interdit de téléphone pendant la fin du monde. Il a quand même pris la photo, et elle est réussie.",
-            "Le barbecue" to "Il porte la toque depuis trente millions d'années. La lave monte, mais on ne quitte pas un barbecue avant les saucisses.",
-            "Le tricot" to "Elle avait deviné l'ère glaciaire, d'où l'écharpe. Elle compte la finir avant le dégel.",
-            "Le musée" to "Le plus vieux pensionnaire du musée. Il impose le silence aux visiteurs, sauf quand il perd un os.",
+        Family.Knight to listOf(
+            "Le heaume" to "Né dans le casque de son père. Quand il appelle, ça résonne dans tout le château.",
+            "La trappe" to "Elle s'est faufilée dans l'armure de son père. Elle a même ajouté une porte.",
+            "La mèche" to "Casque obligatoire. Elle a désobéi, et fait percer le sien pour laisser passer sa mèche.",
+            "La monture" to "Son cheval était fatigué, alors il le porte. Le cheval trouve ça tout à fait normal.",
+            "Les mailles" to "Elle devine la taille de chacun d'un coup d'œil. Une maille à l'endroit, une maille en fer.",
+            "Le rocher" to "Il tire sur cette épée depuis soixante ans. Il impose à tout le monde d'attendre son tour.",
         ),
-        Family.Ghost to listOf(
-            "La veilleuse" to "Il a peur du noir et appelle à chaque cauchemar. Ce soir, c'est son mouchoir qui crie.",
-            "Le raccourci" to "Il se faufile à travers tous les murs pour sécher l'école. Celui-là était en béton armé.",
-            "La séance" to "On lui demande s'il y a quelqu'un. Il pousse le verre vers NON, très fier de lui.",
-            "La lessive" to "Elle porte le linge de toute la famille, chaînes comprises. Sous l'orage, ça sèche plus vite.",
-            "Le repos" to "Elle avait deviné qu'on s'ennuierait sous terre. Elle a apporté les maracas.",
-            "La pétanque" to "Il impose le terrain, les règles et le cochonnet. Le boulet est toujours attaché à sa cheville, mais c'est lui qui tire.",
+        Family.Actor to listOf(
+            "La malle" to "Née dans la malle aux costumes. Elle appelle, et le public croit que c'est dans la pièce.",
+            "Le dragon" to "Il s'est faufilé dans le dragon. Depuis, le dragon réclame un goûter.",
+            "La tomate" to "Interdit de répondre au public. Elle ne répond pas : elle renvoie.",
+            "Les rôles" to "Il porte tous les rôles. Il a rasé la moitié de sa moustache pour jouer aussi la princesse.",
+            "Le souffleur" to "Il devine le trou de mémoire avant l'acteur. Il lui souffle la réplique, et la fin de la pièce.",
+            "L'ingénue" to "Elle joue Juliette depuis soixante-dix ans. Elle impose qu'on lui en donne seize.",
         ),
-        Family.Robot to listOf(
-            "Le bain" to "Il adore le bain et appelle toute la maison pour le voir plonger. Les plombs, beaucoup moins.",
-            "Le cerf-volant" to "Il s'est faufilé dehors un soir d'orage. Il voulait de l'électricité gratuite.",
-            "La mise à jour" to "Il refuse la mise à jour depuis 1987. Quelque chose fume, mais c'est sûrement normal.",
-            "Les courses" to "Il porte toutes les courses d'un seul aimant. Les couteaux, eux, arrivent tout seuls.",
-            "La météo" to "Son baromètre a deviné juste : il annonce BEAU. La tornade n'a pas reçu le message.",
-            "La sécurité" to "Chef de la sécurité depuis l'invention de la vapeur. Il impose zéro jour sans accident, et il en est très fier.",
+        Family.Puppet to listOf(
+            "La couronne" to "La couronne lui sert de chaise haute. Il appelle, et tout le royaume apporte la purée.",
+            "La boîte" to "Elle s'est faufilée dans la boîte à surprise. Tout le monde a sursauté, surtout la surprise.",
+            "Les ciseaux" to "Interdit de toucher aux ciseaux. Le rideau est maintenant beaucoup plus court.",
+            "Les marmots" to "Elle porte un enfant au bout de chaque bras. Personne ne lui a demandé son avis.",
+            "Les cartes" to "Elle devine toujours ta carte. Elle en a cousu quatre dans sa manche.",
+            "Le bonnet" to "Il dort depuis le premier acte. Il impose qu'on joue tout bas.",
         ),
     ).flatMap { (family, cards) -> cards.mapIndexed { i, card -> Member(family, i + 1) to card } }.toMap()
 }

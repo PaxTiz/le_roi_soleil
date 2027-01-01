@@ -58,7 +58,7 @@ la place du matériel d'origine. Le joueur connaît déjà les quatre familles e
 
 | Notre jeu | Le vrai jeu | Notre variante | Le choix |
 |---|---|---|---|
-| **Les convertis** | L'othello, ou reversi | Un petit plateau de six sur six : les vivants contre les pas très vivants, qu'on retourne | Prendre beaucoup, ou bien se placer |
+| **Les convertis** | L'othello, ou reversi | Un petit plateau de six sur six : le côté cour contre le côté scène, qu'on retourne | Prendre beaucoup, ou bien se placer |
 | **Les espaliers** | Puissance 4 | On aligne quatre fruits, avec des cases déjà prises | Attaquer ou défendre |
 | **Les dominos des familles** | Les dominos | On raccorde une famille ou un âge, avec cinq pièces chacun | Se débarrasser d'une pièce, ou bloquer l'hôte |
 | **Le jardin à la française** | Carcassonne | Une dizaine de carrés de jardin à poser, seul, pour fermer des massifs | Un petit massif sûr, ou un grand qui rapporte |

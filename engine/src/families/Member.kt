@@ -1,9 +1,10 @@
 package solitaire.engine.families
 
-enum class Camp { Living, Undead }
+/** Les deux camps d'un théâtre : côté cour, ceux qui entourent le Roi ; côté scène, ceux qui s'en moquent. */
+enum class Camp { Court, Stage }
 
 enum class Family(val camp: Camp) {
-    Pirate(Camp.Living), Dino(Camp.Living), Ghost(Camp.Undead), Robot(Camp.Undead)
+    Wig(Camp.Court), Knight(Camp.Court), Actor(Camp.Stage), Puppet(Camp.Stage)
 }
 
 const val BABY = 1

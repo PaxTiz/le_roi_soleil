@@ -155,24 +155,24 @@ internal object JourneyWords {
     }
 
     fun title(tale: Tale) = when (tale) {
-        Tale.Trapdoor -> "Le fantôme coincé"
-        Tale.WoodenLeg -> "La jambe à vendre"
+        Tale.Trapdoor -> "Le souffleur coincé"
+        Tale.Helmet -> "Le heaume à vendre"
         Tale.Topiary -> "La tante taillée"
         Tale.Teapot -> "Le thé renversé"
         Tale.Minuet -> "Le menuet"
     }
 
     fun story(tale: Tale) = when (tale) {
-        Tale.Trapdoor -> "Un fantôme est coincé dans la trappe depuis 1682. « Surtout, prends ton temps ! J'ai une vue imprenable sur les chevilles. »"
-        Tale.WoodenLeg -> "Un pirate vend sa jambe de bois. « Elle brûle à merveille ! J'ai testé pendant que je la portais. »"
-        Tale.Topiary -> "Un dinosaure jardinier a taillé sa tante à la place du buisson. « Elle n'a jamais été aussi symétrique ! »"
-        Tale.Teapot -> "Un robot majordome a renversé le thé sur la robe de la Dame. « Il me faut un coupable avant qu'elle se retourne. Tu as une tête de coupable, c'est un compliment ! »"
-        Tale.Minuet -> "Une grand-mère fantôme attend son cavalier pour le menuet depuis 1661. « Il est sûrement en route. Il était déjà très lent de son vivant. »"
+        Tale.Trapdoor -> "Un souffleur est coincé dans la trappe depuis 1682. « Surtout, prends ton temps ! J'ai une vue imprenable sur les chevilles. »"
+        Tale.Helmet -> "Un Chevalier vend son heaume. « Une bougie dedans, et c'est une lanterne ! J'ai testé pendant que je le portais. »"
+        Tale.Topiary -> "Un jardinier a taillé la perruque de sa tante à la place du buisson. « Elle n'a jamais été aussi symétrique ! »"
+        Tale.Teapot -> "Une Marionnette a renversé le thé sur la robe de la Dame. « Il me faut un coupable avant qu'elle se retourne. Tu as une tête de coupable, c'est un compliment ! »"
+        Tale.Minuet -> "Une ingénue attend son cavalier pour le menuet depuis 1661. « Il est sûrement en route. Il était déjà très lent à l'entracte. »"
     }
 
     fun answer(tale: Tale, index: Int) = when (tale) {
         Tale.Trapdoor -> listOf("Le sortir de là", "Fouiller ses poches")
-        Tale.WoodenLeg -> listOf("Acheter la jambe", "Applaudir le pirate")
+        Tale.Helmet -> listOf("Acheter le heaume", "Applaudir le Chevalier")
         Tale.Topiary -> listOf("Admirer la tante", "Essayer la coupe")
         Tale.Teapot -> listOf("Accuser le chat", "Porter le chapeau")
         Tale.Minuet -> listOf("Danser avec elle", "Lui trouver un cavalier")
@@ -181,11 +181,11 @@ internal object JourneyWords {
     fun note(answer: Answer) = answer.bad?.let { "Une chance sur deux : ${gift(answer.good)}, ou ${gift(it)}" } ?: gift(answer.good)
 
     fun ending(tale: Tale, index: Int, lucky: Boolean) = when (tale) {
-        Tale.Trapdoor -> listOf("Il te remercie en traversant le mur. Il a oublié un passe-droit, et son boulet.", "Il n'en avait plus l'usage. Ça le chatouille, il est aux anges.")
-        Tale.WoodenLeg -> listOf("Une bougie se rallume, avec une petite odeur de rhum. Le pirate repart à cloche-pied, ravi.", "Il salue, tombe, salue encore. Le public jette des pièces.")
-        Tale.Topiary -> listOf("La tante est flattée. Elle te glisse des pièces, avec ce qu'il lui reste de bras.", if (lucky) "Coupe magnifique ! Deux passe-droits étaient cachés dans tes cheveux." else "Il a un peu raté la mèche. Celle de ta bougie.")
-        Tale.Teapot -> listOf("Il n'y a pas de chat. Le robot te paie quand même, pour la discrétion.", if (lucky) "La Dame te pardonne d'un coup d'éventail, et d'un passe-droit. Le robot pleure de l'huile." else "La Dame te fait payer la robe. Et le thé. Le robot, elle te l'offre.")
-        Tale.Minuet -> listOf(if (lucky) "Elle danse comme en 1661. Elle te rend une bougie : elle la tenait pour s'éclairer." else "Tu lui marches sur les pieds. Elle n'en a plus, mais elle te fait payer quand même.", "Tu lui présentes le Valet. Elle le trouve « très transparent ». Elle te glisse un pourboire.")
+        Tale.Trapdoor -> listOf("Il te remercie en te soufflant la fin de la pièce. Il a oublié un passe-droit, et son texte.", "Il te souffle dans quelle poche chercher. Ça le chatouille, il est aux anges.")
+        Tale.Helmet -> listOf("Une bougie se rallume derrière la visière. Le Chevalier repart tête nue, ravi de voir enfin où il va.", "Il salue, sa visière tombe, il salue encore. Le public jette des pièces.")
+        Tale.Topiary -> listOf("La tante est flattée. Elle te glisse des pièces, cachées dans ses dernières boucles.", if (lucky) "Coupe magnifique ! Deux passe-droits étaient cachés dans tes cheveux." else "Il a un peu raté la mèche. Celle de ta bougie.")
+        Tale.Teapot -> listOf("Il n'y a pas de chat. La Marionnette te paie quand même, pour la discrétion.", if (lucky) "La Dame te pardonne d'un coup d'éventail, et d'un passe-droit. La Marionnette pleure de la sciure." else "La Dame te fait payer la robe. Et le thé. La Marionnette, elle te l'offre.")
+        Tale.Minuet -> listOf(if (lucky) "Elle danse comme en 1661. Elle te rend une bougie : elle la tenait pour s'éclairer." else "Tu lui marches sur les pieds. Elle trouve ça très 1661, mais elle te fait payer quand même.", "Tu lui présentes le Valet. Elle le trouve « un peu jeune ». Elle te glisse un pourboire.")
     }[index]
 
     const val WON = "La Dame est vaincue"

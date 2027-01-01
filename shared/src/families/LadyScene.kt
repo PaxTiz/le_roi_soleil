@@ -96,7 +96,8 @@ internal fun AskScene(controller: FamilyController, layout: FamilyLayout, width:
     // Sur téléphone, des cartes assez grandes pour le doigt.
     val size = if (layout.margin.handheld == null) 1f else 1.1f
     val gap = if (size == 1f) 8f else 16f
-    val label = if (size == 1f) 118f else 150f
+    // Assez large pour « Marionnette » d'un seul tenant.
+    val label = if (size == 1f) 138f else 175f
     val arrival = remember { Animatable(0f) }
     LaunchedEffect(Unit) { arrival.animateTo(1f, tween(320, easing = FastOutSlowInEasing)) }
     val state = controller.state

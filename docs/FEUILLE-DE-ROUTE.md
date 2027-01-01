@@ -299,7 +299,7 @@ Pour la développer :
   planches, la rampe, puis les têtes du public en ombres chinoises au premier plan.
 - **Le retournement** : on regarde la scène depuis le balcon depuis le début du jeu. Le Joker nous désigne : le public,
   c'était nous. Maintenant, c'est nous qu'on regarde.
-- **Qui est dans la salle** : ceux qu'on a croisés, le fantôme de la trappe, la tante taillée, le rôti, et les trois
+- **Qui est dans la salle** : ceux qu'on a croisés, le souffleur de la trappe, la tante taillée, le rôti, et les trois
   adversaires vaincus, au premier rang, qui commentent.
 - **Le public comme règle** : il aime le panache. Un beau coup le fait applaudir, un coup prudent le fait bâiller, et le
   Joker se nourrit de ses rires. Ça tient en une phrase : « gagne la salle, pas seulement la partie ».

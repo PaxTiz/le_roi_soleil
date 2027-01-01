@@ -262,7 +262,7 @@ class FamilyPlayTest {
     /** Le nom le plus long débordait de son étiquette. */
     @Test
     fun `the longest claim fits on one line`() {
-        val save = played { s -> s.state.battle?.claims?.any { it.age == 5 && it.family.name == "Dino" } == true }
+        val save = played { s -> s.state.battle?.claims?.any { it.age == 5 && it.family.name == "Knight" } == true }
         Screenplay(save).use { play ->
             play.choose("Une table"); play.choose("Le Valet"); play.choose("Reprendre la table")
             play.wait(1.5f); play.shot("b0-grand-parent")

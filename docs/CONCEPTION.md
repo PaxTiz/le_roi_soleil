@@ -46,15 +46,19 @@ manque. Détail dans la [feuille de route](FEUILLE-DE-ROUTE.md#2-la-boucle-du-je
 
 ### Quatre familles (décidé)
 
-Elles remplacent cœur, pique, trèfle et carreau. L'alternance rouge/noir devient l'alternance entre les
-**vivants** et les **pas très vivants**.
+Elles remplacent cœur, pique, trèfle et carreau. L'alternance rouge/noir devient l'alternance entre le
+**côté cour**, ceux qui entourent le Roi, et le **côté scène**, ceux qui s'en moquent : moitié royauté, moitié théâtre.
 
 | Famille | Camp | Le bébé | L'ancêtre |
 |---|---|---|---|
-| Pirates | Vivants | Un crochet, et une bombe pour hochet | Plus de bois que de jambes |
-| Dinosaures | Vivants | Encore dans l'œuf | Un fossile |
-| Fantômes | Pas très vivants | Sous un mouchoir | Un drap rapiécé, avec boulet |
-| Robots | Pas très vivants | Un grille-pain | Une machine à vapeur |
+| Perruques, des nobles | Cour | Cachée sous une perruque plus lourde qu'elle | Sa perruque a pris feu |
+| Chevaliers | Cour | Dans le casque de son père | Il tire sur son épée depuis soixante ans |
+| Comédiens, un théâtre ambulant | Scène | Née dans la malle aux costumes | Elle joue Juliette depuis soixante-dix ans |
+| Marionnettes, la famille royale en caricature | Scène | La couronne pour chaise haute | En bonnet de nuit |
+
+Chaque famille est une **vraie pyramide d'âge**, du bébé à l'ancêtre, et compte trois personnages féminins et trois
+masculins ; chaque âge, deux et deux. Les pirates, les dinosaures, les fantômes et les robots du début sont sortis : ils
+n'avaient rien à faire dans un théâtre de la cour.
 
 Une famille ne porte qu'une couleur, un symbole et son camp. Les compétences viennent de l'âge, pour ne pas
 avoir deux systèmes à retenir. Des pouvoirs propres aux familles pourront arriver plus tard, comme
@@ -156,7 +160,7 @@ Simulé sans les compétences, avec trois cartes disponibles : 42 % de victoires
 
 Au solitaire, il manque toujours une carte : ici, c'est elle qui l'a en main.
 
-- « Dans la famille Pirate, je voudrais la grand-mère. » Si elle l'a, elle la donne.
+- « Dans la famille Perruque, je voudrais l'enfant. » Si elle l'a, elle la donne.
 - Sinon, « Pioche ! », et elle prend une carte de notre pioche.
 - Puis c'est à elle de demander. Il faut déjà posséder une carte d'une famille pour en demander une autre :
   ses questions trahissent donc ce qu'elle cache.
@@ -354,7 +358,7 @@ Maquette dessinée par `art/carte/carte.py`.
 - On commence avec deux compétences, enfant et parent. **Celles que le peintre réveille sont acquises pour toujours**,
   même si l'aventure est perdue. C'est le seul déblocage permanent pour l'instant.
 - Le souper donne 6 pièces si les trois bougies brûlent déjà.
-- Trois rencontres dans les jardins : le fantôme coincé, la jambe à vendre, la tante taillée. Deux dans les salons :
+- Trois rencontres dans les jardins : le souffleur coincé, le heaume à vendre, la tante taillée. Deux dans les salons :
   le thé renversé et le menuet.
 - **La trappe s'ouvre une fois par aventure**, dans les jardins seulement, à la deuxième ou à la troisième étape, sauf
   sur une table. On tombe à une table contre le Valet, puis on remonte et on retrouve l'étape prévue.
@@ -421,8 +425,8 @@ histoires de famille. Quelques pistes :
 
 - Un **dessin animé en 2D pour adultes**. Rick et Morty sert de repère pour le ton, pas de modèle à copier.
 - Ni pixel art, ni réalisme (même peint), ni 3D. Une profondeur en 2,5D est possible pour le Valet, la Dame et le Roi.
-- **La situation est dramatique, le personnage est ravi.** L'ado dinosaure prend un selfie, la météorite arrive
-  derrière lui. Les personnages sont vivants et sûrs d'eux, jamais déprimés.
+- **La situation est dramatique, le personnage est ravi.** La perruque de l'ancêtre a pris feu, elle
+  fait comme si de rien n'était. Les personnages sont vivants et sûrs d'eux, jamais déprimés.
 - **Le solitaire classique reste dans le jeu, en pixel art** : c'est de là que tout est parti. Il n'est ni à redessiner, ni à retirer.
 - Application de bureau en Kotlin, interface entièrement sur mesure, aucune trace de Material Design. Police Lexend.
 - Le jeu doit rester lisible avec une **vue floue en fin de soirée**. Une information importante passe par la
@@ -431,10 +435,10 @@ histoires de famille. Quelques pistes :
 ![Quelques cartes et le Valet](style.webp)
 
 - Dessin simple et expressif, trait d'encre irrégulier, couleurs vives, une seule ombre franche.
-- **Un seul personnage par carte** : la météorite et la lune sont des objets, sans visage ni émotion.
+- **Un seul personnage important par carte** : les objets et les animaux ne lui volent pas la vedette.
 - Du tarot, seulement le cadre, un titre solennel, une auréole et des rayons en retrait.
 - Un léger effet de carte ancienne : hachures dans les ombres, grain du papier, bords patinés.
-- Cadre clair pour les vivants, cadre sombre pour les pas très vivants.
+- Cadre clair côté cour, cadre sombre côté scène.
 - **Une touche Louis XIV, discrète** : coins rentrants des boiseries, parquet de Versailles et soleil au dos des cartes,
   salon lambrissé pour la bataille, quelques répliques. Pas de fleurs de lys, pas de dorures partout. Le décor est
   d'époque, les gags peuvent être anachroniques.
@@ -492,19 +496,20 @@ de la couronne volée au Roi ; aucun or sur son bonnet, pour ne pas brouiller la
 
 Chaque gag fait un clin d'œil au verbe de l'âge, pour aider à retenir les compétences. Dans la collection, chaque carte
 a aussi une courte histoire qui raconte son gag et glisse ce verbe (`CollectionWords.kt`). Les 24 portraits sont
-dessinés dans `art/portraits.py`.
+dessinés dans un fichier par famille (`art/perruques.py`, `chevaliers.py`, `comediens.py`, `marionnettes.py`), avec ce
+qu'ils partagent dans `art/visages.py`.
 
-| Âge | Pirates | Dinosaures | Fantômes | Robots |
+| Âge | Perruques | Chevaliers | Comédiens | Marionnettes |
 |---|---|---|---|---|
-| 1. Bébé | Le naufrage | Le nid : il sort de l'œuf au bord d'un volcan en éruption | La veilleuse : sous son mouchoir, il tient une bougie, et le mouchoir prend feu | Le bain : un grille-pain dans sa baignoire, avec un canard |
-| 2. Enfant | La planche : il saute en brassards, au-dessus d'un aileron | Cache-cache : il s'est faufilé dans un arbre creux, la queue dépasse, une patte géante à côté | Le raccourci : coincé à mi-corps dans un mur, cartable au dos | Le cerf-volant : sous l'orage, la foudre tombe sur la ficelle |
-| 3. Ado | Le tatouage : « MAMAM », de travers | Le selfie | La séance : il pousse le verre vers « NON » | La mise à jour : bloquée à 99 %, l'écran dit « NON », il fume |
-| 4. Parent | Le butin : le coffre sur le dos, le sabre entre les dents, le navire explose | Le barbecue : en tablier « MEILLEUR PAPA », sur la lave qui monte | La lessive : les draps sous l'orage, la foudre sur le fil | Les courses : bras aimantés, des couteaux volent vers lui |
-| 5. Grand-parent | La longue-vue : par le mauvais bout, le kraken derrière | Le tricot : prise dans la glace, elle tricote une écharpe | Le repos | La météo : le baromètre dit « BEAU », une tornade arrive |
-| 6. Ancêtre | Les termites : deux jambes de bois grignotées, chope levée | Le musée : un squelette sous « NE PAS TOUCHER », qui perd un os | La pétanque : il lance son boulet, toujours enchaîné, vers le vide | La sécurité |
+| 1. Bébé | L'héritière : une énorme perruque, et elle dessous | Le heaume : dans le casque de son père | La malle : née dans les costumes | La couronne : elle lui sert de chaise haute |
+| 2. Enfant | Le buffet : sous la nappe, la pièce montée avance | La trappe : dans l'armure de son père, avec une porte | Le dragon : il réclame un goûter | La boîte : à surprise, et la surprise sursaute |
+| 3. Ado | La teinture : verte | La mèche : elle dépasse du casque | La tomate : elle la renvoie au public | Les ciseaux : il a raccourci le rideau |
+| 4. Parent | La frégate : un navire de guerre dans les cheveux | La monture : il porte son cheval | Les rôles : tous les chapeaux, une moitié de moustache | Les marmots : un enfant au bout de chaque bras |
+| 5. Grand-parent | Le face-à-main : il devine tout, sauf le chat dans sa coiffure | Les mailles : elle tricote une cotte | Le souffleur : il souffle aussi la fin | Les cartes : elle devine la tienne, quatre dans la manche |
+| 6. Ancêtre | Le lustre : sa perruque brûle | Le rocher : l'épée ne vient toujours pas | L'ingénue : des tresses blondes sur des cheveux blancs | Le bonnet : il dort, on joue tout bas |
 
 Pour rester lisible en petit, un portrait est un **plan serré** : la tête occupe la moitié de la largeur de la carte, et
-l'âge se reconnaît à la silhouette (brassards, appareil dentaire, tricorne, barbe blanche…).
+l'âge se reconnaît à la silhouette (casque trop grand, tresses, moustache, barbe blanche…).
 
 **À faire**
 
