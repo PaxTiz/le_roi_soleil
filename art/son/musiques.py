@@ -107,4 +107,4 @@ MUSIQUES=dict(cour=cour,**allures("valet",valet_boucle,-21.3))
 if __name__=="__main__":
     import adversaires; MUSIQUES.update(adversaires.MUSIQUES)
     out=Path(sys.argv[1]); choix=sys.argv[2:] or MUSIQUES
-    for n in choix: x=MUSIQUES[n](); ecrit(out/f"{n}.wav",x); print(f"{n:14} {x.shape[1]/SR:6.2f} s  crete {np.abs(x).max():.2f}  niveau {niveau(x):.1f}")
+    for n in choix: _tour.clear(); x=MUSIQUES[n](); ecrit(out/f"{n}.wav",x); print(f"{n:14} {x.shape[1]/SR:6.2f} s  crete {np.abs(x).max():.2f}  niveau {niveau(x):.1f}")

@@ -279,15 +279,11 @@ pincée qui monte avec la fondation, et des voix qui marmonnent. Le solitaire cl
 - **Des volumes séparés** (fait) : général, musique et bruitages. Le détail est dans [REGLAGES.md](REGLAGES.md).
 - **Une idée de plus** : le public qui s'installe, qui tousse, qui applaudit.
 
-**D'où viennent les sons** : tout est dans le domaine public (CC0), sauf le chœur. Les instruments : VCSL et VSCO 2 Community Edition, de
-Versilian Studios. Les cartes, le bois et les voix : Kenney (voix de Jeffrey M. Smith et de Giselle). Les citer n'est pas
+**D'où viennent les sons** : tout est dans le domaine public (CC0). Les instruments : VCSL et VSCO 2 Community Edition, de Versilian
+Studios. Les cartes, le bois et les voix : Kenney (voix de Jeffrey M. Smith et de Giselle). Les citer n'est pas
 obligatoire, mais ils ont leur place dans la page « À propos ». Pour tout refaire, voir `art/son/` : `banque.py` télécharge
 les enregistrements, `bruitages.py` fabrique les bruitages du jeu, `musiques.py` et
 `adversaires.py` contiennent les partitions, et `paquet.py` range les musiques dans le jeu (8 Mo).
-
-**Le chœur doit être cité** (licence CC BY 4.0, usage commercial permis), dans la page « À propos » du jeu : « Choir samples
-derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, https://doi.org/10.5281/zenodo.1442513,
-epic-choir by thepok. Modified. » Il ne sert qu'au Roi et au Joker.
 
 ## 6. Le Joker
 

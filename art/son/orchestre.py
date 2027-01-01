@@ -50,13 +50,6 @@ def range_(): # mesure la hauteur, l'attaque et la force de chaque note
     (BANQUE/"index.json").write_text(json.dumps(idx)); return idx
 @lru_cache(None)
 def index(): f=BANQUE/"index.json"; return json.loads(f.read_text()) if f.exists() else range_()
-@lru_cache(None)
-def choristes(jeu): # "B_oh" : les basses (ou T, les tenors, S, les sopranos) sur une voyelle ; trois forces
-    o=[]
-    for v,f_ in enumerate(("p","mf","f")):
-        for f in sorted((BANQUE/"choeur/samples"/jeu[0]).glob(f"{jeu}_{f_}_*.wav")):
-            q=re.search(r"_([A-G])(s?)(\d)$",f.stem); m=np.abs(lis(str(f))).max(0); e=np.convolve(m,np.ones(882)/882,"same"); pic=e[:2*SR].max(); o.append((str(f.relative_to(BANQUE)),v,float(midi(q[1]+"#"*len(q[2])+q[3])),int(np.argmax(e>.6*pic))/SR,float(pic*1.25)))
-    assert o,jeu; return o
 @njit(cache=True)
 def _etire(x,r,n,debut): # relit l'enregistrement un peu plus vite ou plus lentement, sans perte (sinus cardinal)
     o=np.zeros((2,n)); c=min(1.,1/r); L=x.shape[1]
@@ -69,11 +62,10 @@ def _etire(x,r,n,debut): # relit l'enregistrement un peu plus vite ou plus lente
     return o
 _tour={}
 def joue(jeu,note,duree,force=.7,fin=.15,laisse=False): # rend (le son, son avance sur le temps)
-    l=choristes(jeu) if jeu[1]=="_" else index()[jeu]; m=midi(note); nv=max(x[1] for x in l)+1; v=min(nv-1,int(force*nv*.999)); choix=sorted((x for x in l if x[1]==v),key=lambda x:abs(x[2]-m)); proches=[x for x in choix if abs(x[2]-m)<abs(choix[0][2]-m)+.6][:4]
+    l=index()[jeu]; m=midi(note); nv=max(x[1] for x in l)+1; v=min(nv-1,int(force*nv*.999)); choix=sorted((x for x in l if x[1]==v),key=lambda x:abs(x[2]-m)); proches=[x for x in choix if abs(x[2]-m)<abs(choix[0][2]-m)+.6][:4]
     k=(jeu,round(m)); _tour[k]=_tour.get(k,-1)+1; f,_,hauteur,at,pic=proches[_tour[k]%len(proches)]; r=2**((m-hauteur)/12); x=lis(str(BANQUE/f)); avance=min(at/r,.09)
     n=int((duree+avance+fin)*SR) if not laisse else int(min(x.shape[1]/r,(duree+3.5)*SR)); y=_etire(x,r,n,0.)/pic*.16; k=min(n,int(fin*SR)); y[:,n-k:]*=np.cos(np.linspace(0,np.pi/2,k))**2
     if jeu=="archet": y=1.9*np.array([filtre(c,"low",2600) for c in y]) # le psalterion a archet est strident : assombri, il devient une vieille lyre du Nord
-    if jeu[:2] in("B_","T_"): y=np.array([filtre(c,"low",2300,1) for c in y])*1.1 # moins d'opera, plus de banquet
     return y*(.35+.65*force),avance
 class Salle(Scene): # une scene ou l'on pose des musiciens
     extrait=(0,1) # la part du morceau qu'on garde : elle boucle sur elle-meme, jouee exactement comme dans le morceau entier
