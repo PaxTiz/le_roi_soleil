@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Offset
 import solitaire.app.Sfx
 import solitaire.app.Sound
 import solitaire.app.collection.CollectionController
+import solitaire.app.music.Theme
+import solitaire.app.music.Tune
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
 import solitaire.engine.families.Battle
@@ -114,6 +116,9 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     /** Qui est assis en face. */
     val rival: Rival get() = session?.game?.rival ?: save.rules.rival
+
+    /** La musique de l'adversaire, pressée pendant une bataille ou les 7 familles, du début à la fin de la scène. */
+    val tune: Tune get() = Tune(if (rival == Rival.Lady) Theme.Lady else Theme.Valet, fight = inBattle || state.asking && !state.over)
 
     /** Aux 7 familles, la carte que l'indice conseille de demander. */
     var suggested: Member? by mutableStateOf(null)
@@ -439,7 +444,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         val ended = verdict?.ended ?: return
         unveiled++
         if (unveiled <= LANES) sound.play(when (ended.lanes[unveiled - 1].outcome) {
-            Outcome.Win -> Sfx.Hint
+            Outcome.Win -> Sfx.Score
             Outcome.Tie -> Sfx.Place
             Outcome.Loss -> Sfx.Refused
         }) else {
@@ -476,10 +481,12 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     private fun play(action: Action): Boolean {
         val happenings = session?.play(action) ?: return false
-        settleHands()
-        refresh()
-        happenings.forEach(::react)
-        if (rival == Rival.Lady) tell(happenings)
+        sound.together {
+            settleHands()
+            refresh()
+            happenings.forEach(::react)
+            if (rival == Rival.Lady) tell(happenings)
+        }
         return true
     }
 
@@ -502,7 +509,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         }
         if (parts.isNotEmpty()) speech = parts.joinToString(" ")
         insists = happenings.any { it is Happening.LadyAsked }
-        happenings.forEach { if (it is Happening.Answered || it is Happening.LadyAsked) sound.play(if ((it as? Happening.Answered)?.granted == true) Sfx.Hint else Sfx.Place) }
+        happenings.forEach { if (it is Happening.Answered || it is Happening.LadyAsked) sound.play(if ((it as? Happening.Answered)?.granted == true) Sfx.Score else Sfx.Place) }
     }
 
     private fun pick(lines: List<String>) = lines.random()

@@ -18,6 +18,8 @@ import solitaire.app.journey.JourneyStore
 import solitaire.app.journey.JourneyWords
 import solitaire.app.kit.PaneScroll
 import solitaire.app.kit.Setting
+import solitaire.app.music.Theme
+import solitaire.app.music.Tune
 import solitaire.engine.Card
 import solitaire.engine.Event
 import solitaire.engine.Game
@@ -38,6 +40,37 @@ enum class Dialog { NewGame, Settings, Victory }
 
 /** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. [cards] : les cartes qui l'illustrent, si elle en a. */
 class MenuItem(val label: String, val note: String = "", val cards: Int = 0, val action: () -> Unit)
+
+/** Un volume, de 1 à 100, qu'on peut couper sans l'oublier. */
+private class Fader(volume: Int, on: Boolean) {
+    var volume by mutableStateOf(volume)
+        private set
+    var on by mutableStateOf(on)
+        private set
+
+    /** Là où en est le curseur, tant qu'on ne l'a pas lâché. */
+    private var sliding: Int? by mutableStateOf(null)
+
+    /** Ce que montre le curseur : zéro quand c'est coupé. */
+    val level: Int get() = sliding ?: if (on) volume else 0
+
+    fun slide(to: Int) {
+        sliding = to
+    }
+
+    /** Le curseur est lâché. À zéro, c'est coupé, et l'ancien volume reste gardé. Faux s'il n'avait pas bougé. */
+    fun settle(): Boolean {
+        val chosen = sliding ?: return false
+        sliding = null
+        on = chosen > 0
+        if (on) volume = chosen
+        return true
+    }
+
+    fun toggle() {
+        on = !on
+    }
+}
 
 /** Cartes saisies par le joueur. */
 class Grab(val pile: Pile, val cards: List<Card>)
@@ -89,17 +122,24 @@ class GameController(
 
     /** Les panneaux ouverts, à faire défiler au clavier. */
     val panes = PaneScroll()
-    var soundOn by mutableStateOf(save.sound)
-        private set
 
-    /** Le volume choisi, de 1 à 100. Couper le son ne l'oublie pas. */
-    private var volume by mutableStateOf(save.volume)
+    /** Le volume général, puis celui de la musique et celui des bruitages, qui s'y ajoutent. */
+    private val general = Fader(save.volume, save.sound)
+    private val music = Fader(save.music, save.musicOn)
+    private val effects = Fader(save.effects, save.effectsOn)
+    val soundOn: Boolean get() = general.on
 
-    /** Là où en est le curseur, tant qu'on ne l'a pas lâché. */
-    private var sliding: Int? by mutableStateOf(null)
+    /** Ce que montre le curseur du volume général : zéro quand le son est coupé. */
+    val level: Int get() = general.level
 
-    /** Ce que montre le curseur : zéro quand le son est coupé. */
-    val level: Int get() = sliding ?: if (soundOn) volume else 0
+    /** La musique du moment : celle de l'adversaire quand on est à sa table, celle de la cour partout ailleurs. */
+    val tune: Tune?
+        get() = when {
+            screen == Screen.Intro -> null
+            screen == Screen.Families -> families.tune
+            screen == Screen.Journey -> journey.tune
+            else -> Tune(Theme.Court)
+        }
 
     /** Les coups qui finiraient la partie tout seuls, quand c'est possible. */
     var finishPlan: List<Move>? by mutableStateOf(session.game.autoFinish(session.state))
@@ -119,11 +159,13 @@ class GameController(
 
     /** Tous les réglages, au menu comme en pleine partie. */
     val settings: List<Setting> = listOf(
-        Setting.Slider(
-            "Volume", "Les cartes, les voix et le cor de chasse." + if (keyboard) " S : couper le son." else "",
-            { level }, { sliding = it }, ::settleVolume, ::toggleSound,
-        ),
+        slider("Volume", "Tout le théâtre d'un coup." + if (keyboard) " S\u00A0:\u00A0couper le son." else "", general),
+        slider("Musique", "L'orchestre, caché sous la scène. Il entend tout.", music),
+        slider("Bruitages", "Les cartes, les voix et le cor de chasse.", effects),
     )
+
+    private fun slider(label: String, note: String, fader: Fader) =
+        Setting.Slider(label, note, { fader.level }, { fader.slide(it); applySound() }, { if (fader.settle()) soundChanged() }, { fader.toggle(); soundChanged() })
 
     // --- Menus ---
 
@@ -425,27 +467,19 @@ class GameController(
     }
 
     fun toggleSound() {
-        soundOn = !soundOn
+        general.toggle()
+        soundChanged()
+    }
+
+    /** Le curseur est lâché : on entend aussitôt le volume choisi. */
+    private fun soundChanged() {
         applySound()
         sound.play(Sfx.Click)
         persist()
     }
 
-    /** Le curseur est lâché : on entend aussitôt le volume choisi. À zéro, le son est coupé, et l'ancien volume reste gardé. */
-    private fun settleVolume() {
-        val chosen = sliding ?: return
-        sliding = null
-        soundOn = chosen > 0
-        if (chosen > 0) volume = chosen
-        applySound()
-        sound.play(Sfx.Click)
-        persist()
-    }
-
-    private fun applySound() {
-        sound.enabled = soundOn
-        sound.volume = volume / 100f
-    }
+    /** La musique suit le curseur pendant qu'il glisse. */
+    private fun applySound() = sound.level(effects = general.level * effects.level / 10_000f, music = general.level * music.level / 10_000f)
 
     /** Au clavier, règle d'un cran le curseur désigné dans les réglages. Faux s'il n'y a rien à régler. */
     fun nudge(step: Int): Boolean {
@@ -461,7 +495,7 @@ class GameController(
     private fun play(move: Move) {
         val events = session.play(move) ?: return
         refresh()
-        events.forEach(::react)
+        sound.together { events.forEach(::react) }
     }
 
     private fun refresh(deal: Boolean = false) {
@@ -506,7 +540,7 @@ class GameController(
     }
 
     private fun persist() {
-        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record, soundOn, volume)
+        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record, general.on, general.volume, music.on, music.volume, effects.on, effects.volume)
         saves.store(save)
     }
 }

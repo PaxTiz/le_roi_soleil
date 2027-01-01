@@ -7,6 +7,10 @@ data class SavedGame(
     val record: Int = 0,
     val sound: Boolean = true,
     val volume: Int = 80,
+    val musicOn: Boolean = true,
+    val music: Int = 70,
+    val effectsOn: Boolean = true,
+    val effects: Int = 100,
 )
 
 /** Partie en cours et réglages. Un fichier illisible est ignoré. */
@@ -14,13 +18,18 @@ class SaveStore(private val file: SaveFile = defaultSaveFile()) {
 
     fun load(): SavedGame {
         val values = file.read()
+        fun volume(key: String, usual: Int) = values[key]?.toIntOrNull()?.takeIf { it in 1..100 } ?: usual
         return SavedGame(
             seed = values["seed"]?.toLongOrNull(),
             drawCount = values["drawCount"]?.toIntOrNull()?.takeIf { it in 1..3 } ?: 1,
             moves = values["moves"].orEmpty(),
             record = values["record"]?.toIntOrNull() ?: 0,
             sound = values["sound"] != "false",
-            volume = values["volume"]?.toIntOrNull()?.takeIf { it in 1..100 } ?: 80,
+            volume = volume("volume", 80),
+            musicOn = values["musicOn"] != "false",
+            music = volume("music", 70),
+            effectsOn = values["effectsOn"] != "false",
+            effects = volume("effects", 100),
         )
     }
 
@@ -32,6 +41,10 @@ class SaveStore(private val file: SaveFile = defaultSaveFile()) {
             put("record", game.record.toString())
             put("sound", game.sound.toString())
             put("volume", game.volume.toString())
+            put("musicOn", game.musicOn.toString())
+            put("music", game.music.toString())
+            put("effectsOn", game.effectsOn.toString())
+            put("effects", game.effects.toString())
         },
     )
 

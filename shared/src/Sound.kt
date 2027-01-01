@@ -1,5 +1,7 @@
 package solitaire.app
 
+import solitaire.app.music.Music
+import solitaire.app.music.Tune
 import kotlin.random.Random
 
 /** Échantillons par seconde, sur 16 bits signés, petit-boutistes, en mono. */
@@ -11,15 +13,21 @@ internal expect class Speaker() {
     fun play(key: Any, volume: Float, samples: () -> ByteArray, failed: () -> Unit)
 }
 
-/** Un bruitage : des enregistrements de vraies cartes, de bois et d'instruments. [takes] versions de [file], pour ne pas se répéter. */
-enum class Sfx(val file: String, val takes: Int = 1) {
+/**
+ * Un bruitage : des enregistrements de vraies cartes, de bois et d'instruments. [takes] versions de [file], pour ne pas se
+ * répéter. [weight] : quand un seul geste en demande plusieurs, on n'entend que celui qui en dit le plus.
+ */
+enum class Sfx(val file: String, val takes: Int = 1, internal val weight: Int = 1) {
     Click("clic", 3),
     Draw("pioche", 5),
     Recycle("retourne", 2),
     Place("pose", 4),
-    Refused("refus"),
+    Refused("refus", weight = 5),
     Undo("annule", 3),
-    Hint("indice"),
+    Hint("indice", 2, weight = 3),
+
+    /** Un point pour le joueur : une manche, une carte obtenue, une bonne affaire. */
+    Score("manche", 3, weight = 4),
     Step("pas", 5),
     Blow("souffle", 2),
     Fall("chute"),
@@ -33,8 +41,8 @@ enum class Sfx(val file: String, val takes: Int = 1) {
 
     /** Un treuil qui tourne, cran par cran. */
     Winch("treuil", 2),
-    Deal("distribue", 2),
-    Victory("victoire"),
+    Deal("distribue", 2, weight = 2),
+    Victory("victoire", weight = 6),
 }
 
 /** La voix d'un personnage quand il parle : des syllabes sans mots. */
@@ -46,24 +54,77 @@ enum class Voice(val file: String) {
     Lady("dame"),
 }
 
-/** Les sons du jeu, rangés dans `files/sons/`. Ils sont fabriqués par `art/son/bruitages.py`. */
+/**
+ * Les sons du jeu. Les bruitages, rangés dans `files/sons/`, sont fabriqués par `art/son/bruitages.py` ; les musiques, dans
+ * `files/musiques/`, par `art/son/musiques.py`.
+ */
 class Sound(available: Boolean = true) {
-    var enabled = true
-
-    /** Ce que montre le curseur, de 0 à 1. */
-    var volume = 1f
+    private var enabled = true
+    private var effects = 1f
     private val speaker = if (available) Speaker() else null
+    private val music = if (available) Music() else null
+
+    /** Règle les volumes, tels que les curseurs les montrent, de 0 à 1. */
+    fun level(effects: Float, music: Float) {
+        // L'oreille entend mal les petits écarts quand c'est fort : au carré, la moitié du curseur sonne à peu près moitié moins fort.
+        this.effects = effects * effects
+        this.music?.loud = music * music
+    }
+
+    /** La musique à jouer, ou rien. Elle change d'elle-même à la bonne mesure. */
+    fun play(tune: Tune?) {
+        music?.tune = tune
+    }
+
+    /** Le jeu revient à l'écran, ou le quitte : la musique s'arrête avec lui. */
+    fun wake() = music?.wake()
+    fun sleep() = music?.sleep()
 
     /** La dernière version jouée de chaque son. */
     private val last = HashMap<String, Int>()
 
-    fun play(sfx: Sfx) = play(sfx.file, another(sfx.file, sfx.takes))
+    fun play(sfx: Sfx) = ask(sfx.weight) {
+        if (sfx == Sfx.Victory) music?.hush(2.2f)
+        play(sfx.file, another(sfx.file, sfx.takes))
+    }
 
     /** Plus la carte est haute, plus la note est aiguë : on entend la fondation monter. */
-    fun playFoundation(rank: Int) = play("fondation", (rank - 1).coerceIn(0, RANKS - 1))
+    fun playFoundation(rank: Int) = ask(FOUNDATION) { play("fondation", (rank - 1).coerceIn(0, RANKS - 1)) }
 
-    /** Une syllabe de babil. */
-    fun babble(voice: Voice) = play(voice.file, another(voice.file, SYLLABLES))
+    /** La [count]e syllabe d'une réplique. Il en marmonne quelques-unes, de plus en plus bas ; la suite s'écrit en silence. */
+    fun babble(voice: Voice, count: Int) {
+        val strength = VOICE * ((MUMBLED - count) / (MUMBLED / 2f)).coerceAtMost(1f)
+        if (strength <= 0f) return
+        music?.hush(.4f)
+        play(voice.file, another(voice.file, SYLLABLES), strength)
+    }
+
+    /** Le son le plus parlant que demande le geste en cours, tant que [together] les rassemble. */
+    private var chosen: (() -> Unit)? = null
+    private var weight = 0
+    private var gathering = false
+
+    /** Tout ce que [act] veut faire entendre tient en un seul son : plusieurs à la fois ne font que du bruit. */
+    fun together(act: () -> Unit) {
+        if (gathering) return act()
+        gathering = true
+        try {
+            act()
+        } finally {
+            gathering = false
+            val sound = chosen
+            chosen = null
+            weight = 0
+            sound?.invoke()
+        }
+    }
+
+    private fun ask(weight: Int, sound: () -> Unit) {
+        if (!gathering) return sound()
+        if (weight <= this.weight) return
+        this.weight = weight
+        chosen = sound
+    }
 
     /** Une version au hasard, mais jamais deux fois la même de suite. */
     private fun another(file: String, takes: Int): Int {
@@ -73,17 +134,21 @@ class Sound(available: Boolean = true) {
         return take
     }
 
-    private fun play(file: String, take: Int) {
-        if (!enabled) return
+    private fun play(file: String, take: Int, strength: Float = 1f) {
+        if (!enabled || effects == 0f) return
         // Pas de sortie audio : le jeu reste jouable en silence.
-        // L'oreille entend mal les petits écarts quand c'est fort : au carré, la moitié du curseur sonne à peu près moitié moins fort.
-        speaker?.play("$file-$take", volume * volume, { samples(file, take) }) { enabled = false }
+        speaker?.play("$file-$take", effects * strength, { samples(file, take) }) { enabled = false }
     }
 
     companion object {
         /** Les treize cartes d'une fondation, de l'as au roi. */
         internal const val RANKS = 13
         internal const val SYLLABLES = 8
+
+        /** Ce qu'une réplique fait entendre de syllabes, et leur force : les voix étaient bien plus fortes que les cartes. */
+        private const val MUMBLED = 12
+        private const val VOICE = .5f
+        private const val FOUNDATION = 2
 
         /** L'en-tête d'un fichier WAV, avant ses échantillons. */
         private const val HEADER = 44

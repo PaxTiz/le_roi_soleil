@@ -247,30 +247,43 @@ plusieurs fois. Le premier essai du chantier 2 dira si cette cible tient.
 
 ## 5. Les sons et la musique
 
-**Les bruitages** (faits, à écouter dans le jeu) : de vraies cartes, du bois, un basson qui se moque, une harpe qui monte
-avec la fondation, et des voix qui marmonnent. Le solitaire classique les a aussi : il n'y a plus de bips.
+**Les bruitages** (faits) : de vraies cartes, du bois, un basson qui se moque, une corde
+pincée qui monte avec la fondation, et des voix qui marmonnent. Le solitaire classique les a aussi : il n'y a plus de bips.
 
-**La musique** (en maquette, pas encore dans le jeu) :
+**La musique** (la cour, le Valet et la Dame sont dans le jeu ; le Roi et le Joker attendent leurs personnages) :
 
+- **Une seule musique par adversaire, qui ne change jamais de contenu** (décidé, après avoir essayé plusieurs morceaux, puis des
+  renforts) : ni instrument de plus, ni autre section. Le Valet a le luth et le basson ; la Dame, le hautbois.
+- **Un combat la presse** : les mêmes notes, 6 % plus vite (14 % était trop) et à peine plus fort, du début à la fin de la
+  scène de bataille ou des 7 familles. La partition est rejouée à trois allures (`allures` dans `musiques.py`) : accélérer un
+  enregistrement le rendrait plus aigu. Jamais d'attaques plus fermes : le luth claque et le son sature.
+- **Le tempo glisse** : d'un temps fort au suivant, la musique passe à l'allure voisine sans quitter sa place.
+- **En boucle, sans fin** : on ne sait pas combien de temps un joueur reste sur un écran. Chaque boucle revient à son début
+  sans couture ni silence.
+- **Où** : le thème de la cour au menu, sur la carte, au classique et dans la collection ; celui de l'adversaire dès qu'on
+  marche vers sa table.
+- **Un geste, un son** : quand un coup en demande plusieurs, on n'entend que le plus parlant. Les voix marmonnent le début des
+  répliques seulement, et la musique baisse derrière elles.
+- **Pour le Roi et le Joker** : choisir une boucle dans leur thème calme, et la jouer aux trois allures.
+- **Les essais abandonnés** (un morceau de combat et un morceau énervé par adversaire) sont dans l'historique de Git, au
+  commit `f649c69`.
+- **Comment** : `shared/src/music/Orchestra.kt` passe d'une allure à l'autre, `Tape.kt` lit les fichiers QOA. Le même
+  code sert partout ; seule la sortie (`Stream.kt`) change d'une plateforme à l'autre.
+- **Sur mobile**, elle se tait quand le jeu quitte l'écran, et laisse la place à la musique que le joueur écoute déjà. À
+  essayer sur un vrai appareil : un appel, un casque qu'on débranche, et Android, qui n'a pas encore été écouté.
 - **De vrais instruments** (décidé) : la première maquette, calculée par le code, « faisait ordinateur ». Les partitions
   sont écrites pour le jeu et jouées avec des enregistrements libres, note par note.
 - **Un thème général** pour le menu et la carte, **et un par adversaire** : Valet, Dame, Roi, Joker (décidé).
-- **Trois versions par adversaire** (décidé) : calme ; combat, le même air bien plus vite ; énervé, avec un rythme
-  électro **léger**. On passe de l'une à l'autre au début d'une mesure, sans coupure.
-- **Validés** : le thème général, le Valet calme et le Valet énervé. Ne plus y toucher.
-- **À écouter** : le combat du Valet, ralenti de 10 % ; la Dame (un menuet qui devient une valse furieuse).
-- **Refaits, à écouter** : le Roi, dont les trois versions se ressemblaient trop (clavecin et chapelle, puis poursuite au
-  galop, puis orgue fou) ; le Joker, dont le combat et l'énervement ne prenaient pas (peaux, chœur d'hommes et silence, puis
-  boîte à musique détraquée). Les trois versions d'un adversaire doivent changer d'instruments, pas seulement de vitesse.
-- **Des volumes séparés**, musique et bruitages, chacun avec son curseur. Aujourd'hui, un seul volume pour tout. Le
-  détail est dans [REGLAGES.md](REGLAGES.md).
+- **Validés** : le thème général, le Valet et la Dame, et la façon dont un combat les presse. Ne plus y toucher.
+- **À écouter** : le Roi et le Joker, quand ils auront leurs personnages.
+- **Des volumes séparés** (fait) : général, musique et bruitages. Le détail est dans [REGLAGES.md](REGLAGES.md).
 - **Une idée de plus** : le public qui s'installe, qui tousse, qui applaudit.
 
 **D'où viennent les sons** : tout est dans le domaine public (CC0), sauf le chœur. Les instruments : VCSL et VSCO 2 Community Edition, de
 Versilian Studios. Les cartes, le bois et les voix : Kenney (voix de Jeffrey M. Smith et de Giselle). Les citer n'est pas
 obligatoire, mais ils ont leur place dans la page « À propos ». Pour tout refaire, voir `art/son/` : `banque.py` télécharge
 les enregistrements, `bruitages.py` fabrique les bruitages du jeu, `musiques.py` et
-`adversaires.py` contiennent les partitions.
+`adversaires.py` contiennent les partitions, et `paquet.py` range les musiques dans le jeu (8 Mo).
 
 **Le chœur doit être cité** (licence CC BY 4.0, usage commercial permis), dans la page « À propos » du jeu : « Choir samples
 derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, https://doi.org/10.5281/zenodo.1442513,

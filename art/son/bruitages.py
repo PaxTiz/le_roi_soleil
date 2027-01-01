@@ -1,8 +1,9 @@
-# Les bruitages du jeu : de vraies cartes, du bois, des pieces, un orchestre et des voix enregistrees (voir banque.py).
-#   BANQUE=dossier python3 bruitages.py [sortie]      sans sortie : dans les ressources du jeu
+# Les bruitages du jeu : de vraies cartes, du bois, un orchestre et des voix enregistrees (voir banque.py).
+#   BANQUE=dossier python3 bruitages.py [sortie] [noms]      sans sortie : tout, dans les ressources du jeu
 # Chaque son sort en mono, 44 100 Hz, 16 bits : <nom>-<variante>.wav
 import sys
 from orchestre import *
+from orchestre import _tour
 from orchestre import _etire
 from musiques import ecrit
 B_=BANQUE/"bruits"
@@ -29,8 +30,8 @@ def fanfare(k):
     return scene(2.4,*l,(10*b+.05,P_("tambour",.95,.9)),(6*b+.05,P_("cymbales",.8,.35)),salle=.3,taille=1.4)
 def octave_(n,k): return n[:-1]+str(int(n[-1])+k)
 DESCENTE=["D6","C6","A5","G5","F5","D5","C5","A4","G4","F4","D4"]
-def fond(k): # la fondation monte, de l'as au roi : la carte, et une note de harpe qui grimpe avec elle
-    g=["D4","E4","F4","A4","C5","D5","E5","F5","A5","C6","D6","E6","F6"]; return scene(1.3,(0,brut(f"card-place-{1+k%4}",.3,1,.6)),(.03,N("harpe",g[k],.9,.75,.9,.4)),(.1,N("harpe",octave_(g[k],1) if k<8 else g[k],.8,.45,.45,.4)),salle=.1,taille=1.2)
+def fond(k): # la fondation monte, de l'as au roi : la carte claque sur le bois, et un violoncelle pince la suite de la gamme. Une seule note, grave et courte : deux notes aigues de suite, c'est une notification de telephone
+    g=["D3","E3","F3","G3","A3","C4","D4","E4","F4","G4","A4","C5","D5"]; return scene(.7,(0,brut(f"card-place-{1+k%4}",.3,.94)),(0,brut(f"impact_wood_light_00{k%3}",.1,.8,.3)),(.012,N("celli_pizz",g[k],.2,.6,.3-.008*k,.18)),salle=.08,taille=.8)
 # --- les voix : de vraies syllabes, decoupees dans des phrases enregistrees, melangees et mises a la bonne hauteur
 VOIX=dict(valet=("Male",["congratulations","mission_completed","objective_achieved","final_round","new_highscore","you_win","hurry_up","ready"],205,1.0),
           dame=("Female",["congratulations","mission_completed","objective_achieved","final_round","new_highscore","you_win","hurry_up","ready"],400,1.0))
@@ -50,7 +51,6 @@ def syllabes(qui): # (son, hauteur mesuree), les plus nettes d'abord
 def syllabe(qui,k,seule=True):
     l=syllabes(qui); l=l[:max(8,len(l)*2//3)]; _,f0,x=l[(k*5+1)%len(l)]; but=VOIX[qui][2]*2**((0,3,-2,5,1,-3,4,2)[k%8]/12); r=float(np.clip(but/f0,1.15,2.1)); y=_etire(np.repeat(x[None],2,0),r,int(len(x)/r),0.)[0]
     n=int(.105*SR); c=len(y)*36//82; y=y[max(0,c-int(.035*SR)):][:n]; y=filtre(y,"high",140); return norme(y*pente(len(y),.008,.045))
-def phrase(qui,n,pas): return scene(n*pas+.4,*[(i*pas+(.1 if i>=n//2+1 else 0),syllabe(qui,k)) for i,k in enumerate((0,1,4,2,3,6,1,5,7,0)[:n])],salle=.06)
 # nom : (variante k, nombre de variantes, volume vise)
 SONS=dict(
  clic=(lambda k:scene(.16,(0,brut(f"impact_wood_light_00{k}",.12,1.25))),3,.26),
@@ -60,7 +60,10 @@ SONS=dict(
  distribue=(lambda k:scene(1.,*[(i*.11,brut(f"card-slide-{1+(i+k*3)%8}",.2,1.15,.8)) for i in range(6)],(.66,brut(f"card-place-{1+k}",.3,1,.8))),2,.44),
  refus=(lambda k:scene(.6,(0,N("basson","A2",.1,.7,1,.08)),(.13,N("basson","G#2",.14,.8,1.1,.1)),(0,brut("impact_wood_medium_001",.15,.9,.25))),1,.4),
  annule=(lambda k:scene(.45,(0,brut(f"card-shove-{k+1}",.4,1.15))),3,.34),
- indice=(lambda k:scene(1.5,(0,N("psalterion","A5",.5,.6,.8,.5)),(.1,N("psalterion","D6",.9,.7,1,.6)),(.1,P_("cymbales",.5,.1)),salle=.3,taille=1.2),1,.34),
+ # le souffleur tourne une page et pince une corde, tout bas
+ indice=(lambda k:scene(.8,(0,brut(f"bookFlip{k+1}",.38,1.05,.8)),(.16,N("luth",("A3","D4")[k],.3,.45,.3,.25)),salle=.12),2,.34),
+ # un point marque : un tambour a main et deux cordes ensemble. Jamais deux notes l'une apres l'autre : c'est une notification
+ manche=(lambda k:scene(.8,(0,P_("tambour_main",.75,.75)),(0,brut(f"impact_wood_medium_00{k}",.16,.85,.4)),(.008,N("celli_pizz",("D3","F3","A3")[k],.3,.75,.34,.25)),(.012,N("celli_pizz",("A3","C4","D4")[k],.3,.7,.26,.25)),salle=.16,taille=1.),3,.44),
  pas=(lambda k:scene(.3,(0,brut(f"footstep_wood_00{k}",.24))),5,.3),
  souffle=(lambda k:scene(.75,(0,brut(f"cloth{k+1}",.6,.95))),2,.32),
  chute=(lambda k:scene(1.3,*[(i*.055,N("harpe",n,.25,.75-.02*i,1,.25)) for i,n in enumerate(DESCENTE)],salle=.3,taille=1.),1,.42),
@@ -68,18 +71,16 @@ SONS=dict(
  trois_coups=(lambda k:scene(2.2,*[(t,brut(f"impact_wood_heavy_00{i}",None,.62,1)) for i,t in enumerate((0,.42,.84))],*[(t,P_("tambour",f,.55,.4)) for t,f in((0,.8),(.42,.8),(.84,.95))],salle=.45,taille=1.7),1,.72),
  machiniste=(lambda k:scene(1.,(0,sifflet(0,.16)),(.24,sifflet(0,.36)),salle=.3,taille=1.2),1,.26),
  treuil=(lambda k:scene(.8,(0,cran(k,.72)),(.1,brut(f"creak{k+1}",.6,.8,.25)),salle=.2),2,.36),
- piece=(lambda k:scene(.9,(0,brut(("handleCoins","handleCoins2")[k],.8))),2,.36),
  victoire=(fanfare,1,.62), fondation=(fond,13,.42),
- valet=(lambda k:syllabe("valet",k),8,.34), dame=(lambda k:syllabe("dame",k),8,.3),
- valet_parle=(lambda k:phrase("valet",9,.115),1,.4), dame_parle=(lambda k:phrase("dame",8,.13),1,.36))
-PAGE=("valet_parle","dame_parle","piece") # pour la page d'ecoute seulement
+ valet=(lambda k:syllabe("valet",k),8,.34), dame=(lambda k:syllabe("dame",k),8,.3))
 def _un(m): return lis([str(f) for f in sorted((BANQUE/"notes").glob(m))][0]).mean(0)
 def sifflet(a,d): x=_un("VCSL/*BallWhistle_Long*"); i=int((.12+a)*SR); y=x[i:i+int(d*SR)].copy(); return norme(y*pente(len(y),.012,.05))
 def cran(k,d): x=_un(f"VCSL/*Ratchet{k+1}_Crank*"); y=x[:int(d*SR)].copy(); return norme(y*pente(len(y),.004,.08))
 if __name__=="__main__":
     ici=Path(__file__).resolve().parents[2]/"shared/composeResources/files/sons"; out=Path(sys.argv[1]) if len(sys.argv)>1 else ici; out.mkdir(parents=True,exist_ok=True); total=0
     for n,(f,nb,vise) in SONS.items():
-        if len(sys.argv)<2 and n in PAGE: continue
+        if sys.argv[2:] and n not in sys.argv[2:]: continue
+        _tour.clear() # les memes enregistrements, quels que soient les sons fabriques avant
         for k in range(nb):
             y=f(k); a=np.abs(y); fin=len(a)-int(np.argmax(a[::-1]>.004*a.max())); y=y[:fin].copy(); r=min(900,len(y)//4); y[-r:]*=np.linspace(1,0,r); y=norme(y)*vise; ecrit(out/f"{n}-{k}.wav",y[None]); total+=len(y)*2
         print(f"{n:12} {nb:2} variante(s)  {len(y)/SR:.2f} s")

@@ -1,6 +1,6 @@
 # Les réglages
 
-Tout ce que le joueur pourra régler, sur quels appareils, et avec quel contrôle. Seul le volume général existe
+Tout ce que le joueur pourra régler, sur quels appareils, et avec quel contrôle. Seuls les volumes existent
 aujourd'hui. Sauf mention « décidé », la liste est une proposition.
 
 Un réglage se déclare une seule fois, dans `GameController.settings` : il apparaît alors au menu et en pleine partie,
@@ -15,10 +15,10 @@ avec la même ligne. Le dessin des lignes est dans `shared/src/kit/Setting.kt`.
 | Réglage | Contrôle | Ordinateur | Mobile | Au départ | Il faut d'abord |
 |---|---|---|---|---|---|
 | **Volume général** (décidé) | Curseur | **Fait**. La touche S coupe et remet | **Fait**, en plus des boutons de volume de l'appareil. Android reste à écouter | 80 % | |
-| **Musique** (décidé : séparée des bruitages) | Curseur | Oui | Oui | 70 % | De la musique (chantier 5) |
-| **Bruitages** (décidé : séparés de la musique) | Curseur | Oui | Oui | 100 % | Ranger chaque son dans une famille |
-| **Voix** : le babil des personnages | Curseur | Oui | Oui | 100 % | Comme les bruitages |
-| **Couper le son en arrière-plan** | Interrupteur | Oui | Non : toujours coupé | Allumé | Savoir quand la fenêtre n'est plus au premier plan |
+| **Musique** (décidé : séparée des bruitages) | Curseur | **Fait** | **Fait** | 70 % | |
+| **Bruitages** (décidé : séparés de la musique) | Curseur | **Fait**, voix comprises | **Fait**, voix comprises | 100 % | |
+| **Voix** : le babil des personnages | Curseur | Oui | Oui | 100 % | Les séparer des bruitages |
+| **Couper le son en arrière-plan** | Interrupteur | Oui. La musique se tait déjà quand la fenêtre est réduite | Non : toujours coupé | Allumé | Savoir quand la fenêtre n'est plus au premier plan |
 
 Sur iPhone, le bouton silence coupe aussi le jeu : ce n'est pas un réglage, mais la ligne du volume devra le dire.
 
@@ -68,8 +68,8 @@ Tous gardent la même ligne : le nom et son explication à gauche, le contrôle 
   geste vertical fait défiler le panneau.
 - **Au clavier**, au menu : gauche et droite, par pas de 5 %. Haut et bas changent de ligne, Entrée coupe et remet. En
   pleine partie, les flèches ne font que défiler : il faudra y désigner une ligne, comme au menu.
-- **Le son s'entend en le réglant** : un court bruitage quand on lâche. Avec plusieurs volumes, ce sera un son de la
-  famille qu'on règle.
+- **Le son s'entend en le réglant** : la musique suit le curseur pendant qu'il glisse, et un court bruitage sonne quand
+  on le lâche.
 - **À zéro, c'est coupé.** La touche S coupe sans oublier le volume, et le remet.
 - Une sauvegarde d'avant le curseur, son coupé, le garde coupé : le remettre donne 80 %.
 
@@ -88,10 +88,8 @@ interrupteur allumé ; le sombre reste aux onglets.
 
 ## Dans quel ordre
 
-1. **Fait : le curseur et le volume général**. **Fait** aussi : le son sur mobile. Restent les bruitages et les
-   voix.
+1. **Fait** : le curseur, le volume général, la musique et les bruitages, et le son sur mobile. Restent les voix.
 2. **Les réglages sans rien à construire avant** : plein écran, raccourcis clavier.
 3. **Avec le mobile** : vibrations, taille des textes, commandes à droite.
-4. **Avec la musique** (chantier 5) : son curseur.
-5. **Avant de publier** (chantier 7) : à propos, remise à zéro, mouvements réduits, vitesse. L'économie d'énergie, si les
+4. **Avant de publier** (chantier 7) : à propos, remise à zéro, mouvements réduits, vitesse. L'économie d'énergie, si les
    mesures la demandent. La langue, si le jeu est traduit.

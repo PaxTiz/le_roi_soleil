@@ -112,6 +112,7 @@ Le jeu des familles :
 - `shared/src/kit/` : les contrôles communs à tous les écrans : boutons, onglets, choix, réglages, panneaux.
 - `shared/src/families/` : la table, la bataille (`BattleScene.kt`) et les 7 familles (`LadyScene.kt`). Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
 - `engine/src/families/Journey.kt` : les règles de l'aventure, les cartes tirées au hasard et les caprices des boss.
+- `shared/src/music/` : la musique. `Orchestra.kt` joue les thèmes en boucle, et les presse pendant les combats, `Tape.kt` lit les fichiers.
 - `shared/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `Salons.kt`, `SceneChange.kt`, `FrontStage.kt`), et l'enchaînement des
   transitions (`JourneyController.kt`). Tous les textes sont dans `JourneyWords.kt`.
 - `art/` : scripts qui dessinent les cartes, le Valet et la Dame. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).

@@ -4,8 +4,8 @@ import json, os, re, sys
 from functools import lru_cache
 from pathlib import Path
 import soundfile
+from numba import njit
 from outils import *
-from outils import _svf
 BANQUE=Path(os.environ.get("BANQUE","banque")); V="VCSL/"; O="VSCO-2-CE/"
 # nom : (motif des fichiers, forces du plus doux au plus fort)
 JEUX=dict(
@@ -75,28 +75,29 @@ def joue(jeu,note,duree,force=.7,fin=.15,laisse=False): # rend (le son, son avan
     if jeu=="archet": y=1.9*np.array([filtre(c,"low",2600) for c in y]) # le psalterion a archet est strident : assombri, il devient une vieille lyre du Nord
     if jeu[:2] in("B_","T_"): y=np.array([filtre(c,"low",2300,1) for c in y])*1.1 # moins d'opera, plus de banquet
     return y*(.35+.65*force),avance
-def cri(jeu,note,d=.26,force=1.,chute=.16): # un cri de guerre : le choeur attaque net, et la voix retombe
-    l=[x for x in choristes(jeu) if x[1]==2]; m=midi(note); f,_,h,at,pic=min(l,key=lambda x:abs(x[2]-m)); x=lis(str(BANQUE/f)); i=int(max(0,at-.045)*SR); t=temps(d); r=2**((m-h)/12)*(1-chute*(t/d)**2); pos=i+np.cumsum(r); k=np.arange(x.shape[1])
-    y=np.array([np.interp(pos,k,c) for c in x])/pic*.2; souffle=filtre(bruit(len(t),int(m)),"band",[700,3800])*np.exp(-t/.022)*.05; return (y*pente(len(t),.012,d*.55)+souffle)*force
 class Salle(Scene): # une scene ou l'on pose des musiciens
-    def __init__(s,duree,boucle=True,graine=0,humain=.006): super().__init__(duree,boucle); s.r=np.random.default_rng(graine); s.humain=humain
+    extrait=(0,1) # la part du morceau qu'on garde : elle boucle sur elle-meme, jouee exactement comme dans le morceau entier
+    def __init__(s,duree,boucle=True,graine=0,humain=.006):
+        a,b=s.extrait; s.debut,s.fin=a*duree,b*duree; s.dedans=True; super().__init__(s.fin-s.debut,boucle); s.r=np.random.default_rng(graine); s.humain=humain
+    def garde(s,t): s.dedans=s.extrait==(0,1) or s.debut-.02<=t<s.fin-.02
     def st(s,t,y,gain=1,cote=0,salle=.3): # un son stereo, qu'on deplace un peu
-        i=int(round(t*SR)); g=np.array([min(1,1-cote),min(1,1+cote)])[:,None]
+        if not s.dedans: return
+        t-=s.debut; i=int(round(t*SR)); g=np.array([min(1,1-cote),min(1,1+cote)])[:,None]
         if not s.boucle:
             if i<0: y=y[:,-i:]; i=0
             y=y[:,:max(0,s.n-i)]
         k=(i+np.arange(y.shape[1]))%s.n; z=y*g*gain
         for c in range(2): np.add.at(s.sec[c],k,z[c]); np.add.at(s.env[c],k,z[c]*salle)
     def note(s,jeu,t,n,d,force=.7,gain=1,cote=0,salle=.3,fin=.15,laisse=False):
-        force=float(np.clip(force*(1+s.r.normal(0,.07)),.05,1)); y,av=joue(jeu,n,d,force,fin,laisse); s.st(t-av+float(np.clip(s.r.normal(0,s.humain),-.015,.015)),y,gain,cote,salle)
+        s.garde(t); force=float(np.clip(force*(1+s.r.normal(0,.07)),.05,1)); y,av=joue(jeu,n,d,force,fin,laisse); s.st(t-av+float(np.clip(s.r.normal(0,s.humain),-.015,.015)),y,gain,cote,salle)
     def clavecin(s,t,n,d,force=.7,gain=1,cote=0,salle=.25): # la corde, puis le petit bruit de la touche qui remonte
         s.note("clavecin",t,n,d,force,gain,cote,salle,.07); y,_=joue("clavecin_fin",n,1.2,force,.3); s.st(t+d,y,gain*.12,cote,salle)
     def coup(s,t,sons,force=.7,gain=1,cote=0,salle=.25,vite=1.,d=None): # une percussion : sons, du plus doux au plus fort
-        l=perc(sons); v=min(len(l)-1,int(force*len(l)*.999)); q=l[v]; k=(sons,v); _tour[k]=_tour.get(k,-1)+1; x=lis(q[_tour[k]%len(q)]); r=vite*(1+s.r.normal(0,.006)); n=int(x.shape[1]/r) if d is None else int(min(x.shape[1]/r,d*SR)); y=_etire(x,r,n,0.); y=y/np.abs(y).max()*.5
+        s.garde(t); l=perc(sons); v=min(len(l)-1,int(force*len(l)*.999)); q=l[v]; k=(sons,v); _tour[k]=_tour.get(k,-1)+1; x=lis(q[_tour[k]%len(q)]); r=vite*(1+s.r.normal(0,.006)); n=int(x.shape[1]/r) if d is None else int(min(x.shape[1]/r,d*SR)); y=_etire(x,r,n,0.); y=y/np.abs(y).max()*.5
         if d: y[:,-min(n,1500):]*=np.linspace(1,0,min(n,1500))
         s.st(t+float(np.clip(s.r.normal(0,s.humain*.6),-.01,.01)),y,gain*(.3+.7*force),cote,salle)
     def timbale(s,t,n,force=.7,gain=1,cote=0,salle=.3,d=None): # la timbale la plus proche, retendue a la bonne note
-        m=midi(n); l=timbales(); nv=1 if force>.55 else 0; f,h=min(((f,h) for f,v,h in l if v==nv),key=lambda x:abs(x[1]-m)); x=lis(f); r=2**((m-h)/12); k=int(x.shape[1]/r) if d is None else int(min(x.shape[1]/r,d*SR)); y=_etire(x,r,k,0.); y=y/np.abs(y).max()*.5; y[:,-min(k,3000):]*=np.linspace(1,0,min(k,3000)); s.st(t,y,gain*(.3+.7*force),cote,salle)
+        s.garde(t); m=midi(n); l=timbales(); nv=1 if force>.55 else 0; f,h=min(((f,h) for f,v,h in l if v==nv),key=lambda x:abs(x[1]-m)); x=lis(f); r=2**((m-h)/12); k=int(x.shape[1]/r) if d is None else int(min(x.shape[1]/r,d*SR)); y=_etire(x,r,k,0.); y=y/np.abs(y).max()*.5; y[:,-min(k,3000):]*=np.linspace(1,0,min(k,3000)); s.st(t,y,gain*(.3+.7*force),cote,salle)
 HAUTEURS=(41.5,46.7,49.4,51.9,54.5) # mesurees sur le premier mode de chaque timbale ; le deuxieme sonne une quinte plus haut et trompe la machine
 @lru_cache(None)
 def timbales(): # (fichier, douce ou forte, hauteur)
