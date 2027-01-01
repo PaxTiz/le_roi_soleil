@@ -34,22 +34,31 @@ import solitaire.app.clockNanos
  * demander au lancement, par l'argument `-chrono` ou `-chrono-direct` sur iOS, la variable SOLITAIRE_CHRONO sur ordinateur.
  */
 @Composable
-internal fun Chrono(controller: GameController, content: @Composable () -> Unit) {
+internal fun Chrono(
+    controller: GameController,
+    content: @Composable () -> Unit,
+) {
     val watch = remember(controller) { Stopwatch(controller) }
     LaunchedEffect(watch) {
         val frame = watch::frame
         while (true) withFrameNanos(frame)
     }
-    Box(Modifier.fillMaxSize().drawWithContent {
-        val start = clockNanos()
-        drawContent()
-        watch.drawn(start)
-    }) { content() }
+    Box(
+        Modifier.fillMaxSize().drawWithContent {
+            val start = clockNanos()
+            drawContent()
+            watch.drawn(start)
+        },
+    ) { content() }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         // Dans son propre calque : le rafraîchir ne fait pas redessiner le jeu.
         BasicText(
             watch.shown,
-            Modifier.padding(6.dp).graphicsLayer().background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier
+                .padding(6.dp)
+                .graphicsLayer()
+                .background(Color(0xCC000000))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             style = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp),
         )
     }
@@ -60,7 +69,15 @@ private const val SLOW = 20 * MS
 private const val WINDOW = 2_000 * MS
 
 /** Une image trop longue, de son début ([start]) à celui de la suivante ([end]). */
-private class Slow(val interval: Long, val work: Long, val draw: Long, val start: Long, val end: Long, val where: String, val cue: String?)
+private class Slow(
+    val interval: Long,
+    val work: Long,
+    val draw: Long,
+    val start: Long,
+    val end: Long,
+    val where: String,
+    val cue: String?,
+)
 
 /** Les images d'une même phase. */
 private class Tally {
@@ -88,7 +105,9 @@ private class Tally {
  *   Si seuls des calques ont changé, la racine n'est pas redessinée, et l'on ne connaît ni l'un ni l'autre.
  * - Ce qui reste de l'intervalle est l'attente de l'écran, ou du rendu quand il se fait sur le même fil.
  */
-private class Stopwatch(private val controller: GameController) {
+private class Stopwatch(
+    private val controller: GameController,
+) {
     var shown by mutableStateOf("chrono")
         private set
 
@@ -142,7 +161,10 @@ private class Stopwatch(private val controller: GameController) {
     }
 
     /** Les animations avancent après le début d'une image : l'état lu ici est encore celui qu'elle a montré. */
-    private fun record(interval: Long, now: Long) {
+    private fun record(
+        interval: Long,
+        now: Long,
+    ) {
         val index = frames++ % ends.size
         val work = drawEnd - start
         ends[index] = now
@@ -163,8 +185,11 @@ private class Stopwatch(private val controller: GameController) {
         val recent = (0 until minOf(frames, ends.size)).filter { now - ends[it] < WINDOW }
         if (recent.isEmpty()) return shown
         val redrawn = recent.filter { draws[it] > 0 }
-        fun line(name: String, values: LongArray) =
-            if (redrawn.isEmpty()) "$name : rien" else "$name ${(redrawn.sumOf { values[it] } / redrawn.size).ms}, pire ${redrawn.maxOf { values[it] }.ms}"
+
+        fun line(
+            name: String,
+            values: LongArray,
+        ) = if (redrawn.isEmpty()) "$name : rien" else "$name ${(redrawn.sumOf { values[it] } / redrawn.size).ms}, pire ${redrawn.maxOf { values[it] }.ms}"
         val passes = passes.filter { now - it.end < WINDOW }
         return listOf(
             "${(recent.size * 1_000 * MS + recent.sumOf { intervals[it] } / 2) / recent.sumOf { intervals[it] }} images/s, pire ${recent.maxOf { intervals[it] }.ms}",
@@ -178,17 +203,18 @@ private class Stopwatch(private val controller: GameController) {
      * On écrit après un numéro, jamais pendant : écrire ralentit. La demi-seconde laisse finir un passage du
      * ramasse-miettes commencé sur la dernière image. Hors d'un numéro, toutes les dix secondes s'il y a de quoi.
      */
-    private fun due(now: Long) = now - lastPlayed > 500 * MS && (played || slow.isNotEmpty() && now - reported > 10_000 * MS)
+    private fun due(now: Long) = now - lastPlayed > 500 * MS && (played || (slow.isNotEmpty() && now - reported > 10_000 * MS))
 
     private fun report(now: Long) {
         val since = passes.filter { it.end > reported }
-        val lines = slow.map { image ->
-            val during = passes.filter { it.start < image.end && it.end > image.start }
-            val memory = if (during.isEmpty()) "sans passage mémoire" else "pause ${during.maxOf { it.pause }.ms}, passage ${during.maxOf { it.end - it.start }.ms}"
-            val time = if (image.draw == 0L) "racine non redessinée" else "travail ${image.work.ms}, dessin ${image.draw.ms}"
-            "chrono : ${image.interval.ms}, ${listOfNotNull(image.where, image.cue).joinToString(" / ")}, $time, $memory"
-        } + tallies.map { (where, tally) -> "chrono : bilan $where : $tally" } +
-            "chrono : bilan mémoire : ${since.sumOf { it.count }} passages, pause la plus longue ${(since.maxOfOrNull { it.pause } ?: 0).ms}, passage le plus long ${(since.maxOfOrNull { it.end - it.start } ?: 0).ms}"
+        val lines =
+            slow.map { image ->
+                val during = passes.filter { it.start < image.end && it.end > image.start }
+                val memory = if (during.isEmpty()) "sans passage mémoire" else "pause ${during.maxOf { it.pause }.ms}, passage ${during.maxOf { it.end - it.start }.ms}"
+                val time = if (image.draw == 0L) "racine non redessinée" else "travail ${image.work.ms}, dessin ${image.draw.ms}"
+                "chrono : ${image.interval.ms}, ${listOfNotNull(image.where, image.cue).joinToString(" / ")}, $time, $memory"
+            } + tallies.map { (where, tally) -> "chrono : bilan $where : $tally" } +
+                "chrono : bilan mémoire : ${since.sumOf { it.count }} passages, pause la plus longue ${(since.maxOfOrNull { it.pause } ?: 0).ms}, passage le plus long ${(since.maxOfOrNull { it.end - it.start } ?: 0).ms}"
         println(lines.joinToString("\n"))
         slow.clear()
         tallies.clear()

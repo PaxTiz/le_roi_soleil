@@ -1,17 +1,20 @@
 package solitaire.app.music
 
-import solitaire.app.resource
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import solitaire.app.resource
 
 /**
  * Une sortie audio qui joue en continu, en stéréo à [solitaire.app.RATE]. [fill] prépare la suite, hors du fil de l'interface ;
  * quand il renvoie faux, la sortie s'endort jusqu'au prochain [play]. Sans sortie audio, rien ne joue, et le jeu continue.
  */
-internal expect class Stream(fill: (ShortArray) -> Boolean) {
+internal expect class Stream(
+    fill: (ShortArray) -> Boolean,
+) {
     fun play()
+
     fun pause()
 }
 
@@ -56,5 +59,12 @@ internal class Music {
         update()
     }
 
-    private fun update() = if (!awake) stream.pause() else if (loud > 0f) stream.play() else Unit
+    private fun update() =
+        if (!awake) {
+            stream.pause()
+        } else if (loud > 0f) {
+            stream.play()
+        } else {
+            Unit
+        }
 }

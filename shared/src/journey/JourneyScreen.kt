@@ -128,28 +128,34 @@ fun JourneyScreen(controller: JourneyController) {
         val lady = rememberLadyMotion(show.mood, talking = salons && controller.says != null && !typing.done)
         LaunchedEffect(show.gesture) { show.gesture?.let { if (salons) lady.play(it.second) } }
         // Celui qui passe la tête par le rideau : le même que sur la scène, visage en (0, 0).
-        val peeker: (Pen) -> Unit = remember(valet, lady) {
-            { pen ->
-                pen.canvas.save()
-                if (show.act == Act.Salons) {
-                    val face = LadyLayers.spot(0f, 0f)
-                    pen.canvas.scale(1 / 2.12f, 1 / 2.12f)
-                    pen.canvas.translate(-face.x, -face.y)
-                    pen.canvas.lady(show.mood, lady)
-                } else {
-                    val face = ValetLayers.spot(0f, 0f)
-                    pen.canvas.scale(1 / 2.24f, 1 / 2.24f)
-                    pen.canvas.translate(-face.x, -face.y)
-                    pen.canvas.valet(show.mood, valet)
+        val peeker: (Pen) -> Unit =
+            remember(valet, lady) {
+                { pen ->
+                    pen.canvas.save()
+                    if (show.act == Act.Salons) {
+                        val face = LadyLayers.spot(0f, 0f)
+                        pen.canvas.scale(1 / 2.12f, 1 / 2.12f)
+                        pen.canvas.translate(-face.x, -face.y)
+                        pen.canvas.lady(show.mood, lady)
+                    } else {
+                        val face = ValetLayers.spot(0f, 0f)
+                        pen.canvas.scale(1 / 2.24f, 1 / 2.24f)
+                        pen.canvas.translate(-face.x, -face.y)
+                        pen.canvas.valet(show.mood, valet)
+                    }
+                    pen.canvas.restore()
                 }
-                pen.canvas.restore()
             }
-        }
         val stamp = remember { Animatable(0f) }
-        if (LocalLively.current && controller.waiting) LaunchedEffect(Unit) {
-            while (true) {
-                delay(Random.nextLong(5000, 11000))
-                repeat(2) { stamp.animateTo(1f, tween(320, easing = LinearEasing)); stamp.snapTo(0f) }
+        if (LocalLively.current && controller.waiting) {
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(Random.nextLong(5000, 11000))
+                    repeat(2) {
+                        stamp.animateTo(1f, tween(320, easing = LinearEasing))
+                        stamp.snapTo(0f)
+                    }
+                }
             }
         }
         val growth = LocalGrowth.current(handheld)
@@ -159,7 +165,11 @@ fun JourneyScreen(controller: JourneyController) {
             val layout = FamilyLayout(controller.table.shown, size.x, size.y, Margin.of(size.x, scale, bleed.dp, right))
             value = withContext(Dispatchers.Default) { TableTop.image(layout, scale) }
         }
-        fun placeAt(point: Offset, among: List<Place>): Place? {
+
+        fun placeAt(
+            point: Offset,
+            among: List<Place>,
+        ): Place? {
             val at = point / scale - margin
             val camera = Garden.camera(show)
             // L'étiquette d'une étape vaut l'étape : « Jouer » se presse comme un bouton.
@@ -167,13 +177,16 @@ fun JourneyScreen(controller: JourneyController) {
             return controller.reachable.firstOrNull { it in among && Rect(labelOf(camera, it) - Offset(85f, 34f) * grown, Size(170f, 34f) * grown).contains(at) }
                 ?: among.filter { Garden.outline(camera, it).surrounds(at.x, at.y) }.minByOrNull { it.row }
         }
+
         fun point(at: Offset) = controller.point(at, placeAt(at, controller.reachable), placeAt(at, controller.visible))
+
         fun choose(at: Offset) = placeAt(at, controller.reachable)?.let(controller::choose)
         if (controller.seated) FamilyScreen(controller.table)
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             if (!controller.seated) {
                 Canvas(
-                    Modifier.fillMaxSize()
+                    Modifier
+                        .fillMaxSize()
                         .onPointer(PointerEventType.Move) { if (!it.byFinger) point(it.changes.first().position) }
                         .onPointer(PointerEventType.Enter) { if (!it.byFinger) point(it.changes.first().position) }
                         .onPointer(PointerEventType.Press) { if (!it.byFinger) choose(it.changes.first().position) }
@@ -181,26 +194,31 @@ fun JourneyScreen(controller: JourneyController) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 if (!down.isFinger) return@awaitEachGesture
-                                val touch = try {
-                                    awaitTouch(down) {
-                                        point(down.position)
-                                        show.focus != null || show.glimpse != null
+                                val touch =
+                                    try {
+                                        awaitTouch(down) {
+                                            point(down.position)
+                                            show.focus != null || show.glimpse != null
+                                        }
+                                    } finally {
+                                        controller.unpoint()
                                     }
-                                } finally {
-                                    controller.unpoint()
-                                }
                                 if (touch == Touch.Tap) choose(down.position)
                             }
                         },
                 ) {
-                    if (show.dive < .98f || tabletop == null) stage(margin) {
-                        Garden.draw(it, show, valet, stamp.value, lady, peeker, (bleed / scale).around(Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y)))
+                    if (show.dive < .98f || tabletop == null) {
+                        stage(margin) {
+                            Garden.draw(it, show, valet, stamp.value, lady, peeker, (bleed / scale).around(Rect(-margin.x, -margin.y, size.x - margin.x, size.y - margin.y)))
+                        }
                     }
                     // La fin de la plongée se confond avec la table.
-                    if (show.dive > .74f) tabletop?.let { image ->
-                        val appear = smooth((show.dive - .74f) / .24f)
-                        paneling(bleed, appear)
-                        stage(Offset.Zero) { it.picture(image, 0f, 0f, size.x, size.y, appear) }
+                    if (show.dive > .74f) {
+                        tabletop?.let { image ->
+                            val appear = smooth((show.dive - .74f) / .24f)
+                            paneling(bleed, appear)
+                            stage(Offset.Zero) { it.picture(image, 0f, 0f, size.x, size.y, appear) }
+                        }
                     }
                 }
                 Legible(handheld) { Overlay(controller, margin, typing) }
@@ -211,23 +229,41 @@ fun JourneyScreen(controller: JourneyController) {
                 stage(margin) { FrontStage.draw(it, show, frame.coerceIn(0f, 1f), reach.x, reach.y, peeker = peeker) }
             }
             controller.bill?.let { Announcement(controller, it) }
-            if (show.peek > .6f && show.curtain > 0f && !controller.seated) controller.says?.let {
-                val face = FrontStage.peekFace
-                val grown = (handheld?.text ?: 1f) * growth
-                Legible(handheld) { Speech(typing, 20, Modifier.at(margin.x + face.x - 165 * grown, margin.y + face.y - 210 - 80 * grown).width((330 * grown).dp).paper().padding(horizontal = 16.dp, vertical = 10.dp), Ink.Line, TextAlign.Center) }
+            if (show.peek > .6f && show.curtain > 0f && !controller.seated) {
+                controller.says?.let {
+                    val face = FrontStage.peekFace
+                    val grown = (handheld?.text ?: 1f) * growth
+                    Legible(handheld) {
+                        Speech(
+                            typing,
+                            20,
+                            Modifier
+                                .at(margin.x + face.x - 165 * grown, margin.y + face.y - 210 - 80 * grown)
+                                .width((330 * grown).dp)
+                                .paper()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            Ink.Line,
+                            TextAlign.Center,
+                        )
+                    }
+                }
             }
-            if (!controller.seated) Legible(handheld) {
-                Purse(controller, margin, foot)
-                Prompt(controller, margin, promptLift)
-                controller.board?.let { Panel(controller, it, margin, foot) }
-                if (controller.settingsOpen) Preferences(controller)
+            if (!controller.seated) {
+                Legible(handheld) {
+                    Purse(controller, margin, foot)
+                    Prompt(controller, margin, promptLift)
+                    controller.board?.let { Panel(controller, it, margin, foot) }
+                    if (controller.settingsOpen) Preferences(controller)
+                }
             }
             if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { overWindow(bleed) { drawRect(Ink.Line.copy(alpha = show.fade), size = it) } }
             // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
             if (controller.cue != null) Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { controller.hurry() })
-            if (controller.cinematic && show.fade == 0f) Legible(handheld) {
-                Row(Modifier.fillMaxWidth().padding(top = foot.dp, end = 14.dp), Arrangement.End) {
-                    InkButton(JourneyWords.SKIP, Modifier.width(128.dp)) { controller.skip() }
+            if (controller.cinematic && show.fade == 0f) {
+                Legible(handheld) {
+                    Row(Modifier.fillMaxWidth().padding(top = foot.dp, end = 14.dp), Arrangement.End) {
+                        InkButton(JourneyWords.SKIP, Modifier.width(128.dp)) { controller.skip() }
+                    }
                 }
             }
         }
@@ -235,7 +271,10 @@ fun JourneyScreen(controller: JourneyController) {
 }
 
 /** Dessine dans le repère de la scène, centrée dans la fenêtre. */
-internal fun DrawScope.stage(margin: Offset, draw: (Pen) -> Unit) = drawIntoCanvas {
+internal fun DrawScope.stage(
+    margin: Offset,
+    draw: (Pen) -> Unit,
+) = drawIntoCanvas {
     val canvas = it
     canvas.save()
     canvas.scale(density, density)
@@ -245,7 +284,10 @@ internal fun DrawScope.stage(margin: Offset, draw: (Pen) -> Unit) = drawIntoCanv
 }
 
 /** Où pend l'étiquette d'une étape : le milieu de son bord bas. */
-private fun labelOf(camera: Camera, place: Place): Offset {
+private fun labelOf(
+    camera: Camera,
+    place: Place,
+): Offset {
     val site = place.site
     val throne = place == Place.Throne
     return camera.project(Spot3(site.x, site.height + if (throne) -.25f else 1.95f, if (throne) site.z - site.radius else site.z))
@@ -253,7 +295,11 @@ private fun labelOf(camera: Camera, place: Place): Offset {
 
 /** Les noms des étapes, les répliques du Valet et l'aide : du texte net par-dessus le dessin. */
 @Composable
-private fun Overlay(controller: JourneyController, margin: Offset, typing: Typing) {
+private fun Overlay(
+    controller: JourneyController,
+    margin: Offset,
+    typing: Typing,
+) {
     val show = controller.show
     // Les bulles et les étiquettes grandissent avec leur texte.
     val grown = grown()
@@ -273,21 +319,47 @@ private fun Overlay(controller: JourneyController, margin: Offset, typing: Typin
         // En gros plan, la bulle grandit avec le reste.
         val near = show.close > .5f
         val width = (if (near) 340f else 250f) * grown
-        Speech(typing, if (near) 24 else 18, Modifier.at(margin.x + seat.x - 12 - width, margin.y + seat.y).width(width.dp).paper().padding(horizontal = 14.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        Speech(
+            typing,
+            if (near) 24 else 18,
+            Modifier
+                .at(margin.x + seat.x - 12 - width, margin.y + seat.y)
+                .width(width.dp)
+                .paper()
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+            Ink.Line,
+            TextAlign.Center,
+        )
     }
 }
 
 /** L'aide, toujours au même endroit : sur le bord de la scène ou, au téléphone, sur le rideau, en face des pièces. */
 @Composable
-private fun Prompt(controller: JourneyController, margin: Offset, lift: Float) {
+private fun Prompt(
+    controller: JourneyController,
+    margin: Offset,
+    lift: Float,
+) {
     if (!controller.waiting) return
     val show = controller.show
     val line = (show.focus ?: show.glimpse)?.let(controller::about) ?: if (show.path.isEmpty()) (if (LocalKeyboard.current) JourneyWords.START else JourneyWords.START_TOUCH) else JourneyWords.NEXT.takeIf { controller.journey.settled }
     if (line == null) return
     // Au téléphone, le bord de la scène est sous la barre d'accueil, et les bougies juste au-dessus.
-    if (LocalHandheld.current != null) Say(line, 17, Modifier.at(22f, 24 + margin.y).widthIn(max = (margin.x + 236).dp).paper(radius = 10).padding(horizontal = 14.dp, vertical = 8.dp), Ink.Line)
-    else Box(Modifier.at(margin.x + 220, margin.y + 751 - lift).width(800.dp), contentAlignment = Alignment.Center) {
-        Say(line, 18, color = Ink.Paper, align = TextAlign.Center)
+    if (LocalHandheld.current != null) {
+        Say(
+            line,
+            17,
+            Modifier
+                .at(22f, 24 + margin.y)
+                .widthIn(max = (margin.x + 236).dp)
+                .paper(radius = 10)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            Ink.Line,
+        )
+    } else {
+        Box(Modifier.at(margin.x + 220, margin.y + 751 - lift).width(800.dp), contentAlignment = Alignment.Center) {
+            Say(line, 18, color = Ink.Paper, align = TextAlign.Center)
+        }
     }
 }
 
@@ -302,7 +374,11 @@ private fun Preferences(controller: JourneyController) {
 
 /** Les pièces, et les passe-droits gardés pour la prochaine table. Devant eux, les réglages : en bas, l'aide n'y laisse pas de place. */
 @Composable
-private fun Purse(controller: JourneyController, margin: Offset, foot: Float) {
+private fun Purse(
+    controller: JourneyController,
+    margin: Offset,
+    foot: Float,
+) {
     val show = controller.show
     if (show.dive > 0f || show.curtain > 0f || show.staging) return
     Row(Modifier.fillMaxWidth().padding(top = (24 + margin.y).dp, end = 22.dp), Arrangement.spacedBy(10.dp, Alignment.End), Alignment.CenterVertically) {
@@ -314,13 +390,18 @@ private fun Purse(controller: JourneyController, margin: Offset, foot: Float) {
         }
     }
     if (controller.cue == null) BackButton(Modifier.at(14f, foot)) { controller.back() }
-    if (controller.canGiveUp) Row(Modifier.fillMaxWidth().padding(top = foot.dp, end = 14.dp), Arrangement.End) {
-        InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.width(if (LocalHandheld.current == null) 200.dp else 250.dp), Command.GiveUp, fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
+    if (controller.canGiveUp) {
+        Row(Modifier.fillMaxWidth().padding(top = foot.dp, end = 14.dp), Arrangement.End) {
+            InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.width(if (LocalHandheld.current == null) 200.dp else 250.dp), Command.GiveUp, fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
+        }
     }
 }
 
 @Composable
-private fun Counter(value: Int, icon: DrawScope.() -> Unit) {
+private fun Counter(
+    value: Int,
+    icon: DrawScope.() -> Unit,
+) {
     Row(Modifier.paper(radius = 10).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(30.dp)) { icon() }
         Say(value.toString(), 25, color = Ink.Line)
@@ -329,7 +410,10 @@ private fun Counter(value: Int, icon: DrawScope.() -> Unit) {
 
 /** Ce que le rideau annonce, écrit dessus : le texte suit l'étoffe. */
 @Composable
-private fun Announcement(controller: JourneyController, bill: Bill) {
+private fun Announcement(
+    controller: JourneyController,
+    bill: Bill,
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.at(0f, 70 - (1 - controller.show.curtain) * MIN_HEIGHT), horizontalAlignment = Alignment.CenterHorizontally) {
             Say(bill.title, 76, color = Ink.Gold, align = TextAlign.Center)
@@ -340,7 +424,10 @@ private fun Announcement(controller: JourneyController, bill: Bill) {
 
 /** L'enseigne du nouvel acte, descendue des cintres : elle se balance au bout de ses cordes. */
 @Composable
-private fun Billboard(show: Show, margin: Offset) {
+private fun Billboard(
+    show: Show,
+    margin: Offset,
+) {
     Box(
         Modifier.at(margin.x + (MIN_WIDTH - SIGN_WIDTH) / 2, margin.y + 170).size(SIGN_WIDTH.dp, SIGN_HEIGHT.dp).graphicsLayer {
             transformOrigin = TransformOrigin(.5f, -1.6f)
@@ -358,25 +445,59 @@ private fun Billboard(show: Show, margin: Offset) {
 
 /** Un panneau, du côté opposé à l'estrade où l'on se trouve ; au centre s'il est posé sur le rideau. */
 @Composable
-private fun Panel(controller: JourneyController, board: Board, margin: Offset, foot: Float) {
+private fun Panel(
+    controller: JourneyController,
+    board: Board,
+    margin: Offset,
+    foot: Float,
+) {
     val curtain = controller.show.curtain > 0f
-    val left = (controller.show.at?.site?.x ?: 0f) < 0f
+    val left =
+        (
+            controller.show.at
+                ?.site
+                ?.x ?: 0f
+        ) < 0f
     val phone = LocalHandheld.current != null
     if (phone) {
         // Entre les pièces et les boutons du bas, qui restent visibles, et contre le bord : l'étape se voit encore.
         val top = margin.y + 90
-        Box(Modifier.at(0f, top).fillMaxWidth().height((foot - top).dp).padding(horizontal = 40.dp), if (curtain) Alignment.Center else if (left) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(
+            Modifier
+                .at(0f, top)
+                .fillMaxWidth()
+                .height((foot - top).dp)
+                .padding(horizontal = 40.dp),
+            if (curtain) {
+                Alignment.Center
+            } else if (left) {
+                Alignment.CenterEnd
+            } else {
+                Alignment.CenterStart
+            },
+        ) {
             Panel(controller, board, Modifier.width(640.dp))
         }
     } else {
-        val x = if (curtain) 370f else if (left) 650f else 110f
+        val x =
+            if (curtain) {
+                370f
+            } else if (left) {
+                650f
+            } else {
+                110f
+            }
         val y = if (curtain) 290f else 200f
         Panel(controller, board, Modifier.at(margin.x + x, margin.y + y).width(500.dp).heightIn(max = (MIN_HEIGHT - y - 20).dp))
     }
 }
 
 @Composable
-private fun Panel(controller: JourneyController, board: Board, modifier: Modifier) {
+private fun Panel(
+    controller: JourneyController,
+    board: Board,
+    modifier: Modifier,
+) {
     Pane(
         modifier,
         PaddingValues(30.dp),

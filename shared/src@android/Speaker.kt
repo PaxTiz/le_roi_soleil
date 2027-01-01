@@ -13,7 +13,12 @@ internal actual class Speaker actual constructor() {
     private val tracks = LinkedHashMap<Any, AudioTrack>(TRACKS, .75f, true)
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "sound").apply { isDaemon = true } }
 
-    actual fun play(key: Any, volume: Float, samples: () -> ByteArray, failed: () -> Unit) {
+    actual fun play(
+        key: Any,
+        volume: Float,
+        samples: () -> ByteArray,
+        failed: () -> Unit,
+    ) {
         thread.execute {
             try {
                 val ready = tracks[key]
@@ -24,18 +29,38 @@ internal actual class Speaker actual constructor() {
                 }
                 track.setVolume(volume)
                 track.play()
-                if (tracks.size > TRACKS) tracks.entries.first().let { (oldest, worn) -> tracks.remove(oldest); worn.release() }
+                if (tracks.size > TRACKS) {
+                    tracks.entries.first().let { (oldest, worn) ->
+                        tracks.remove(oldest)
+                        worn.release()
+                    }
+                }
             } catch (_: Exception) {
                 failed()
             }
         }
     }
 
-    private fun open(samples: ByteArray) = AudioTrack.Builder()
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-        .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE.toInt()).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(samples.size).build()
-        .apply { write(samples, 0, samples.size) }
+    private fun open(samples: ByteArray) =
+        AudioTrack
+            .Builder()
+            .setAudioAttributes(
+                AudioAttributes
+                    .Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            ).setAudioFormat(
+                AudioFormat
+                    .Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(RATE.toInt())
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            ).setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(samples.size)
+            .build()
+            .apply { write(samples, 0, samples.size) }
 
     private companion object {
         const val TRACKS = 16

@@ -21,6 +21,7 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ```sh
 ./kotlin run -m desktopApp   # jouer
 ./kotlin test                # tests du moteur et de l'interface
+./lint.sh                   # style Kotlin (ktlint) des fichiers modifiés ; --all pour tout le dépôt
 ./packaging/macos.sh         # fabrique "release/The Shady Court.app"
 ./kotlin build -m iosApp -p iosSimulatorArm64   # construit l'app pour le simulateur iOS
 ./kotlin build -m androidApp # construit l'app Android, dans build/tasks/_androidApp_buildAndroidDebug/

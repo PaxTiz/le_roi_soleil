@@ -9,6 +9,7 @@ object Ink {
     val PaperSoft = Color(0xFFE4D6B4)
     val Gold = Color(0xFFFFD13F)
     val GoldLight = Color(0xFFFFE27F)
+
     /** Le doré des moulures, plus sourd que celui des boutons. */
     val Gilt = Color(0xFFC99A45)
     val Good = Color(0xFF4FAE5B)

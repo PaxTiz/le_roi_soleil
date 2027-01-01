@@ -103,7 +103,11 @@ import solitaire.app.tourAsked
  * comme sur un téléphone à encoche.
  */
 @Composable
-fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing, shape: DisplayShape = displayShape()) {
+fun App(
+    controller: GameController,
+    safe: WindowInsets = WindowInsets.safeDrawing,
+    shape: DisplayShape = displayShape(),
+) {
     val settings = controller.settings
     CompositionLocalProvider(
         LocalSound provides controller.sound,
@@ -137,24 +141,39 @@ private fun Soundtrack(controller: GameController) {
 }
 
 @Composable
-private fun Game(controller: GameController, safe: WindowInsets, shape: DisplayShape) {
+private fun Game(
+    controller: GameController,
+    safe: WindowInsets,
+    shape: DisplayShape,
+) {
     if (CHRONO && remember { tourAsked }) LaunchedEffect(controller) { tour(controller) }
     if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller, safe, shape) } else Screens(controller, safe, shape)
 }
 
 /** Chaque écran se pose hors des encoches et des coins arrondis (Bleed.of) ; ses décors débordent jusqu'aux bords. */
 @Composable
-private fun Screens(controller: GameController, safe: WindowInsets, shape: DisplayShape) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun Screens(
+    controller: GameController,
+    safe: WindowInsets,
+    shape: DisplayShape,
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val bleed = Bleed.of(
-        constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), shape, density.density,
-        safe.getLeft(density, direction).toFloat(), safe.getTop(density).toFloat(),
-        safe.getRight(density, direction).toFloat(), safe.getBottom(density).toFloat(),
-    )
-    val place = with(density) {
-        Modifier.fillMaxSize().padding(start = bleed.left.toDp(), top = bleed.top.toDp(), end = bleed.right.toDp(), bottom = bleed.bottom.toDp())
-    }
+    val bleed =
+        Bleed.of(
+            constraints.maxWidth.toFloat(),
+            constraints.maxHeight.toFloat(),
+            shape,
+            density.density,
+            safe.getLeft(density, direction).toFloat(),
+            safe.getTop(density).toFloat(),
+            safe.getRight(density, direction).toFloat(),
+            safe.getBottom(density).toFloat(),
+        )
+    val place =
+        with(density) {
+            Modifier.fillMaxSize().padding(start = bleed.left.toDp(), top = bleed.top.toDp(), end = bleed.right.toDp(), bottom = bleed.bottom.toDp())
+        }
     Box(place) {
         CompositionLocalProvider(LocalBleed provides bleed) { CurrentScreen(controller) }
     }
@@ -173,16 +192,21 @@ private fun CurrentScreen(controller: GameController) {
         // que par pixels entiers.
         val height = constraints.maxHeight - LocalBleed.current.floor.toInt()
         // Un nombre entier de pixels physiques par pixel d'art : les cartes restent toujours nettes.
-        val unit = minOf(
-            width / (ClassicTable.EXTRA_WIDTH + BoardLayout.MIN_WIDTH),
-            height / (ClassicTable.EXTRA_HEIGHT + BoardLayout.MIN_HEIGHT),
-        ).coerceAtLeast(1)
+        val unit =
+            minOf(
+                width / (ClassicTable.EXTRA_WIDTH + BoardLayout.MIN_WIDTH),
+                height / (ClassicTable.EXTRA_HEIGHT + BoardLayout.MIN_HEIGHT),
+            ).coerceAtLeast(1)
         val art = IntSize(width / unit, height / unit)
         val wide = art.width * ClassicTable.UNITS
         // Les cartes grandissent par pixels entiers : la scène reste parfois plus petite qu'ailleurs, et ses textes grossissent plus.
         val handheld = Handheld.of(wide, unit / ClassicTable.UNITS, LocalDensity.current.density, most = 1.75f)
-        val rail = if (handheld == null) ClassicTable.RAIL
-        else (230 * handheld.text / ClassicTable.UNITS).toInt().coerceIn(ClassicTable.RAIL, ClassicTable.RAIL + art.width - ClassicTable.EXTRA_WIDTH - BoardLayout.MIN_WIDTH)
+        val rail =
+            if (handheld == null) {
+                ClassicTable.RAIL
+            } else {
+                (230 * handheld.text / ClassicTable.UNITS).toInt().coerceIn(ClassicTable.RAIL, ClassicTable.RAIL + art.width - ClassicTable.EXTRA_WIDTH - BoardLayout.MIN_WIDTH)
+            }
         val right = LocalRightSide.current
         val felt = ClassicTable.felt(art, rail, right)
 
@@ -210,7 +234,13 @@ private fun CurrentScreen(controller: GameController) {
 
 /** Le mur : la partie en cours, et les commandes. */
 @Composable
-private fun Rail(controller: GameController, left: Float, width: Float, height: Float, top: Float) {
+private fun Rail(
+    controller: GameController,
+    left: Float,
+    width: Float,
+    height: Float,
+    top: Float,
+) {
     val scope = rememberCoroutineScope()
     val idle = !controller.finishing
     val handheld = LocalHandheld.current
@@ -253,7 +283,9 @@ private fun Rail(controller: GameController, left: Float, width: Float, height: 
 @Composable
 private fun ScoreCard(controller: GameController) {
     val stored = controller.state.foundations.sumOf { controller.state[it].size }
-    val total = controller.state.piles.values.sumOf { it.size }
+    val total =
+        controller.state.piles.values
+            .sumOf { it.size }
     Column(Modifier.fillMaxWidth().paper().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Say("Score", 16, color = Ink.Line.copy(alpha = 0.7f))
         Say(rollingNumber(controller.state.score).toString(), if (LocalHandheld.current == null) 44 else 34, color = Ink.Line)
@@ -277,7 +309,10 @@ private fun Gauge(progress: Float) {
 }
 
 @Composable
-private fun Stat(label: String, value: String) {
+private fun Stat(
+    label: String,
+    value: String,
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Say(label, 17, color = Ink.Line.copy(alpha = 0.7f))
         Say(value, 17, color = Ink.Line)
@@ -304,19 +339,27 @@ private fun NoHintBanner(modifier: Modifier) {
 }
 
 @Composable
-private fun DialogLayer(controller: GameController, dialog: Dialog) {
+private fun DialogLayer(
+    controller: GameController,
+    dialog: Dialog,
+) {
     val victory = dialog == Dialog.Victory
     if (victory) {
         // Laisse d'abord la vedette aux cartes qui rebondissent.
         var ready by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { delay(2200); ready = true }
+        LaunchedEffect(Unit) {
+            delay(2200)
+            ready = true
+        }
         if (!ready) return
     }
     // Un panneau grandit avec son texte.
     val width = (520 * grown()).dp
-    if (dialog == Dialog.Settings) return Veil(onClick = controller::closeDialog) {
-        // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
-        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(controller.settings, close = controller::closeDialog) }
+    if (dialog == Dialog.Settings) {
+        return Veil(onClick = controller::closeDialog) {
+            // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
+            Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(controller.settings, close = controller::closeDialog) }
+        }
     }
     // Laisse voir les cartes rebondir derrière l'écran de victoire.
     Veil(alpha = if (victory) 0.15f else 0.6f, onClick = controller::closeDialog) {
@@ -325,14 +368,17 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
             PaddingValues(30.dp),
             14.dp,
             head = { if (victory) VictoryHeader(controller) else PaneHead(controller::closeDialog) { Say("Nouvelle partie", 32, color = Ink.Line) } },
-            foot = if (!victory && !controller.canResume) null else {
-                {
-                    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
-                        InkButton("Même donne", Modifier.weight(1f)) { controller.replayDeal() }
-                        if (victory) InkButton("Menu", Modifier.weight(1f)) { controller.openMenu() }
+            foot =
+                if (!victory && !controller.canResume) {
+                    null
+                } else {
+                    {
+                        Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
+                            InkButton("Même donne", Modifier.weight(1f)) { controller.replayDeal() }
+                            if (victory) InkButton("Menu", Modifier.weight(1f)) { controller.openMenu() }
+                        }
                     }
-                }
-            },
+                },
         ) {
             // Les mêmes lignes qu'au menu.
             var pointed by remember { mutableIntStateOf(-1) }
@@ -345,16 +391,17 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
 
 /** Les cartes qu'on pioche d'un coup, en éventail serré. */
 @Composable
-internal fun Deck(cards: Int) = Canvas(Modifier.size(56.dp, 46.dp)) {
-    val width = size.height * CARD_RATIO
-    val left = (size.width - width - (cards - 1) * 9.dp.toPx()) / 2
-    repeat(cards) { index ->
-        translate(left + index * 9.dp.toPx()) {
-            drawImage(FamilyArt.back, dstSize = IntSize(width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
-            drawRoundRect(Ink.Line, size = Size(width, size.height), cornerRadius = CornerRadius(3.dp.toPx()), style = Stroke(1.5f.dp.toPx()))
+internal fun Deck(cards: Int) =
+    Canvas(Modifier.size(56.dp, 46.dp)) {
+        val width = size.height * CARD_RATIO
+        val left = (size.width - width - (cards - 1) * 9.dp.toPx()) / 2
+        repeat(cards) { index ->
+            translate(left + index * 9.dp.toPx()) {
+                drawImage(FamilyArt.back, dstSize = IntSize(width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Medium)
+                drawRoundRect(Ink.Line, size = Size(width, size.height), cornerRadius = CornerRadius(3.dp.toPx()), style = Stroke(1.5f.dp.toPx()))
+            }
         }
     }
-}
 
 @Composable
 private fun VictoryHeader(controller: GameController) {
@@ -363,7 +410,8 @@ private fun VictoryHeader(controller: GameController) {
             Say("Victoire !", 36, color = Ink.Line)
             Say(
                 if (controller.newRecord) "Nouveau record !" else "En ${controller.state.moves} coups",
-                17, color = if (controller.newRecord) Ink.Wax else Ink.Line.copy(alpha = 0.7f),
+                17,
+                color = if (controller.newRecord) Ink.Wax else Ink.Line.copy(alpha = 0.7f),
             )
         }
         Say(controller.state.score.toString(), 44, color = Ink.Line, align = TextAlign.End)

@@ -1,5 +1,10 @@
 package solitaire.app
 
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import solitaire.app.music.Orchestra
 import solitaire.app.music.Tape
 import solitaire.app.music.Theme
@@ -9,11 +14,6 @@ import solitaire.engine.families.Advisor
 import solitaire.engine.families.FamilyGame
 import solitaire.engine.families.Rival
 import solitaire.engine.families.TableRules
-import kotlin.math.abs
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** Les vraies musiques du jeu, jouées dans le vide : ce qui s'enchaîne, et quand. */
 class MusicTest {
@@ -22,7 +22,11 @@ class MusicTest {
     private val chunk = ShortArray(2 * 2048)
 
     /** Joue jusqu'à ce que [until] soit vrai, et renvoie le temps écoulé, en secondes. */
-    private fun play(tune: Tune?, most: Float = 120f, until: () -> Boolean): Float {
+    private fun play(
+        tune: Tune?,
+        most: Float = 120f,
+        until: () -> Boolean,
+    ): Float {
         var chunks = 0
         while (!until()) {
             assertTrue(chunks * 2048 / RATE < most, "toujours ${orchestra.playing} après $most secondes")
@@ -34,24 +38,26 @@ class MusicTest {
 
     @Test
     fun `chaque theme a ses morceaux, audibles et sans saturation`() {
-        for (theme in Theme.entries) for (file in theme.files) {
-            val tape = Tape(resource("/musiques/$file.qoa"))
-            val frame = ShortArray(2 * Tape.FRAME)
-            var power = 0.0
-            var clipped = 0
-            for (index in 0..(tape.length - 1) / Tape.FRAME) {
-                tape.read(index, frame)
-                val count = 2 * minOf(Tape.FRAME, tape.length - index * Tape.FRAME)
-                for (i in 0 until count) {
-                    power += frame[i].toDouble() * frame[i]
-                    if (abs(frame[i].toInt()) >= 32767) clipped++
+        for (theme in Theme.entries) {
+            for (file in theme.files) {
+                val tape = Tape(resource("/musiques/$file.qoa"))
+                val frame = ShortArray(2 * Tape.FRAME)
+                var power = 0.0
+                var clipped = 0
+                for (index in 0..(tape.length - 1) / Tape.FRAME) {
+                    tape.read(index, frame)
+                    val count = 2 * minOf(Tape.FRAME, tape.length - index * Tape.FRAME)
+                    for (i in 0 until count) {
+                        power += frame[i].toDouble() * frame[i]
+                        if (abs(frame[i].toInt()) >= 32767) clipped++
+                    }
                 }
+                val level = kotlin.math.sqrt(power / (2 * tape.length)) / 32768
+                assertTrue(level in .03..0.4, "$file : niveau $level")
+                assertTrue(clipped < 20, "$file sature $clipped fois")
+                val bar = tape.length / RATE / theme.bars
+                assertTrue(bar in .8f..4f, "$file : une mesure dure $bar s")
             }
-            val level = kotlin.math.sqrt(power / (2 * tape.length)) / 32768
-            assertTrue(level in .03..0.4, "$file : niveau $level")
-            assertTrue(clipped < 20, "$file sature $clipped fois")
-            val bar = tape.length / RATE / theme.bars
-            assertTrue(bar in .8f..4f, "$file : une mesure dure $bar s")
         }
     }
 
@@ -60,6 +66,7 @@ class MusicTest {
         for (theme in listOf(Theme.Valet, Theme.Lady)) {
             val calm = Tune(theme)
             val fight = Tune(theme, fight = true)
+
             fun bar(pace: Int) = Tape(resource("/musiques/${theme.files[pace]}.qoa")).length / RATE / theme.bars
             assertEquals(1.06f, bar(0) / bar(2), .01f)
             play(calm) { orchestra.playing == theme && orchestra.bar in 2.3..2.4 }
@@ -98,34 +105,40 @@ class MusicTest {
 
     @Test
     fun `chaque theme tourne sans fin, sans silence ni couture`() {
-        for (theme in Theme.entries) for (fight in setOf(false, theme.files.size > 1)) {
-            val tune = Tune(theme, fight)
-            val orchestra = Orchestra { name -> tapes.getOrPut(name) { Tape(resource("/musiques/$name.qoa")) } }
-            val tape = Tape(resource("/musiques/${if (fight) theme.files.last() else theme.files.first()}.qoa")).length
-            val passes = Array(2) { ArrayList<Short>() }
-            var last = 0
-            var jump = 0
-            repeat(3 * tape / 2048) { index ->
-                orchestra.fill(chunk, tune, .4f)
-                assertTrue(index < 20 || chunk.any { abs(it.toInt()) > 20 }, "$theme se tait apres ${index * 2048 / RATE} s")
-                // Le passage d'une boucle a l'autre, et le même nombre d'échantillons plus tôt.
-                for (i in 0 until 2048) {
-                    val at = index * 2048 + i
-                    val value = chunk[2 * i].toInt()
-                    if (at in tape - 200..tape + 200) jump = maxOf(jump, abs(value - last))
-                    if (at in tape + 44100 until tape + 88200) passes[0] += chunk[2 * i]
-                    if (at in 2 * tape + 44100 until 2 * tape + 88200) passes[1] += chunk[2 * i]
-                    last = value
+        for (theme in Theme.entries) {
+            for (fight in setOf(false, theme.files.size > 1)) {
+                val tune = Tune(theme, fight)
+                val orchestra = Orchestra { name -> tapes.getOrPut(name) { Tape(resource("/musiques/$name.qoa")) } }
+                val tape = Tape(resource("/musiques/${if (fight) theme.files.last() else theme.files.first()}.qoa")).length
+                val passes = Array(2) { ArrayList<Short>() }
+                var last = 0
+                var jump = 0
+                repeat(3 * tape / 2048) { index ->
+                    orchestra.fill(chunk, tune, .4f)
+                    assertTrue(index < 20 || chunk.any { abs(it.toInt()) > 20 }, "$theme se tait apres ${index * 2048 / RATE} s")
+                    // Le passage d'une boucle a l'autre, et le même nombre d'échantillons plus tôt.
+                    for (i in 0 until 2048) {
+                        val at = index * 2048 + i
+                        val value = chunk[2 * i].toInt()
+                        if (at in tape - 200..tape + 200) jump = maxOf(jump, abs(value - last))
+                        if (at in tape + 44100 until tape + 88200) passes[0] += chunk[2 * i]
+                        if (at in 2 * tape + 44100 until 2 * tape + 88200) passes[1] += chunk[2 * i]
+                        last = value
+                    }
                 }
+                assertTrue(jump < theme.files.sumOf { jumpOf(it) } * .4, "$theme : un saut de $jump a la couture")
+                assertTrue(passes[0].size == 44100 && passes[0].indices.all { abs(passes[0][it] - passes[1][it]) <= 2 }, "$theme derive d'une boucle a l'autre")
             }
-            assertTrue(jump < theme.files.sumOf { jumpOf(it) } * .4, "$theme : un saut de $jump a la couture")
-            assertTrue(passes[0].size == 44100 && passes[0].indices.all { abs(passes[0][it] - passes[1][it]) <= 2 }, "$theme derive d'une boucle a l'autre")
         }
     }
 
     @Test
     fun `la musique s'efface derriere une voix, puis revient`() {
-        fun loudness(hush: Boolean) = (0 until 40).sumOf { orchestra.fill(chunk, Tune(Theme.Valet, fight = true), 1f, hush); chunk.sumOf { it.toDouble() * it } }
+        fun loudness(hush: Boolean) =
+            (0 until 40).sumOf {
+                orchestra.fill(chunk, Tune(Theme.Valet, fight = true), 1f, hush)
+                chunk.sumOf { it.toDouble() * it }
+            }
         play(Tune(Theme.Valet, fight = true)) { orchestra.bar >= 3 }
         val before = loudness(false)
         loudness(true)
@@ -137,14 +150,15 @@ class MusicTest {
     private val jumps = HashMap<String, Int>()
 
     /** Le plus grand saut d'un échantillon au suivant dans ce morceau. */
-    private fun jumpOf(file: String): Int = jumps.getOrPut(file) {
-        val tape = Tape(resource("/musiques/$file.qoa"))
-        val frame = ShortArray(2 * Tape.FRAME)
-        (0 until tape.length / Tape.FRAME).maxOf { index ->
-            tape.read(index, frame)
-            (2 until frame.size step 2).maxOf { abs(frame[it] - frame[it - 2]) }
+    private fun jumpOf(file: String): Int =
+        jumps.getOrPut(file) {
+            val tape = Tape(resource("/musiques/$file.qoa"))
+            val frame = ShortArray(2 * Tape.FRAME)
+            (0 until tape.length / Tape.FRAME).maxOf { index ->
+                tape.read(index, frame)
+                (2 until frame.size step 2).maxOf { abs(frame[it] - frame[it - 2]) }
+            }
         }
-    }
 
     /** Aucun trou, aucun claquement : ni d'une version à l'autre, ni d'un lieu à l'autre. */
     @Test
@@ -153,8 +167,10 @@ class MusicTest {
         for ((from, to) in listOf(
             Tune(Theme.Valet) to Tune(Theme.Valet, fight = true),
             Tune(Theme.Lady) to Tune(Theme.Lady, fight = true),
-            Tune(Theme.Valet, fight = true) to Tune(Theme.Valet), Tune(Theme.Lady, fight = true) to Tune(Theme.Lady),
-            Tune(Theme.Court) to Tune(Theme.Valet), Tune(Theme.Lady) to Tune(Theme.Court),
+            Tune(Theme.Valet, fight = true) to Tune(Theme.Valet),
+            Tune(Theme.Lady, fight = true) to Tune(Theme.Lady),
+            Tune(Theme.Court) to Tune(Theme.Valet),
+            Tune(Theme.Lady) to Tune(Theme.Court),
         )) {
             val orchestra = Orchestra { name -> tapes.getOrPut(name) { Tape(resource("/musiques/$name.qoa")) } }
             repeat(150) { orchestra.fill(chunk, from, 1f) }
@@ -164,7 +180,10 @@ class MusicTest {
             repeat(170) {
                 orchestra.fill(chunk, to, 1f)
                 levels += loudness()
-                for (i in chunk.indices step 2) { jump = maxOf(jump, abs(chunk[i] - last)); last = chunk[i].toInt() }
+                for (i in chunk.indices step 2) {
+                    jump = maxOf(jump, abs(chunk[i] - last))
+                    last = chunk[i].toInt()
+                }
             }
             // Par demi-seconde : une musique respire, mais ne s'arrête pas.
             val quietest = levels.chunked(11).minOf { it.average() }
@@ -187,7 +206,9 @@ class MusicTest {
 
 /** Ce que le jeu demande à l'orchestre, selon l'écran et l'adversaire. */
 class TuneTest {
-    private val folder = java.nio.file.Files.createTempDirectory("musique")
+    private val folder =
+        java.nio.file.Files
+            .createTempDirectory("musique")
     private val game = GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false), intro = true)
 
     @Test
@@ -232,8 +253,11 @@ class TuneTest {
                         assertTrue(table.tune.fight, "jusqu'a la fin de la scene")
                         table.closeVerdict()
                         assertFalse(table.tune.fight)
-                    } else if (table.state.asking) table.ask(advisor.ask(table.state).card)
-                    else if (!table.perform(advisor.suggest(table.state) ?: break)) break
+                    } else if (table.state.asking) {
+                        table.ask(advisor.ask(table.state).card)
+                    } else if (!table.perform(advisor.suggest(table.state) ?: break)) {
+                        break
+                    }
                 }
                 if (table.state.over) assertFalse(table.tune.fight)
             }

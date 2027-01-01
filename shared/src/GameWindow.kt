@@ -11,5 +11,9 @@ interface GameWindow {
     val mostHeight: Int
 
     fun fill(on: Boolean)
-    fun resize(width: Int, height: Int)
+
+    fun resize(
+        width: Int,
+        height: Int,
+    )
 }

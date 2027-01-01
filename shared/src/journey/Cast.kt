@@ -12,13 +12,15 @@ internal object Cast {
         front
         back
     }
+
     val front get() = image("face")
 
     /** De dos, du pied gauche levé au pied droit levé. */
     val back get() = List(5) { image("pas-$it") }
 
-    private fun image(name: String) = cache.get(name) {
-        // Décodée tout de suite, et non au premier affichage.
-        artwork("/journey/$name.webp")
-    }
+    private fun image(name: String) =
+        cache.get(name) {
+            // Décodée tout de suite, et non au premier affichage.
+            artwork("/journey/$name.webp")
+        }
 }

@@ -1,19 +1,23 @@
 package solitaire.app.music
 
-import solitaire.app.RATE
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tanh
+import solitaire.app.RATE
 
 /**
  * Les thèmes du jeu : une boucle chacun, et son nombre de mesures. Celle d'un adversaire est jouée à plusieurs allures, de la plus
  * calme à celle du combat : les mêmes notes, rejouées plus vite. [cuts] : combien de fois par mesure on peut passer
  * de l'une à l'autre.
  */
-enum class Theme(internal val files: List<String>, internal val bars: Int, internal val cuts: Int = 1) {
+enum class Theme(
+    internal val files: List<String>,
+    internal val bars: Int,
+    internal val cuts: Int = 1,
+) {
     /** Le menu, la carte, et tout ce qui n'a pas d'adversaire. */
     Court(listOf("cour"), 32),
     Valet(paces("valet"), 8, cuts = 2),
@@ -23,7 +27,10 @@ enum class Theme(internal val files: List<String>, internal val bars: Int, inter
 private fun paces(name: String) = listOf("calme", "presse", "combat").map { "${name}_boucle_$it" }
 
 /** Ce que le jeu demande à l'orchestre. */
-data class Tune(val theme: Theme, val fight: Boolean = false)
+data class Tune(
+    val theme: Theme,
+    val fight: Boolean = false,
+)
 
 /**
  * Joue les thèmes, chacun en boucle et sans fin : on ne sait pas combien de temps un joueur reste sur un écran.
@@ -31,7 +38,9 @@ data class Tune(val theme: Theme, val fight: Boolean = false)
  * Un lieu n'a qu'une musique, qui ne change jamais de contenu : ni instrument de plus, ni autre morceau. Un combat la presse, c'est
  * tout. D'un temps fort au suivant, elle passe à l'allure voisine, sans quitter sa place dans la partition.
  */
-internal class Orchestra(private val open: (file: String) -> Tape) {
+internal class Orchestra(
+    private val open: (file: String) -> Tape,
+) {
     private var theme: Theme? = null
     private val tapes = HashMap<String, Tape>()
     private var volume = 0f
@@ -55,7 +64,12 @@ internal class Orchestra(private val open: (file: String) -> Tape) {
      * Remplit [out], gauche et droite alternées. Faux quand il n'y a plus rien à entendre : le volume est à zéro. [hush] : la
      * musique s'efface derrière ce qu'il faut entendre.
      */
-    fun fill(out: ShortArray, tune: Tune?, loud: Float, hush: Boolean = false): Boolean {
+    fun fill(
+        out: ShortArray,
+        tune: Tune?,
+        loud: Float,
+        hush: Boolean = false,
+    ): Boolean {
         if (mix.size != out.size) mix = FloatArray(out.size)
         mix.fill(0f)
         var done = 0
@@ -82,7 +96,11 @@ internal class Orchestra(private val open: (file: String) -> Tape) {
     }
 
     /** Joue au plus [most] échantillons, en s'arrêtant là où la musique change. Renvoie combien. */
-    private fun advance(tune: Tune?, from: Int, most: Int): Int {
+    private fun advance(
+        tune: Tune?,
+        from: Int,
+        most: Int,
+    ): Int {
         if (lead != null && tune?.theme != theme) {
             players.forEach { it.leave(LEAVE) }
             lead = null
@@ -103,7 +121,10 @@ internal class Orchestra(private val open: (file: String) -> Tape) {
     private val Tune.pace get() = if (fight) theme.files.lastIndex else 0
 
     /** Un pas vers l'allure [goal], au même endroit de la partition. */
-    private fun turn(now: Player, goal: Int) {
+    private fun turn(
+        now: Player,
+        goal: Int,
+    ) {
         now.leave(TURN, thin = false)
         lead = enter(now.pace + if (goal > now.pace) 1 else -1, now.bar).also { it.rise(TURN, thin = false) }
     }
@@ -115,7 +136,10 @@ internal class Orchestra(private val open: (file: String) -> Tape) {
         lead = enter(tune.pace, 0.0).also { if (!quiet) it.rise(RISE) }
     }
 
-    private fun enter(pace: Int, bar: Double): Player {
+    private fun enter(
+        pace: Int,
+        bar: Double,
+    ): Player {
         val theme = checkNotNull(theme)
         return Player(tape(theme.files[pace]), theme.bars, bar, pace).also { players += it }
     }
@@ -138,11 +162,16 @@ internal class Orchestra(private val open: (file: String) -> Tape) {
 }
 
 /** Lit un morceau trame par trame, et garde la dernière. */
-private class Reader(private val tape: Tape) {
+private class Reader(
+    private val tape: Tape,
+) {
     private val frame = ShortArray(Tape.FRAME * Tape.VOICES)
     private var loaded = -1
 
-    fun sample(at: Int, voice: Int): Int {
+    fun sample(
+        at: Int,
+        voice: Int,
+    ): Int {
         val index = at / Tape.FRAME
         if (loaded != index) {
             tape.read(index, frame)
@@ -153,7 +182,12 @@ private class Reader(private val tape: Tape) {
 }
 
 /** Un morceau qui joue en boucle, à partir de la mesure [start]. [pace] : son allure. */
-private class Player(tape: Tape, private val bars: Int, start: Double, val pace: Int) {
+private class Player(
+    tape: Tape,
+    private val bars: Int,
+    start: Double,
+    val pace: Int,
+) {
     private val reader = Reader(tape)
     private val length = tape.length
     private var at = (start * length / bars).roundToInt() % length
@@ -178,14 +212,20 @@ private class Player(tape: Tape, private val bars: Int, start: Double, val pace:
     val silent get() = slope < 0f && level <= 0f
 
     /** Un nouveau thème n'amène ses basses qu'après coup, si [thin]. */
-    fun rise(seconds: Float, thin: Boolean = true) {
+    fun rise(
+        seconds: Float,
+        thin: Boolean = true,
+    ) {
         this.thin = thin
         level = 0f
         slope = 1 / (seconds * RATE)
     }
 
     /** S'éteint en [seconds], et perd d'abord ses basses, si [thin]. */
-    fun leave(seconds: Float, thin: Boolean = true) {
+    fun leave(
+        seconds: Float,
+        thin: Boolean = true,
+    ) {
         this.thin = thin
         slope = -1 / (seconds * RATE)
     }
@@ -196,14 +236,19 @@ private class Player(tape: Tape, private val bars: Int, start: Double, val pace:
      */
     private val lows = FloatArray(4)
     private var thin = true
-    private val thinness get() = when {
-        !thin -> 0f
-        slope < 0f -> ((1 - level) / .4f).coerceAtMost(1f)
-        slope > 0f -> ((.75f - level) / .35f).coerceIn(0f, 1f)
-        else -> 0f
-    }
+    private val thinness get() =
+        when {
+            !thin -> 0f
+            slope < 0f -> ((1 - level) / .4f).coerceAtMost(1f)
+            slope > 0f -> ((.75f - level) / .35f).coerceIn(0f, 1f)
+            else -> 0f
+        }
 
-    fun add(mix: FloatArray, from: Int, count: Int) {
+    fun add(
+        mix: FloatArray,
+        from: Int,
+        count: Int,
+    ) {
         val before = loudness()
         level = (level + slope * count).coerceIn(0f, 1f)
         val change = (loudness() - before) / count

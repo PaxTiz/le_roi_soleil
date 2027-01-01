@@ -7,7 +7,11 @@ import solitaire.app.kit.Handheld
  * La marge à côté de la table, où se tient l'adversaire : à gauche, ou à droite si [right]. Sur téléphone, elle s'élargit
  * pour les boutons, et le personnage rétrécit un peu. Les hauteurs sont celles de ce qui s'y range, de haut en bas.
  */
-class Margin private constructor(val width: Float, val handheld: Handheld? = null, val right: Boolean = false) {
+class Margin private constructor(
+    val width: Float,
+    val handheld: Handheld? = null,
+    val right: Boolean = false,
+) {
     val middle = width / 2
 
     /** La taille du personnage et de sa loge. */
@@ -22,8 +26,12 @@ class Margin private constructor(val width: Float, val handheld: Handheld? = nul
         val Wide = Margin(RAIL)
 
         /** Le plateau d'argent et les niches des familles demandent 1009 unités à eux deux. */
-        fun of(width: Float, scale: Float, dp: Float, right: Boolean): Margin =
-            Handheld.of(width, scale, dp)?.let { Margin((width - 1009).coerceIn(RAIL, 380f), it, right) } ?: if (right) Margin(RAIL, right = true) else Wide
+        fun of(
+            width: Float,
+            scale: Float,
+            dp: Float,
+            right: Boolean,
+        ): Margin = Handheld.of(width, scale, dp)?.let { Margin((width - 1009).coerceIn(RAIL, 380f), it, right) } ?: if (right) Margin(RAIL, right = true) else Wide
     }
 }
 

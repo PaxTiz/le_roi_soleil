@@ -25,7 +25,10 @@ import solitaire.engine.Card
 import solitaire.engine.Move
 import solitaire.engine.Pile
 
-class CardSprite(var card: Card, var position: Offset) {
+class CardSprite(
+    var card: Card,
+    var position: Offset,
+) {
     var target = position
     var order = 0
     var pile: Pile = Pile.Stock
@@ -42,9 +45,24 @@ class CardSprite(var card: Card, var position: Offset) {
     val trail = ArrayDeque<Offset>()
 }
 
-class Particle(var position: Offset, var velocity: Offset, val color: Color, var life: Float)
-class Popup(val text: String, var position: Offset, val color: Color, var life: Float = 1f)
-class HintMark(val move: Move, var life: Float = 2f)
+class Particle(
+    var position: Offset,
+    var velocity: Offset,
+    val color: Color,
+    var life: Float,
+)
+
+class Popup(
+    val text: String,
+    var position: Offset,
+    val color: Color,
+    var life: Float = 1f,
+)
+
+class HintMark(
+    val move: Move,
+    var life: Float = 2f,
+)
 
 /** Tout ce qui bouge à l'écran. Suit l'état du jeu sans jamais le modifier. */
 class Stage {
@@ -89,13 +107,19 @@ class Stage {
     }
 
     /** Aligne les cartes affichées sur l'état du jeu. */
-    fun sync(layout: BoardLayout, animate: Boolean = true) {
+    fun sync(
+        layout: BoardLayout,
+        animate: Boolean = true,
+    ) {
         width = layout.width.toFloat()
         height = layout.height.toFloat()
         dragged = emptyList()
         dropTargets = emptyList()
         hovered = emptySet() // la carte survolée a pu changer de pile
-        val total = layout.state.piles.values.sumOf { it.size }.coerceAtLeast(1)
+        val total =
+            layout.state.piles.values
+                .sumOf { it.size }
+                .coerceAtLeast(1)
         progressTarget = layout.state.foundations.sumOf { layout.state[it].size } / total.toFloat()
         if (animate) flow = maxOf(flow, 1.6f) else progress = progressTarget
         val seen = HashSet<Int>()
@@ -137,13 +161,18 @@ class Stage {
         flow = 5f
         var rank = 0
         val rows = layout.state.tableau.maxOf { layout.state[it].size }
-        for (row in 0 until rows) for (pile in layout.state.tableau) {
-            val card = layout.state[pile].getOrNull(row) ?: continue
-            sprites.getValue(card.id).delay = 0.1f + rank++ * 0.028f
+        for (row in 0 until rows) {
+            for (pile in layout.state.tableau) {
+                val card = layout.state[pile].getOrNull(row) ?: continue
+                sprites.getValue(card.id).delay = 0.1f + rank++ * 0.028f
+            }
         }
     }
 
-    fun startDrag(cards: List<Card>, targets: List<Pile>) {
+    fun startDrag(
+        cards: List<Card>,
+        targets: List<Pile>,
+    ) {
         dragged = cards.mapNotNull { sprites[it.id] }
         dropTargets = targets
         hovered = emptySet()
@@ -165,7 +194,10 @@ class Stage {
     }
 
     /** Soulève ces cartes, et éclaire les piles [targets]. */
-    fun hover(cards: List<Card>, targets: List<Pile> = emptyList()) {
+    fun hover(
+        cards: List<Card>,
+        targets: List<Pile> = emptyList(),
+    ) {
         if (dragged.isNotEmpty()) return
         val ids = cards.mapTo(HashSet()) { it.id }
         if (ids != hovered || targets != dropTargets) {
@@ -180,24 +212,31 @@ class Stage {
         wake()
     }
 
-    fun burst(at: Offset, color: Color) {
+    fun burst(
+        at: Offset,
+        color: Color,
+    ) {
         val center = at + Offset(CARD_W / 2f, CARD_H / 2f)
         pulseCenter = center
         pulse = 0f
         repeat(18) {
             val angle = Random.nextFloat() * 2 * PI.toFloat()
             val speed = 50f + Random.nextFloat() * 110f
-            particles += Particle(
-                center + Offset(cos(angle) * CARD_W / 2, sin(angle) * CARD_H / 2),
-                Offset(cos(angle) * speed, sin(angle) * speed - 40f),
-                if (it % 3 == 0) Palette.Yellow else color,
-                0.4f + Random.nextFloat() * 0.35f,
-            )
+            particles +=
+                Particle(
+                    center + Offset(cos(angle) * CARD_W / 2, sin(angle) * CARD_H / 2),
+                    Offset(cos(angle) * speed, sin(angle) * speed - 40f),
+                    if (it % 3 == 0) Palette.Yellow else color,
+                    0.4f + Random.nextFloat() * 0.35f,
+                )
         }
         wake()
     }
 
-    fun popup(points: Int, at: Offset) {
+    fun popup(
+        points: Int,
+        at: Offset,
+    ) {
         val text = if (points > 0) "+$points" else points.toString()
         popups += Popup(text, at + Offset(CARD_W / 2f, 10f), if (points > 0) Palette.Yellow else Palette.Red)
         wake()
@@ -206,7 +245,8 @@ class Stage {
     /** Les cartes jaillissent des fondations et rebondissent, comme il se doit. */
     fun celebrate() {
         flow = 9f
-        sprites.values.sortedWith(compareByDescending<CardSprite> { it.card.rank }.thenBy { it.pile.toString() })
+        sprites.values
+            .sortedWith(compareByDescending<CardSprite> { it.card.rank }.thenBy { it.pile.toString() })
             .forEachIndexed { i, sprite ->
                 sprite.delay = 0.5f + i * 0.11f
                 sprite.airborne = false
@@ -244,7 +284,10 @@ class Stage {
         frame++
     }
 
-    private fun updateSprite(sprite: CardSprite, dt: Float): Boolean {
+    private fun updateSprite(
+        sprite: CardSprite,
+        dt: Float,
+    ): Boolean {
         if (sprite in dragged) {
             sprite.tilt = settle(sprite.tilt * exp(-6f * dt), 0f, 0.05f)
             return sprite.tilt != 0f
@@ -254,7 +297,9 @@ class Stage {
             sprite.delay -= dt
             if (launched == null) return true
             // Avant la fête, la carte finit d'abord de rejoindre sa fondation.
-        } else if (launched != null) return updateLaunched(sprite, launched, dt)
+        } else if (launched != null) {
+            return updateLaunched(sprite, launched, dt)
+        }
 
         val target = if (sprite.card.id in hovered) sprite.target - Offset(0f, 2f) else sprite.target
         val ease = 1f - exp(-17f * dt)
@@ -275,7 +320,11 @@ class Stage {
         return launched != null || sprite.position != target || sprite.flip != side || sprite.shake > 0f || sprite.tilt != 0f
     }
 
-    private fun updateLaunched(sprite: CardSprite, velocity: Offset, dt: Float): Boolean {
+    private fun updateLaunched(
+        sprite: CardSprite,
+        velocity: Offset,
+        dt: Float,
+    ): Boolean {
         if (sprite.position.x < -CARD_W * 3 || sprite.position.x > width + CARD_W * 2) return false
         sprite.trail.addLast(sprite.position)
         if (sprite.trail.size > 14) sprite.trail.removeFirst()
@@ -290,8 +339,11 @@ class Stage {
         return true
     }
 
-    private fun settle(value: Float, rest: Float, threshold: Float) =
-        if (kotlin.math.abs(value - rest) < threshold) rest else value
+    private fun settle(
+        value: Float,
+        rest: Float,
+        threshold: Float,
+    ) = if (kotlin.math.abs(value - rest) < threshold) rest else value
 }
 
 /** Fait avancer [stage] à chaque image, et dort quand plus rien ne bouge. */

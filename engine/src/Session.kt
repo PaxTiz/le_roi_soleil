@@ -1,7 +1,10 @@
 package solitaire.engine
 
 /** Une partie en cours : l'état courant et de quoi revenir en arrière. */
-class Session(val game: Game, val seed: Long) {
+class Session(
+    val game: Game,
+    val seed: Long,
+) {
     private val history = ArrayDeque(listOf(game.deal(seed)))
     private val played = mutableListOf<Move>()
 
@@ -31,7 +34,11 @@ class Session(val game: Game, val seed: Long) {
 
     companion object {
         /** `null` si la sauvegarde est illisible ou ne correspond plus aux règles. */
-        fun restore(game: Game, seed: Long, encodedMoves: String): Session? {
+        fun restore(
+            game: Game,
+            seed: Long,
+            encodedMoves: String,
+        ): Session? {
             val session = Session(game, seed)
             for (token in encodedMoves.split(' ').filter { it.isNotEmpty() }) {
                 val move = decodeMove(token) ?: return null
@@ -42,17 +49,19 @@ class Session(val game: Game, val seed: Long) {
     }
 }
 
-private fun Move.encode() = when (this) {
-    Move.Draw -> "D"
-    is Move.Transfer -> "${from.encode()}>${to.encode()}:$count"
-}
+private fun Move.encode() =
+    when (this) {
+        Move.Draw -> "D"
+        is Move.Transfer -> "${from.encode()}>${to.encode()}:$count"
+    }
 
-private fun Pile.encode() = when (this) {
-    Pile.Stock -> "S"
-    Pile.Waste -> "W"
-    is Pile.Foundation -> "F$index"
-    is Pile.Tableau -> "T$index"
-}
+private fun Pile.encode() =
+    when (this) {
+        Pile.Stock -> "S"
+        Pile.Waste -> "W"
+        is Pile.Foundation -> "F$index"
+        is Pile.Tableau -> "T$index"
+    }
 
 private val transferPattern = Regex("""([SWFT]\d*)>([SWFT]\d*):(\d+)""")
 
@@ -62,9 +71,10 @@ private fun decodeMove(text: String): Move? {
     return Move.Transfer(decodePile(from) ?: return null, decodePile(to) ?: return null, count.toIntOrNull() ?: return null)
 }
 
-private fun decodePile(text: String): Pile? = when (text[0]) {
-    'S' -> Pile.Stock
-    'W' -> Pile.Waste
-    'F' -> text.drop(1).toIntOrNull()?.let { Pile.Foundation(it) }
-    else -> text.drop(1).toIntOrNull()?.let { Pile.Tableau(it) }
-}
+private fun decodePile(text: String): Pile? =
+    when (text[0]) {
+        'S' -> Pile.Stock
+        'W' -> Pile.Waste
+        'F' -> text.drop(1).toIntOrNull()?.let { Pile.Foundation(it) }
+        else -> text.drop(1).toIntOrNull()?.let { Pile.Tableau(it) }
+    }

@@ -15,13 +15,14 @@ internal actual object Hardware {
     /** « Supprimer les animations » met leur durée à zéro. */
     actual val calm get() = Settings.Global.getFloat(AndroidApp.context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-    actual fun vibrate(pulse: Pulse) = vibrator.vibrate(
-        VibrationEffect.createPredefined(
-            when (pulse) {
-                Pulse.Light -> VibrationEffect.EFFECT_TICK
-                Pulse.Firm -> VibrationEffect.EFFECT_CLICK
-                Pulse.Heavy -> VibrationEffect.EFFECT_HEAVY_CLICK
-            },
-        ),
-    )
+    actual fun vibrate(pulse: Pulse) =
+        vibrator.vibrate(
+            VibrationEffect.createPredefined(
+                when (pulse) {
+                    Pulse.Light -> VibrationEffect.EFFECT_TICK
+                    Pulse.Firm -> VibrationEffect.EFFECT_CLICK
+                    Pulse.Heavy -> VibrationEffect.EFFECT_HEAVY_CLICK
+                },
+            ),
+        )
 }

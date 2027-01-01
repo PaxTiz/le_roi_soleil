@@ -48,9 +48,15 @@ internal object TableTop {
     private val CANDLE = Glow(0xFFFFC978.toInt(), 0f to .5f, .5f to .22f, 1f to 0f)
 
     /** Le dessin ne dépend que de la taille et du nombre de colonnes : l'écran le garde dans son calque et ne le refait qu'à ce moment-là. */
-    fun draw(pen: Pen, layout: FamilyLayout) = paint(pen, layout)
+    fun draw(
+        pen: Pen,
+        layout: FamilyLayout,
+    ) = paint(pen, layout)
 
-    private fun paint(pen: Pen, layout: FamilyLayout) = with(pen) {
+    private fun paint(
+        pen: Pen,
+        layout: FamilyLayout,
+    ) = with(pen) {
         val w = layout.width
         val h = layout.height
         val (left, right) = layout.left to layout.right
@@ -73,7 +79,12 @@ internal object TableTop {
     }
 
     /** Le mur lambrissé, derrière le Valet : du côté de la marge, large de [rail]. */
-    internal fun Pen.wall(h: Float, w: Float, rail: Float = RAIL, right: Boolean = false) {
+    internal fun Pen.wall(
+        h: Float,
+        w: Float,
+        rail: Float = RAIL,
+        right: Boolean = false,
+    ) {
         val from = if (right) w - rail + 10 else 12f
         val to = from + rail - 22
         fill(box(-2f, -2f, w + 2, h + 2), Ink.Wall.toArgb())
@@ -96,7 +107,10 @@ internal object TableTop {
     }
 
     /** Le bord derrière lequel il se tient. */
-    fun ledge(pen: Pen, layout: FamilyLayout) = with(pen) {
+    fun ledge(
+        pen: Pen,
+        layout: FamilyLayout,
+    ) = with(pen) {
         at(layout.rail + layout.margin.niche, 0f, layout.margin.figure) {
             shape(round(14f, 254f, 236f, 270f, 5f), WALNUT, 4f)
             line(svg("M20,259 H230"), 2f, WALNUT_LIGHT)
@@ -110,14 +124,19 @@ internal object TableTop {
     }
 
     /** Les barreaux passent devant les otages, sans cacher leur chiffre. */
-    fun bars(pen: Pen, layout: FamilyLayout) = with(pen) {
+    fun bars(
+        pen: Pen,
+        layout: FamilyLayout,
+    ) = with(pen) {
         val a = layout.hostage(0)
         val bottom = a.y + CARD_HEIGHT * HOSTAGE_SCALE + 6
-        for (index in 0..1) for (x in listOf(.45f, .94f)) {
-            val at = layout.hostage(index).x + CARD_WIDTH * HOSTAGE_SCALE * x
-            val bar = PathBuilder().moveTo(at, a.y - 6).lineTo(at, bottom).toPath()
-            line(bar, 7.5f)
-            line(bar, 3.5f, IRON)
+        for (index in 0..1) {
+            for (x in listOf(.45f, .94f)) {
+                val at = layout.hostage(index).x + CARD_WIDTH * HOSTAGE_SCALE * x
+                val bar = PathBuilder().moveTo(at, a.y - 6).lineTo(at, bottom).toPath()
+                line(bar, 7.5f)
+                line(bar, 3.5f, IRON)
+            }
         }
         for (y in listOf(a.y - 7, bottom + 1)) {
             val rail = PathBuilder().moveTo(a.x - 9, y).lineTo(a.x + 177, y).toPath()
@@ -161,13 +180,19 @@ internal object TableTop {
     }
 
     /** Un soleil brodé, ton sur ton. */
-    private fun Pen.emblem(x: Float, y: Float) = at(x, y, 1.9f) {
+    private fun Pen.emblem(
+        x: Float,
+        y: Float,
+    ) = at(x, y, 1.9f) {
         for (a in 0 until 360 step 15) at(0f, 0f, turn = a.toFloat()) { line(if (a % 30 == 0) svg("M-10,-50 L0,-88 L10,-50") else svg("M-9,-50 L0,-72 L9,-50"), 1.6f, THREAD, .3f) }
         for (r in listOf(24f, 28f)) line(Path().apply { addOval(Rect(Offset.Zero, r * 1.7f)) }, 1.4f, THREAD, .3f)
     }
 
     /** Une niche creusée dans le bois, doublée de velours aux couleurs de la famille. */
-    private fun Pen.home(at: Offset, family: Family) {
+    private fun Pen.home(
+        at: Offset,
+        family: Family,
+    ) {
         val hollow = round(at.x - 4, at.y - 4, at.x + CARD_WIDTH + 4, at.y + CARD_HEIGHT + 4, 12f)
         fill(hollow, family.color.toArgb())
         clip(hollow) {
@@ -193,7 +218,12 @@ internal object TableTop {
         val plate = round(left, top, right, bottom, 26f)
         at(4f, 9f) { fill(plate, Pen.NIGHT, .35f) }
         for ((x, side) in listOf(left to -1f, right to 1f)) {
-            val handle = PathBuilder().moveTo(x, middle - 34).quadTo(x + side * 21, middle - 30, x + side * 13, middle).quadTo(x + side * 21, middle + 30, x, middle + 34).toPath()
+            val handle =
+                PathBuilder()
+                    .moveTo(x, middle - 34)
+                    .quadTo(x + side * 21, middle - 30, x + side * 13, middle)
+                    .quadTo(x + side * 21, middle + 30, x, middle + 34)
+                    .toPath()
             line(handle, 11f)
             line(handle, 5.5f, SILVER)
         }
@@ -210,7 +240,11 @@ internal object TableTop {
     }
 
     /** Un chant de table vu de face, pour la bataille. */
-    fun edge(pen: Pen, width: Float, y: Float) = with(pen) {
+    fun edge(
+        pen: Pen,
+        width: Float,
+        y: Float,
+    ) = with(pen) {
         val bar = box(-10f, y, width + 10, y + 26)
         fill(bar, WALNUT)
         clip(bar) { grain(0f, y, width, y + 26, 9f) }
@@ -223,19 +257,31 @@ internal object TableTop {
     }
 
     /** Une frise de losanges clairs et sombres. */
-    private fun Pen.inlay(from: Float, to: Float, y: Float) {
+    private fun Pen.inlay(
+        from: Float,
+        to: Float,
+        y: Float,
+    ) {
         val count = ((to - from) / 30).toInt()
         val step = (to - from) / count
-        for (i in 0..count) at(from + i * step, y) {
-            fill(svg("M-9,0 L0,-5 L9,0 L0,5Z"), if (i % 2 == 0) MAPLE else WALNUT_DARK)
-            if (i < count) dotLine(step)
+        for (i in 0..count) {
+            at(from + i * step, y) {
+                fill(svg("M-9,0 L0,-5 L9,0 L0,5Z"), if (i % 2 == 0) MAPLE else WALNUT_DARK)
+                if (i < count) dotLine(step)
+            }
         }
     }
 
     private fun Pen.dotLine(step: Float) = line(PathBuilder().moveTo(12f, 0f).lineTo(step - 12, 0f).toPath(), 1.6f, MAPLE, .7f)
 
     /** Les veines du bois : de longs traits qui ondulent un peu. */
-    internal fun Pen.grain(left: Float, top: Float, right: Float, bottom: Float, gap: Float) {
+    internal fun Pen.grain(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        gap: Float,
+    ) {
         var y = top + 3
         var i = 0
         while (y < bottom) {
@@ -262,21 +308,33 @@ internal object TableTop {
      * il coûterait une longue image chaque fois qu'on s'assoit, ses veines et ses ombres étant des contours courbes, lents
      * sur iOS. Gardée tant que la taille, l'échelle et le nombre de colonnes ne changent pas.
      */
-    fun image(layout: FamilyLayout, scale: Float): ImageBitmap {
+    fun image(
+        layout: FamilyLayout,
+        scale: Float,
+    ): ImageBitmap {
         val key = key(layout, scale)
         kept?.let { (of, image) -> if (of == key) return image }
         return render(layout, scale).also { kept = key to it }
     }
 
     /** L'image du plateau si elle est déjà faite, sans attendre. */
-    fun ready(layout: FamilyLayout, scale: Float): ImageBitmap? = kept?.takeIf { it.first == key(layout, scale) }?.second
+    fun ready(
+        layout: FamilyLayout,
+        scale: Float,
+    ): ImageBitmap? = kept?.takeIf { it.first == key(layout, scale) }?.second
 
     // La dernière image faite, et ce dont elle dépend. Une seule : chaque taille de fenêtre en demanderait une autre.
     private var kept: Pair<List<Any>, ImageBitmap>? = null
 
-    private fun key(layout: FamilyLayout, scale: Float) = listOf(layout.state.columns.size, layout.width, layout.height, layout.margin.width, layout.margin.right, scale)
+    private fun key(
+        layout: FamilyLayout,
+        scale: Float,
+    ) = listOf(layout.state.columns.size, layout.width, layout.height, layout.margin.width, layout.margin.right, scale)
 
-    private fun render(layout: FamilyLayout, scale: Float) = ImageBitmap((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).also { image ->
+    private fun render(
+        layout: FamilyLayout,
+        scale: Float,
+    ) = ImageBitmap((layout.width * scale).roundToInt(), (layout.height * scale).roundToInt()).also { image ->
         val canvas = Canvas(image)
         canvas.scale(scale, scale)
         val pen = Pen(canvas, Camera.following(0f, 0f, 0f))
@@ -288,49 +346,71 @@ internal object TableTop {
 internal fun DrawScope.tableTop(layout: FamilyLayout) = stage(Offset.Zero) { TableTop.draw(it, layout) }
 
 /** Le symbole d'une famille, le même que sur ses cartes, centré et haut d'une cinquantaine d'unités. */
-internal fun Pen.symbol(family: Family, color: Int, eyes: Int = family.color.toArgb()) {
+internal fun Pen.symbol(
+    family: Family,
+    color: Int,
+    eyes: Int = family.color.toArgb(),
+) {
     when (family) {
         Family.Wig -> {
             fill(svg("M0,-25 Q-20,-25 -18,-10 Q-27,-8 -24,2 Q-30,8 -23,14 Q-22,24 -12,21 Q-6,16 -9,10 Q-13,0 -8,-8 H8 Q13,0 9,10 Q6,16 12,21 Q22,24 23,14 Q30,8 24,2 Q27,-8 18,-10 Q20,-25 0,-25Z"), color)
             line(svg("M-17,-3 q-4,5 1,8 M17,-3 q4,5 -1,8"), 3f, eyes)
         }
+
         Family.Knight -> {
             fill(svg("M-17,24 Q-20,-2 -14,-12 Q-8,-20 0,-20 Q8,-20 14,-12 Q20,-2 17,24 Q0,30 -17,24Z"), color)
             fill(svg("M0,-20 Q6,-32 24,-26 Q20,-14 12,-13Z"), color)
             fill(svg("M-17,-3.5 H-3 V1.5 H-17Z M3,-3.5 H17 V1.5 H3Z"), eyes)
             line(svg("M0,4 V24 M-9,9 V19 M9,9 V19"), 3f, eyes)
         }
+
         Family.Actor -> {
             fill(svg("M-22,-21 Q0,-13 22,-21 Q26,8 14,19 Q0,30 -14,19 Q-26,8 -22,-21Z"), color)
             line(svg("M-14,-5 Q-9,-12 -4,-5 M4,-5 Q9,-12 14,-5"), 3.8f, eyes)
             fill(svg("M-12,4 Q0,9 12,4 Q9,18 0,18 Q-9,18 -12,4Z"), eyes)
         }
+
         Family.Puppet -> {
             dot(0f, -13f, 11.5f, color)
             fill(svg("M-6,-1 H6 L9,4 L22,-9 Q28,-10 27,-3 L13,12 L17,25 H-17 L-13,12 L-27,-3 Q-28,-10 -22,-9 L-9,4Z"), color)
-            dot(-4f, -14f, 2.2f, eyes); dot(4f, -14f, 2.2f, eyes)
+            dot(-4f, -14f, 2.2f, eyes)
+            dot(4f, -14f, 2.2f, eyes)
             line(svg("M-4,-8.5 Q0,-5 4,-8.5"), 2.2f, eyes)
         }
     }
 }
 
-internal fun box(left: Float, top: Float, right: Float, bottom: Float): Path = Pen.polygon(listOf(Offset(left, top), Offset(right, top), Offset(right, bottom), Offset(left, bottom)), closed = true)
+internal fun box(
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+): Path = Pen.polygon(listOf(Offset(left, top), Offset(right, top), Offset(right, bottom), Offset(left, bottom)), closed = true)
 
-internal fun round(left: Float, top: Float, right: Float, bottom: Float, r: Float) = rounded(listOf(left to top, right to top, right to bottom, left to bottom), r)
+internal fun round(
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+    r: Float,
+) = rounded(listOf(left to top, right to top, right to bottom, left to bottom), r)
 
 /** Un contour à angles vifs, puis adoucis. */
-internal fun rounded(corners: List<Pair<Float, Float>>, r: Float): Path = Path().apply {
-    corners.forEachIndexed { i, (x, y) ->
-        fun toward(other: Pair<Float, Float>): Offset {
-            val length = hypot(other.first - x, other.second - y)
-            val t = min(r, length / 2) / length
-            return Offset(x + (other.first - x) * t, y + (other.second - y) * t)
+internal fun rounded(
+    corners: List<Pair<Float, Float>>,
+    r: Float,
+): Path =
+    Path().apply {
+        corners.forEachIndexed { i, (x, y) ->
+            fun toward(other: Pair<Float, Float>): Offset {
+                val length = hypot(other.first - x, other.second - y)
+                val t = min(r, length / 2) / length
+                return Offset(x + (other.first - x) * t, y + (other.second - y) * t)
+            }
+            val before = toward(corners[(i + corners.size - 1) % corners.size])
+            val after = toward(corners[(i + 1) % corners.size])
+            if (i == 0) moveTo(before.x, before.y) else lineTo(before.x, before.y)
+            quadraticTo(x, y, after.x, after.y)
         }
-        val before = toward(corners[(i + corners.size - 1) % corners.size])
-        val after = toward(corners[(i + 1) % corners.size])
-        if (i == 0) moveTo(before.x, before.y) else lineTo(before.x, before.y)
-        quadraticTo(x, y, after.x, after.y)
+        close()
     }
-    close()
-}
-

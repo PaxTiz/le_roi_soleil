@@ -12,7 +12,10 @@ internal const val RESOURCES = "composeResources/solitaire.app.resources/files"
 /** Un cache qu'on peut lire et remplir depuis plusieurs fils d'exécution à la fois. */
 internal expect class Memo<K : Any, V : Any>() {
     /** La valeur de [key], calculée par [make] la première fois. */
-    fun get(key: K, make: (K) -> V): V
+    fun get(
+        key: K,
+        make: (K) -> V,
+    ): V
 
     /** La valeur de [key], si elle est déjà calculée. */
     fun find(key: K): V?
@@ -45,7 +48,12 @@ internal expect val tourAsked: Boolean
 internal expect fun clockNanos(): Long
 
 /** Ce que le ramasse-miettes a fait : [count] passages, le dernier de [start] à [end], et sa plus longue [pause]. */
-internal class MemoryPass(val count: Long, val pause: Long, val start: Long, val end: Long)
+internal class MemoryPass(
+    val count: Long,
+    val pause: Long,
+    val start: Long,
+    val end: Long,
+)
 
 internal expect class MemoryPasses() {
     /** Ce qui s'est terminé depuis l'appel précédent, ou rien. */

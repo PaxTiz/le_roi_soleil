@@ -3,11 +3,11 @@ package solitaire.app.board
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import kotlin.math.roundToInt
 import solitaire.app.art.CARD_H
 import solitaire.app.art.CARD_W
 import solitaire.engine.GameState
 import solitaire.engine.Pile
-import kotlin.math.roundToInt
 
 private const val TOP = 6
 private const val WASTE_FAN = 20
@@ -16,7 +16,12 @@ private const val UP_STEP = 16
 private const val MIN_UP_STEP = 11
 
 /** Où va chaque carte, en pixels d'art (et non en pixels d'écran). */
-class BoardLayout(val state: GameState, val width: Int, val height: Int, private val fanWaste: Boolean) {
+class BoardLayout(
+    val state: GameState,
+    val width: Int,
+    val height: Int,
+    private val fanWaste: Boolean,
+) {
     private val columns = state.tableau.size
     private val gap = ((width - columns * CARD_W) / (columns + 1)).coerceIn(4, 16)
     private val left = (width - columns * CARD_W - (columns - 1) * gap) / 2
@@ -24,16 +29,23 @@ class BoardLayout(val state: GameState, val width: Int, val height: Int, private
 
     val piles: List<Pile> = state.piles.keys.toList()
 
-    fun slot(pile: Pile): Offset = when (pile) {
-        Pile.Stock -> at(0, TOP)
-        Pile.Waste -> at(1, TOP)
-        is Pile.Foundation -> at(columns - state.foundations.size + pile.index, TOP)
-        is Pile.Tableau -> at(pile.index, tableauTop)
-    }
+    fun slot(pile: Pile): Offset =
+        when (pile) {
+            Pile.Stock -> at(0, TOP)
+            Pile.Waste -> at(1, TOP)
+            is Pile.Foundation -> at(columns - state.foundations.size + pile.index, TOP)
+            is Pile.Tableau -> at(pile.index, tableauTop)
+        }
 
-    private fun at(column: Int, y: Int) = Offset((left + column * (CARD_W + gap)).toFloat(), y.toFloat())
+    private fun at(
+        column: Int,
+        y: Int,
+    ) = Offset((left + column * (CARD_W + gap)).toFloat(), y.toFloat())
 
-    fun card(pile: Pile, index: Int): Offset {
+    fun card(
+        pile: Pile,
+        index: Int,
+    ): Offset {
         val slot = slot(pile)
         val cards = state[pile]
         return when (pile) {
@@ -41,12 +53,16 @@ class BoardLayout(val state: GameState, val width: Int, val height: Int, private
                 val fanned = if (fanWaste) (index - (cards.size - 3).coerceAtLeast(0)).coerceAtLeast(0) else 0
                 slot + Offset(fanned * WASTE_FAN.toFloat(), 0f)
             }
+
             is Pile.Tableau -> {
                 val down = cards.take(index).count { !it.faceUp }
                 val (downStep, upStep) = steps(pile)
                 slot + Offset(0f, (down * downStep + (index - down) * upStep).roundToInt().toFloat())
             }
-            else -> slot
+
+            else -> {
+                slot
+            }
         }
     }
 
@@ -73,8 +89,7 @@ class BoardLayout(val state: GameState, val width: Int, val height: Int, private
         return null
     }
 
-    fun dropArea(pile: Pile): Rect =
-        Rect(if (state[pile].isEmpty()) slot(pile) else card(pile, state[pile].lastIndex), CARD_SIZE)
+    fun dropArea(pile: Pile): Rect = Rect(if (state[pile].isEmpty()) slot(pile) else card(pile, state[pile].lastIndex), CARD_SIZE)
 
     companion object {
         const val MIN_WIDTH = 7 * CARD_W + 8 * 4

@@ -36,22 +36,38 @@ import solitaire.app.kit.panel
  */
 @Composable
 internal fun DevLayer(controller: GameController) {
-    if (controller.devOpen) Box(
-        Modifier.fillMaxSize().background(Color(0xB3000000)).clickable(interactionSource = null, indication = null) { controller.toggleDev() },
-    ) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-            // Le panneau garde ses clics : seul le fond referme le menu.
-            Row(
-                Modifier.clickable(interactionSource = null, indication = null) {}.panel(12).padding(14.dp).verticalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                for ((title, items) in controller.devShortcuts) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Say(title, 16, color = Ink.Line)
-                    for (item in items) Box(
-                        Modifier.width(150.dp).height(30.dp).clip(Shape).background(Color.White).border(2.dp, Ink.Line, Shape).clickable(onClick = item.action)
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) { Say(item.label, 13, color = Ink.Line) }
+    if (controller.devOpen) {
+        Box(
+            Modifier.fillMaxSize().background(Color(0xB3000000)).clickable(interactionSource = null, indication = null) { controller.toggleDev() },
+        ) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                // Le panneau garde ses clics : seul le fond referme le menu.
+                Row(
+                    Modifier
+                        .clickable(interactionSource = null, indication = null) {}
+                        .panel(12)
+                        .padding(14.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    for ((title, items) in controller.devShortcuts) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Say(title, 16, color = Ink.Line)
+                            for (item in items) {
+                                Box(
+                                    Modifier
+                                        .width(150.dp)
+                                        .height(30.dp)
+                                        .clip(Shape)
+                                        .background(Color.White)
+                                        .border(2.dp, Ink.Line, Shape)
+                                        .clickable(onClick = item.action)
+                                        .padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) { Say(item.label, 13, color = Ink.Line) }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -59,7 +75,12 @@ internal fun DevLayer(controller: GameController) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         BasicText(
             if (controller.devOpen) "Fermer" else "DEV",
-            Modifier.padding(6.dp).clip(Shape).background(Color(0x99000000)).clickable { controller.toggleDev() }.padding(horizontal = 10.dp, vertical = 5.dp),
+            Modifier
+                .padding(6.dp)
+                .clip(Shape)
+                .background(Color(0x99000000))
+                .clickable { controller.toggleDev() }
+                .padding(horizontal = 10.dp, vertical = 5.dp),
             style = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
         )
     }

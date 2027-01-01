@@ -30,7 +30,9 @@ private const val STOP = 320
 private const val SYLLABLE = 3
 
 /** Une réplique en train de s'écrire. */
-class Typing(val text: String) {
+class Typing(
+    val text: String,
+) {
     var shown by mutableIntStateOf(0)
         internal set
     val done get() = shown >= text.length
@@ -41,18 +43,20 @@ class Typing(val text: String) {
     }
 
     /** Le moment, en millisecondes, où chaque lettre apparaît. */
-    internal val schedule: IntArray = IntArray(text.length).also { times ->
-        var t = 0
-        text.forEachIndexed { i, c ->
-            times[i] = t
-            t += LETTER + when {
-                text.getOrNull(i + 1)?.isWhitespace() == false -> 0
-                c in ",;:" -> COMMA
-                c in ".!?…" -> STOP
-                else -> 0
+    internal val schedule: IntArray =
+        IntArray(text.length).also { times ->
+            var t = 0
+            text.forEachIndexed { i, c ->
+                times[i] = t
+                t += LETTER +
+                    when {
+                        text.getOrNull(i + 1)?.isWhitespace() == false -> 0
+                        c in ",;:" -> COMMA
+                        c in ".!?…" -> STOP
+                        else -> 0
+                    }
             }
         }
-    }
 }
 
 /**
@@ -60,7 +64,10 @@ class Typing(val text: String) {
  * Rien ne se bloque : on peut jouer pendant qu'il parle.
  */
 @Composable
-fun rememberTyping(text: String, voice: Voice?): Typing {
+fun rememberTyping(
+    text: String,
+    voice: Voice?,
+): Typing {
     val typing = remember(text) { Typing(text) }
     val sound = LocalSound.current
     val motion = LocalMotion.current
@@ -84,12 +91,24 @@ fun rememberTyping(text: String, voice: Voice?): Typing {
 
 /** Une réplique : elle s'écrit à la machine, et un clic la termine. */
 @Composable
-fun Speech(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Line, align: TextAlign = TextAlign.Start, voice: Voice? = Voice.Valet) =
-    Speech(rememberTyping(text, voice), size, modifier, color, align)
+fun Speech(
+    text: String,
+    size: Int,
+    modifier: Modifier = Modifier,
+    color: Color = Ink.Line,
+    align: TextAlign = TextAlign.Start,
+    voice: Voice? = Voice.Valet,
+) = Speech(rememberTyping(text, voice), size, modifier, color, align)
 
 /** La même, quand celui qui parle doit savoir s'il a fini : sa bouche bouge pendant qu'elle s'écrit. */
 @Composable
-fun Speech(typing: Typing, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Line, align: TextAlign = TextAlign.Start) {
+fun Speech(
+    typing: Typing,
+    size: Int,
+    modifier: Modifier = Modifier,
+    color: Color = Ink.Line,
+    align: TextAlign = TextAlign.Start,
+) {
     val text = typing.text
     Say(text, size, modifier.clickable(interactionSource = null, indication = null, enabled = !typing.done) { typing.finish() }, color, align, typing.shown)
 }

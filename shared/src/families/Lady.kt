@@ -62,13 +62,14 @@ class LadyMotion internal constructor() {
 }
 
 /** Les mimiques qu'une mise en scène demande, traduites dans les manières de la Dame. */
-suspend fun LadyMotion.play(gesture: Gesture) = when (gesture) {
-    Gesture.Blink -> blinkOnce()
-    Gesture.LookAround -> sideways()
-    Gesture.Shuffle -> foldCards()
-    Gesture.Nod -> tapFan()
-    Gesture.Sly -> archBrow()
-}
+suspend fun LadyMotion.play(gesture: Gesture) =
+    when (gesture) {
+        Gesture.Blink -> blinkOnce()
+        Gesture.LookAround -> sideways()
+        Gesture.Shuffle -> foldCards()
+        Gesture.Nod -> tapFan()
+        Gesture.Sly -> archBrow()
+    }
 
 /**
  * Fait vivre la Dame : au repos, elle cligne des yeux, jette un regard de côté, resserre son jeu contre elle, tapote
@@ -76,7 +77,10 @@ suspend fun LadyMotion.play(gesture: Gesture) = when (gesture) {
  * cache. Elle sursaute quand son humeur change, et remue les lèvres tant que [talking].
  */
 @Composable
-fun rememberLadyMotion(mood: Mood, talking: Boolean): LadyMotion {
+fun rememberLadyMotion(
+    mood: Mood,
+    talking: Boolean,
+): LadyMotion {
     val motion = remember { LadyMotion() }
     motion.steady = LocalMotion.current.calm
     val lively = LocalLively.current
@@ -93,15 +97,24 @@ fun rememberLadyMotion(mood: Mood, talking: Boolean): LadyMotion {
 
 /** La Dame en marionnette, dans un cadre de [width] × [height]. */
 @Composable
-fun Lady(mood: Mood, width: Float, height: Float, modifier: Modifier = Modifier, talking: Boolean = false) {
+fun Lady(
+    mood: Mood,
+    width: Float,
+    height: Float,
+    modifier: Modifier = Modifier,
+    talking: Boolean = false,
+) {
     val motion = rememberLadyMotion(mood, talking)
     Canvas(modifier.size(width.dp, height.dp)) { lady(mood, motion) }
 }
 
-private fun DrawScope.lady(mood: Mood, motion: LadyMotion) = drawIntoCanvas {
+private fun DrawScope.lady(
+    mood: Mood,
+    motion: LadyMotion,
+) = drawIntoCanvas {
     val canvas = it
     canvas.save()
-    canvas.scale(size.width / LadyLayers.WIDTH, size.width / LadyLayers.WIDTH)
+    canvas.scale(size.width / PuppetLayers.WIDTH, size.width / PuppetLayers.WIDTH)
     canvas.lady(mood, motion)
     canvas.restore()
 }
@@ -113,32 +126,38 @@ private suspend fun LadyMotion.talk(talking: Boolean) {
         return
     }
     val start = withFrameNanos { it }
-    while (true) withFrameNanos { now ->
-        val ms = (now - start) / 1_000_000f
-        // Elle parle un peu plus vite que le Valet, d'une voix plus haute.
-        mouthOpen = (ms / 95).toInt() % 2 == 0
-        talkPhase = ms / 1000f
+    while (true) {
+        withFrameNanos { now ->
+            val ms = (now - start) / 1_000_000f
+            // Elle parle un peu plus vite que le Valet, d'une voix plus haute.
+            mouthOpen = (ms / 95).toInt() % 2 == 0
+            talkPhase = ms / 1000f
+        }
     }
 }
 
-private suspend fun LadyMotion.idle(mood: Mood) = coroutineScope {
-    launch {
+private suspend fun LadyMotion.idle(mood: Mood) =
+    coroutineScope {
+        launch {
+            while (true) {
+                delay(Random.nextLong(1800, 4800))
+                blinkOnce()
+                if (Random.nextInt(4) == 0) {
+                    hold(120)
+                    blinkOnce()
+                }
+            }
+        }
         while (true) {
-            delay(Random.nextLong(1800, 4800))
-            blinkOnce()
-            if (Random.nextInt(4) == 0) { hold(120); blinkOnce() }
+            delay(Random.nextLong(4000, 9000))
+            when (Random.nextInt(if (mood == Mood.Sly) 4 else 3)) {
+                0 -> sideways()
+                1 -> foldCards()
+                2 -> tapFan()
+                else -> archBrow()
+            }
         }
     }
-    while (true) {
-        delay(Random.nextLong(4000, 9000))
-        when (Random.nextInt(if (mood == Mood.Sly) 4 else 3)) {
-            0 -> sideways()
-            1 -> foldCards()
-            2 -> tapFan()
-            else -> archBrow()
-        }
-    }
-}
 
 private suspend fun LadyMotion.blinkOnce() {
     blink.animateTo(1f, tween(60))
@@ -163,17 +182,18 @@ private suspend fun LadyMotion.foldCards() {
 }
 
 /** Deux petits coups d'éventail, et un hochement de tête gracieux. */
-private suspend fun LadyMotion.tapFan() = coroutineScope {
-    launch {
-        tilt.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
-        hold(300)
-        tilt.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 160f))
+private suspend fun LadyMotion.tapFan() =
+    coroutineScope {
+        launch {
+            tilt.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+            hold(300)
+            tilt.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 160f))
+        }
+        repeat(2) {
+            flutter.animateTo(1f, tween(110))
+            flutter.animateTo(0f, tween(150))
+        }
     }
-    repeat(2) {
-        flutter.animateTo(1f, tween(110))
-        flutter.animateTo(0f, tween(150))
-    }
-}
 
 /** Un sourcil qui se hausse, deux fois : elle sait quelque chose. */
 private suspend fun LadyMotion.archBrow() {
@@ -184,26 +204,51 @@ private suspend fun LadyMotion.archBrow() {
 }
 
 /** Un changement d'humeur se voit : elle sursaute, puis trépigne de colère ou se tord de rire. */
-private suspend fun LadyMotion.react(mood: Mood) = coroutineScope {
-    launch {
-        pop.snapTo(1.07f)
-        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
-    }
-    when (mood) {
-        Mood.Angry -> {
-            if (!steady) launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
-            launch { steam.snapTo(0f); steam.animateTo(3f, tween(2400, easing = LinearEasing)); steam.snapTo(0f) }
+private suspend fun LadyMotion.react(mood: Mood) =
+    coroutineScope {
+        launch {
+            pop.snapTo(1.07f)
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
         }
-        Mood.Laughing -> {
-            launch { laugh.snapTo(1f); laugh.animateTo(0f, tween(1800, easing = LinearEasing)) }
-            launch { repeat(4) { flutter.animateTo(1f, tween(90)); flutter.animateTo(0f, tween(110)) } }
+        when (mood) {
+            Mood.Angry -> {
+                if (!steady) {
+                    launch {
+                        shake.snapTo(1f)
+                        shake.animateTo(0f, tween(700))
+                    }
+                }
+                launch {
+                    steam.snapTo(0f)
+                    steam.animateTo(3f, tween(2400, easing = LinearEasing))
+                    steam.snapTo(0f)
+                }
+            }
+
+            Mood.Laughing -> {
+                launch {
+                    laugh.snapTo(1f)
+                    laugh.animateTo(0f, tween(1800, easing = LinearEasing))
+                }
+                launch {
+                    repeat(4) {
+                        flutter.animateTo(1f, tween(90))
+                        flutter.animateTo(0f, tween(110))
+                    }
+                }
+            }
+
+            Mood.Sly -> {
+                launch { archBrow() }
+            }
         }
-        Mood.Sly -> launch { archBrow() }
     }
-}
 
 /** Dessine la Dame dans son cadre de 920 × 1120 : à l'appelant de la mettre à l'échelle. */
-internal fun Sheet.lady(mood: Mood, motion: LadyMotion) {
+internal fun Sheet.lady(
+    mood: Mood,
+    motion: LadyMotion,
+) {
     val m = mood.file
     val shakeX = sin(motion.shake.value * 46f) * motion.shake.value * 14f
     val hop = -abs(sin(motion.laugh.value * 30f)) * motion.laugh.value * 22f
@@ -217,7 +262,9 @@ internal fun Sheet.lady(mood: Mood, motion: LadyMotion) {
             layer("$m-visage")
             moved(Offset.Zero, turn = shakeX * 0.4f, pivot = LACE) { layer("coiffe") }
             val closed = motion.blink.value > 0.5f && LadyLayers.has("$m-fermes")
-            if (closed) layer("$m-fermes") else {
+            if (closed) {
+                layer("$m-fermes")
+            } else {
                 layer("$m-yeux")
                 if (LadyLayers.has("$m-pupilles")) layer("$m-pupilles", Offset(motion.glance.value * 9f, 0f))
             }
@@ -235,34 +282,63 @@ internal fun Sheet.lady(mood: Mood, motion: LadyMotion) {
 }
 
 /** La vapeur de colère monte et se renouvelle ; les larmes de rire tremblent. */
-private fun Sheet.extras(mood: Mood, name: String, motion: LadyMotion) {
+private fun Sheet.extras(
+    mood: Mood,
+    name: String,
+    motion: LadyMotion,
+) {
     when (mood) {
         Mood.Angry -> {
             val rise = if (motion.steam.value > 0f) motion.steam.value % 1f else 0f
             layer(name, Offset(0f, -rise * 40f), alpha = 1f - rise * 0.7f)
         }
-        Mood.Laughing -> layer(name, Offset(0f, sin(motion.laugh.value * 60f) * motion.laugh.value * 6f))
-        Mood.Sly -> layer(name)
+
+        Mood.Laughing -> {
+            layer(name, Offset(0f, sin(motion.laugh.value * 60f) * motion.laugh.value * 6f))
+        }
+
+        Mood.Sly -> {
+            layer(name)
+        }
     }
 }
 
-private fun Sheet.layer(name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) = LadyLayers.draw(this, name, shift, alpha)
+private fun Sheet.layer(
+    name: String,
+    shift: Offset = Offset.Zero,
+    alpha: Float = 1f,
+) = LadyLayers.draw(this, name, shift, alpha)
 
 /** Toutes les mimiques à la suite, pour les regarder : les captures des tests et la mise au point. */
 @Composable
-internal fun LadyDemo(width: Float, height: Float) {
+internal fun LadyDemo(
+    width: Float,
+    height: Float,
+) {
     val motion = remember { LadyMotion() }
     var mood by remember { mutableStateOf(Mood.Sly) }
     var talking by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        hold(400); motion.blinkOnce()
-        hold(500); motion.sideways()
-        hold(400); motion.foldCards()
-        hold(300); motion.tapFan()
-        hold(300); motion.archBrow()
-        hold(300); talking = true; hold(1600); talking = false
-        hold(400); mood = Mood.Angry; motion.react(Mood.Angry)
-        hold(300); mood = Mood.Laughing; motion.react(Mood.Laughing)
+        hold(400)
+        motion.blinkOnce()
+        hold(500)
+        motion.sideways()
+        hold(400)
+        motion.foldCards()
+        hold(300)
+        motion.tapFan()
+        hold(300)
+        motion.archBrow()
+        hold(300)
+        talking = true
+        hold(1600)
+        talking = false
+        hold(400)
+        mood = Mood.Angry
+        motion.react(Mood.Angry)
+        hold(300)
+        mood = Mood.Laughing
+        motion.react(Mood.Laughing)
         hold(300)
     }
     LaunchedEffect(talking) { motion.talk(talking) }

@@ -10,7 +10,10 @@ object AndroidApp {
         private set
 
     /** À appeler avant d'afficher le jeu. [options] : `chrono`, `tour` (voir Chrono.kt). */
-    fun start(context: Context, options: Set<String>) {
+    fun start(
+        context: Context,
+        options: Set<String>,
+    ) {
         this.context = context.applicationContext
         this.options = options
     }

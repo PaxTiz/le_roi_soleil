@@ -65,12 +65,24 @@ import solitaire.app.ui.TextFont
  * [fit] : sur une seule ligne, un peu plus petit s'il le faut pour y tenir.
  */
 @Composable
-fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Paper, align: TextAlign = TextAlign.Start, shown: Int = text.length, fit: Boolean = false) {
+fun Say(
+    text: String,
+    size: Int,
+    modifier: Modifier = Modifier,
+    color: Color = Ink.Paper,
+    align: TextAlign = TextAlign.Start,
+    shown: Int = text.length,
+    fit: Boolean = false,
+) {
     val unbroken = text.unbroken()
     BasicText(
-        if (shown >= text.length) AnnotatedString(unbroken) else buildAnnotatedString {
-            append(unbroken)
-            addStyle(SpanStyle(color = Color.Transparent), shown.coerceAtLeast(0), unbroken.length)
+        if (shown >= text.length) {
+            AnnotatedString(unbroken)
+        } else {
+            buildAnnotatedString {
+                append(unbroken)
+                addStyle(SpanStyle(color = Color.Transparent), shown.coerceAtLeast(0), unbroken.length)
+            }
         },
         modifier,
         style = TextStyle(color = color, fontFamily = TextFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = (size * 1.28f).sp, textAlign = align),
@@ -83,36 +95,61 @@ fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = I
 /** Ni ponctuation seule en début de ligne, ni petit mot perdu sur la dernière. */
 private fun String.unbroken() = replace(Regex(" (?=[!?:;»])"), "\u00A0").replace("« ", "«\u00A0").replace(Regex("(?<=.{14}) (?=\\S{1,5}$)"), "\u00A0")
 
-fun Modifier.at(x: Float, y: Float) = offset(x.dp, y.dp)
+fun Modifier.at(
+    x: Float,
+    y: Float,
+) = offset(x.dp, y.dp)
 
 /** Un panneau de boiserie : quatre coins rentrants et un filet doré. */
-fun Modifier.panel(notch: Int = 20) = drawBehind {
-    fun outline(inset: Float, r: Float) = Path().apply {
-        val right = size.width - inset
-        val bottom = size.height - inset
-        fun corner(x: Float, y: Float, from: Float) = arcTo(Rect(Offset(x, y), r), from, -90f, false)
-        moveTo(inset + r, inset)
-        lineTo(right - r, inset); corner(right, inset, 180f)
-        lineTo(right, bottom - r); corner(right, bottom, 270f)
-        lineTo(inset + r, bottom); corner(inset, bottom, 0f)
-        lineTo(inset, inset + r); corner(inset, inset, 90f)
-        close()
+fun Modifier.panel(notch: Int = 20) =
+    drawBehind {
+        fun outline(
+            inset: Float,
+            r: Float,
+        ) = Path().apply {
+            val right = size.width - inset
+            val bottom = size.height - inset
+
+            fun corner(
+                x: Float,
+                y: Float,
+                from: Float,
+            ) = arcTo(Rect(Offset(x, y), r), from, -90f, false)
+            moveTo(inset + r, inset)
+            lineTo(right - r, inset)
+            corner(right, inset, 180f)
+            lineTo(right, bottom - r)
+            corner(right, bottom, 270f)
+            lineTo(inset + r, bottom)
+            corner(inset, bottom, 0f)
+            lineTo(inset, inset + r)
+            corner(inset, inset, 90f)
+            close()
+        }
+        val body = outline(0f, notch.dp.toPx())
+        drawPath(body, Ink.Paper)
+        drawPath(body, Ink.Line, style = Stroke(3.dp.toPx()))
+        drawPath(outline(8.dp.toPx(), notch.dp.toPx()), Ink.Gilt, style = Stroke(2.dp.toPx()))
     }
-    val body = outline(0f, notch.dp.toPx())
-    drawPath(body, Ink.Paper)
-    drawPath(body, Ink.Line, style = Stroke(3.dp.toPx()))
-    drawPath(outline(8.dp.toPx(), notch.dp.toPx()), Ink.Gilt, style = Stroke(2.dp.toPx()))
-}
 
 /** Papier cerné d'encre. */
-fun Modifier.paper(fill: Color = Ink.Paper, radius: Int = 14) =
-    background(fill, RoundedCornerShape(radius.dp)).border(3.dp, Ink.Line, RoundedCornerShape(radius.dp))
+fun Modifier.paper(
+    fill: Color = Ink.Paper,
+    radius: Int = 14,
+) = background(fill, RoundedCornerShape(radius.dp)).border(3.dp, Ink.Line, RoundedCornerShape(radius.dp))
 
 /** L'appareil a-t-il un clavier ? Sans lui, les boutons taisent leur raccourci. */
 val LocalKeyboard = staticCompositionLocalOf { true }
 
 /** Les trois tailles de bouton, et pas une de plus. Sur téléphone, les trois ont la même hauteur : celle du doigt. */
-enum class ButtonSize(val height: Int, val text: Int) { Small(38, 15), Medium(42, 17), Large(52, 19) }
+enum class ButtonSize(
+    val height: Int,
+    val text: Int,
+) {
+    Small(38, 15),
+    Medium(42, 17),
+    Large(52, 19),
+}
 
 /** La hauteur où un contrôle réagit, et ce que son dessin y laisse libre en haut et en bas. */
 @Composable
@@ -140,7 +177,14 @@ fun InkButton(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
-    val face = fill ?: if (primary) (if (hovered) Ink.GoldLight else Ink.Gold) else if (hovered) Ink.Paper else Ink.PaperSoft
+    val face =
+        fill ?: if (primary) {
+            (if (hovered) Ink.GoldLight else Ink.Gold)
+        } else if (hovered) {
+            Ink.Paper
+        } else {
+            Ink.PaperSoft
+        }
     val alpha = if (enabled) 1f else 0.4f
     val sink = if (pressed && enabled) 3f else 0f
     Box(
@@ -153,7 +197,14 @@ fun InkButton(
         },
     ) {
         val key = shortcut?.takeIf { LocalKeyboard.current }?.let(LocalKeys.current::label)
-        Row(Modifier.fillMaxSize().padding(horizontal = if (key == null) 5.dp else 14.dp).padding(bottom = 4.dp).offset(y = sink.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = if (key == null) 5.dp else 14.dp)
+                .padding(bottom = 4.dp)
+                .offset(y = sink.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val color = ink.copy(alpha = alpha)
             // La touche d'abord : le nom prend la place qui reste, et rétrécit un peu s'il n'y tient pas.
             Say(label, size.text, Modifier.weight(1f), color, if (key == null) TextAlign.Center else TextAlign.Start, fit = true)
@@ -164,18 +215,28 @@ fun InkButton(
 
 /** Quitte un écran entier, toujours en bas à gauche. Un panneau, lui, se referme par sa [Cross]. */
 @Composable
-fun BackButton(modifier: Modifier = Modifier, onClick: () -> Unit) = InkButton("Retour", modifier.width(150.dp), Command.Back, onClick = onClick)
+fun BackButton(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) = InkButton("Retour", modifier.width(150.dp), Command.Back, onClick = onClick)
 
 /** La croix qui referme un panneau, toujours en haut à droite. */
 @Composable
-fun Cross(modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Cross(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val side = reach(ButtonSize.Medium)
     Canvas(
-        modifier.size(side).semantics { contentDescription = "Fermer" }.hoverable(interactions)
-            .clickable(interactions, indication = null, onClick = onClick).padding(vertical = slack()),
+        modifier
+            .size(side)
+            .semantics { contentDescription = "Fermer" }
+            .hoverable(interactions)
+            .clickable(interactions, indication = null, onClick = onClick)
+            .padding(vertical = slack()),
     ) {
         val drop = 4.dp.toPx()
         val radius = (size.height - drop) / 2
@@ -209,24 +270,37 @@ fun Tabs(
     val slack = slack()
     val fixed = even || width != null
     Row(
-        modifier.height(reach(size)).drawBehind {
-            val top = Offset(0f, slack.toPx())
-            val body = Size(this.size.width, this.size.height - 2 * slack.toPx())
-            drawRoundRect(Ink.PaperSoft, top, body, CornerRadius(12.dp.toPx()))
-            drawRoundRect(Ink.Line, top, body, CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx()))
-        }.padding(horizontal = 6.dp),
+        modifier
+            .height(reach(size))
+            .drawBehind {
+                val top = Offset(0f, slack.toPx())
+                val body = Size(this.size.width, this.size.height - 2 * slack.toPx())
+                drawRoundRect(Ink.PaperSoft, top, body, CornerRadius(12.dp.toPx()))
+                drawRoundRect(Ink.Line, top, body, CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx()))
+            }.padding(horizontal = 6.dp),
     ) {
         labels.forEachIndexed { index, label ->
             val interactions = remember { MutableInteractionSource() }
             val hovered by interactions.collectIsHoveredAsState()
             val open = index == chosen
             Row(
-                (if (even) Modifier.weight(1f) else if (width == null) Modifier else Modifier.width(width)).fillMaxHeight().hoverable(interactions)
+                (
+                    if (even) {
+                        Modifier.weight(1f)
+                    } else if (width == null) {
+                        Modifier
+                    } else {
+                        Modifier.width(width)
+                    }
+                ).fillMaxHeight()
+                    .hoverable(interactions)
                     .clickable(interactions, indication = null) { onSelect(index) }
-                    .padding(vertical = slack + 6.dp).drawBehind {
+                    .padding(vertical = slack + 6.dp)
+                    .drawBehind {
                         if (open || hovered) drawRoundRect(if (open) Ink.Line else Ink.Paper, cornerRadius = CornerRadius(8.dp.toPx()))
                     }.padding(horizontal = if (fixed) 6.dp else 18.dp),
-                Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+                Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+                Alignment.CenterVertically,
             ) {
                 badge(index)?.invoke()
                 Say(label, size.text - 1, color = if (open) Ink.Paper else Ink.Line, fit = fixed)
@@ -240,12 +314,24 @@ fun Tabs(
  * désigne : souris et clavier partagent la même sélection.
  */
 @Composable
-fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true, art: (@Composable () -> Unit)? = null, onHover: () -> Unit, onClick: () -> Unit) {
+fun Choice(
+    label: String,
+    note: String,
+    chosen: Boolean,
+    enabled: Boolean = true,
+    art: (@Composable () -> Unit)? = null,
+    onHover: () -> Unit,
+    onClick: () -> Unit,
+) {
     // Choisi au clavier hors de la vue, il y revient : le panneau défile jusqu'à lui.
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(chosen) { if (chosen) view.bringIntoView() }
     Row(
-        Modifier.bringIntoViewRequester(view).fillMaxWidth().heightIn(min = (LocalHandheld.current?.button ?: 0f).dp).onPoint(enabled, show = onHover)
+        Modifier
+            .bringIntoViewRequester(view)
+            .fillMaxWidth()
+            .heightIn(min = (LocalHandheld.current?.button ?: 0f).dp)
+            .onPoint(enabled, show = onHover)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
                 val radius = CornerRadius(11.dp.toPx())
@@ -255,16 +341,19 @@ fun Choice(label: String, note: String, chosen: Boolean, enabled: Boolean = true
                 drawRoundRect(if (chosen) Ink.Gold else Color.White, Offset.Zero, body, radius)
                 drawRoundRect(Ink.Line.copy(alpha = alpha), Offset.Zero, body, radius, style = Stroke(3.dp.toPx()))
             }.padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 13.dp),
-        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(16.dp),
+        Alignment.CenterVertically,
     ) {
         art?.invoke()
         Column(Modifier.weight(1f)) {
             Say(label, 20, color = Ink.Line.copy(alpha = if (enabled) 1f else .55f))
             if (note.isNotEmpty()) Say(note, 17, color = Ink.Line.copy(alpha = if (enabled) .75f else .5f))
         }
-        if (enabled) Canvas(Modifier.size(8.dp, 14.dp)) {
-            val tip = Offset(size.width, size.height / 2)
-            for (y in listOf(0f, size.height)) drawLine(Ink.Line.copy(alpha = .6f), Offset(0f, y), tip, 3.dp.toPx(), StrokeCap.Round)
+        if (enabled) {
+            Canvas(Modifier.size(8.dp, 14.dp)) {
+                val tip = Offset(size.width, size.height / 2)
+                for (y in listOf(0f, size.height)) drawLine(Ink.Line.copy(alpha = .6f), Offset(0f, y), tip, 3.dp.toPx(), StrokeCap.Round)
+            }
         }
     }
 }

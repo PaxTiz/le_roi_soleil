@@ -22,7 +22,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val extras = intent.extras
-        AndroidApp.start(this, extras?.keySet()?.filter { extras.getBoolean(it) }?.toSet().orEmpty())
+        AndroidApp.start(
+            this,
+            extras
+                ?.keySet()
+                ?.filter { extras.getBoolean(it) }
+                ?.toSet()
+                .orEmpty(),
+        )
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

@@ -15,13 +15,25 @@ import solitaire.engine.families.Place
  */
 internal suspend fun tour(controller: GameController) {
     val journey = controller.journey
+
     fun say(step: String) = println("chrono : tournée, $step")
-    fun go(column: String, label: String) {
+
+    fun go(
+        column: String,
+        label: String,
+    ) {
         say("$column, $label")
-        controller.shortcuts.first { it.first == column }.second.first { it.label == label }.action()
+        controller.shortcuts
+            .first { it.first == column }
+            .second
+            .first { it.label == label }
+            .action()
     }
+
     suspend fun idle() = snapshotFlow { journey.cue == null }.first { it }
+
     suspend fun seated() = snapshotFlow { journey.seated && journey.cue == null }.first { it }
+
     suspend fun rise(won: Boolean = true) {
         // Le temps qu'on joue : les images de la table, au repos.
         delay(3000)

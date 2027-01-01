@@ -1,36 +1,40 @@
 package solitaire.app
 
 import androidx.compose.ui.unit.Density
-import solitaire.app.families.LadyDemo
-import solitaire.app.families.LadyLayers
-import solitaire.app.families.ValetDemo
-import solitaire.app.families.ValetLayers
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import solitaire.app.families.LadyDemo
+import solitaire.app.families.LadyLayers
+import solitaire.app.families.PuppetLayers
+import solitaire.app.families.ValetDemo
+import solitaire.app.families.ValetLayers
 
 class PuppetTest {
     @Test
     fun `chaque calque du Valet est livré et trouve sa place dans le cadre`() {
-        for (mood in listOf("malin", "furieux", "hilare")) for (part in listOf("visage", "yeux", "paupieres", "nez", "bouche", "parle")) {
-            val name = "$mood-$part"
-            assertTrue(ValetLayers.has(name), name)
-            val at = ValetLayers.at(name)
-            val image = ValetLayers.image(name)
-            assertTrue(at.x >= 0 && at.y >= 0 && at.x + image.width <= ValetLayers.WIDTH && at.y + image.height <= ValetLayers.HEIGHT, name)
+        for (mood in listOf("malin", "furieux", "hilare")) {
+            for (part in listOf("visage", "yeux", "paupieres", "nez", "bouche", "parle")) {
+                val name = "$mood-$part"
+                assertTrue(ValetLayers.has(name), name)
+                val at = ValetLayers.at(name)
+                val image = ValetLayers.image(name)
+                assertTrue(at.x >= 0 && at.y >= 0 && at.x + image.width <= PuppetLayers.WIDTH && at.y + image.height <= PuppetLayers.HEIGHT, name)
+            }
         }
     }
 
     @Test
     fun `chaque calque de la Dame est livré et trouve sa place dans le cadre`() {
-        val parts = listOf("corps", "cheveux", "coiffe", "main", "eventail") + (0..4).map { "carte-$it" } +
-            listOf("malin", "furieux", "hilare").flatMap { mood -> listOf("visage", "yeux", "paupieres", "cils", "nez", "bouche", "parle").map { "$mood-$it" } }
+        val parts =
+            listOf("corps", "cheveux", "coiffe", "main", "eventail") + (0..4).map { "carte-$it" } +
+                listOf("malin", "furieux", "hilare").flatMap { mood -> listOf("visage", "yeux", "paupieres", "cils", "nez", "bouche", "parle").map { "$mood-$it" } }
         for (name in parts) {
             assertTrue(LadyLayers.has(name), name)
             val at = LadyLayers.at(name)
             val image = LadyLayers.image(name)
-            assertTrue(at.x >= 0 && at.y >= 0 && at.x + image.width <= LadyLayers.WIDTH && at.y + image.height <= LadyLayers.HEIGHT, name)
+            assertTrue(at.x >= 0 && at.y >= 0 && at.x + image.width <= PuppetLayers.WIDTH && at.y + image.height <= PuppetLayers.HEIGHT, name)
         }
     }
 

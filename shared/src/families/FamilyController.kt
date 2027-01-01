@@ -29,20 +29,36 @@ import solitaire.engine.families.TableState
 import solitaire.engine.families.TableState.Companion.LANES
 
 /** Cartes tenues à la souris. */
-class Held(val cards: List<Member>, val offset: Offset, val targets: List<Spot>)
+class Held(
+    val cards: List<Member>,
+    val offset: Offset,
+    val targets: List<Spot>,
+)
 
 /** Ce qu'un indice montre : les cartes à jouer, et où. */
-class Tip(val cards: Set<Member>, val spot: Spot?, val stock: Boolean = false)
+class Tip(
+    val cards: Set<Member>,
+    val spot: Spot?,
+    val stock: Boolean = false,
+)
 
 /** Une bataille terminée, que l'écran dévoile manche par manche. */
-class Verdict(val battle: Battle, val ended: Happening.BattleEnded)
+class Verdict(
+    val battle: Battle,
+    val ended: Happening.BattleEnded,
+)
 
 /**
  * Relie la souris et le clavier au moteur des familles, et fait parler le Valet.
  *
  * [onOver] reçoit le résultat dès qu'il est acquis, avant même que l'écran ne le montre. Il n'existe que pendant l'aventure.
  */
-class FamilyController(private val store: FamilyStore, private val sound: Sound, private val onOver: ((won: Boolean) -> Unit)? = null, private val leave: () -> Unit) {
+class FamilyController(
+    private val store: FamilyStore,
+    private val sound: Sound,
+    private val onOver: ((won: Boolean) -> Unit)? = null,
+    private val leave: () -> Unit,
+) {
     private var save = store.load()
     private var session: FamilySession? = save.seed?.let { FamilySession.restore(save.rules.game(it), save.actions) }?.takeIf { !it.state.over }
 
@@ -118,7 +134,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     val rival: Rival get() = session?.game?.rival ?: save.rules.rival
 
     /** La musique de l'adversaire, pressée pendant une bataille ou les 7 familles, du début à la fin de la scène. */
-    val tune: Tune get() = Tune(if (rival == Rival.Lady) Theme.Lady else Theme.Valet, fight = inBattle || state.asking && !state.over)
+    val tune: Tune get() = Tune(if (rival == Rival.Lady) Theme.Lady else Theme.Valet, fight = inBattle || (state.asking && !state.over))
 
     /** Aux 7 familles, la carte que l'indice conseille de demander. */
     var suggested: Member? by mutableStateOf(null)
@@ -130,13 +146,20 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     val inJourney: Boolean get() = onOver != null
 
-    fun start(allSkills: Boolean, rival: Rival = Rival.Valet) =
-        begin(Random.nextLong(), TableRules(if (allSkills) FamilyGame.ALL_SKILLS else FamilyGame.FIRST_SKILLS, rival = rival))
+    fun start(
+        allSkills: Boolean,
+        rival: Rival = Rival.Valet,
+    ) = begin(Random.nextLong(), TableRules(if (allSkills) FamilyGame.ALL_SKILLS else FamilyGame.FIRST_SKILLS, rival = rival))
+
     fun startSame() = begin(Random.nextLong(), save.rules)
+
     fun again() = begin(game.seed, save.rules)
 
     /** S'assoit à cette table précise, ou la reprend si elle est déjà commencée. */
-    fun sit(seed: Long, rules: TableRules) = if (canResume && game.seed == seed) enter() else begin(seed, rules)
+    fun sit(
+        seed: Long,
+        rules: TableRules,
+    ) = if (canResume && game.seed == seed) enter() else begin(seed, rules)
 
     /** Une partie de cette table est-elle en cours ? */
     fun isStarted(seed: Long) = canResume && game.seed == seed
@@ -158,7 +181,10 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         store.store(save)
     }
 
-    private fun begin(seed: Long, rules: TableRules) {
+    private fun begin(
+        seed: Long,
+        rules: TableRules,
+    ) {
         save = save.copy(rules = rules)
         session = FamilySession(rules.game(seed))
         rulesOpen = discovering
@@ -173,22 +199,27 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         album.enter()
         mood = Mood.Sly
         state = checkNotNull(session).state
-        say(when {
-            rival == Rival.Lady && state.spiedHidden.isNotEmpty() && state.turns == 0 -> listOf(LadyWords.SPIED)
-            rival == Rival.Lady && game.hand > FamilyGame.HAND && state.turns == 0 -> listOf(LadyWords.FULL_HAND)
-            rival == Rival.Lady -> if (state.asking) LadyWords.round else LadyWords.welcome
-            state.battle != null -> Words.challenge
-            game.captives > 0 && state.turns == 0 -> listOf(Words.CAPTIVE)
-            game.picky && state.turns == 0 -> listOf(Words.PICKY)
-            else -> Words.welcome
-        })
+        say(
+            when {
+                rival == Rival.Lady && state.spiedHidden.isNotEmpty() && state.turns == 0 -> listOf(LadyWords.SPIED)
+                rival == Rival.Lady && game.hand > FamilyGame.HAND && state.turns == 0 -> listOf(LadyWords.FULL_HAND)
+                rival == Rival.Lady -> if (state.asking) LadyWords.round else LadyWords.welcome
+                state.battle != null -> Words.challenge
+                game.captives > 0 && state.turns == 0 -> listOf(Words.CAPTIVE)
+                game.picky && state.turns == 0 -> listOf(Words.PICKY)
+                else -> Words.welcome
+            },
+        )
         dealNumber++
         sound.play(Sfx.Deal)
     }
 
     // --- Souris ---
 
-    fun hover(layout: FamilyLayout, point: Offset) {
+    fun hover(
+        layout: FamilyLayout,
+        point: Offset,
+    ) {
         if (!idle) return
         val card = layout.cardAt(point)
         pointed = card
@@ -197,7 +228,10 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     }
 
     /** Un doigt reste posé : la carte s'ouvre en grand. Faux s'il n'en touche aucune. */
-    fun consult(layout: FamilyLayout, point: Offset): Boolean {
+    fun consult(
+        layout: FamilyLayout,
+        point: Offset,
+    ): Boolean {
         if (!idle) return false
         study(layout.cardAt(point) ?: return false)
         return true
@@ -214,11 +248,18 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         hoveredSkill = null
     }
 
-    private fun onBadge(layout: FamilyLayout, who: Member, point: Offset) = game.skillReady(state, who) &&
+    private fun onBadge(
+        layout: FamilyLayout,
+        who: Member,
+        point: Offset,
+    ) = game.skillReady(state, who) &&
         (point - layout.places.getValue(who).at - FamilyLayout.BADGE).getDistance() <= FamilyLayout.BADGE_RADIUS + 5
 
     /** Bouton enfoncé. Renvoie la carte saisie, s'il y en a une à glisser. */
-    fun press(layout: FamilyLayout, point: Offset): Member? {
+    fun press(
+        layout: FamilyLayout,
+        point: Offset,
+    ): Member? {
         if (!idle) return null
         tip = null
         notice = null
@@ -241,7 +282,10 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     }
 
     /** La carte à glisser depuis [point], même prise par son éclair. */
-    fun grab(layout: FamilyLayout, point: Offset): Member? {
+    fun grab(
+        layout: FamilyLayout,
+        point: Offset,
+    ): Member? {
         if (!idle || armed != null) return null
         tip = null
         notice = null
@@ -257,8 +301,14 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     fun useSkill(who: Member) {
         val targets = game.skillTargets(state, who)
         when {
-            game.isLegal(state, Action.Skill(who)) -> play(Action.Skill(who))
-            targets.size == 1 -> play(Action.Skill(who, targets.single()))
+            game.isLegal(state, Action.Skill(who)) -> {
+                play(Action.Skill(who))
+            }
+
+            targets.size == 1 -> {
+                play(Action.Skill(who, targets.single()))
+            }
+
             targets.isNotEmpty() -> {
                 armed = who
                 sound.play(Sfx.Click)
@@ -273,10 +323,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     }
 
     /** Où cette carte peut aller. Les coups interdits n'y sont que si le passe-droit est activé. */
-    fun targets(who: Member): List<Spot> = (listOf(Spot.Home) + state.columns.indices.map { Spot.Column(it) }).filter {
-        val move = Action.Move(who, it)
-        game.isLegal(state, move) && (passArmed || !game.needsPass(state, move))
-    }
+    fun targets(who: Member): List<Spot> =
+        (listOf(Spot.Home) + state.columns.indices.map { Spot.Column(it) }).filter {
+            val move = Action.Move(who, it)
+            game.isLegal(state, move) && (passArmed || !game.needsPass(state, move))
+        }
 
     fun togglePass() {
         if (!idle || state.passes == 0) return
@@ -297,8 +348,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         val center = layout.places.getValue(hand.cards.first()).at + hand.offset + Offset(CARD_WIDTH / 2, 40f)
         val spot = layout.spotAt(center)
         val who = hand.cards.first()
-        if (spot != null && spot in hand.targets) play(Action.Move(who, spot))
-        else if (spot != null && (spot !is Spot.Column || state.columns[spot.index].none { it.who == who })) refuse(who)
+        if (spot != null && spot in hand.targets) {
+            play(Action.Move(who, spot))
+        } else if (spot != null && (spot !is Spot.Column || state.columns[spot.index].none { it.who == who })) {
+            refuse(who)
+        }
     }
 
     private fun refuse(who: Member) {
@@ -308,11 +362,20 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     /** Clic simple : le meilleur coup ordinaire de cette carte. Un passe-droit ne se dépense jamais tout seul. */
     fun tap(who: Member) {
-        val spots = listOf(Spot.Home) + state.columns.indices.sortedBy { state.columns[it].isEmpty() }.map { Spot.Column(it) }
+        val spots =
+            listOf(Spot.Home) +
+                state.columns.indices
+                    .sortedBy { state.columns[it].isEmpty() }
+                    .map { Spot.Column(it) }
         val alone = state.columns.any { it.firstOrNull()?.who == who }
-        val move = spots.filterNot { alone && it is Spot.Column && state.columns[it.index].isEmpty() }.map { Action.Move(who, it) }
-            .firstOrNull { game.isLegal(state, it) && !game.needsPass(state, it) }
-        if (move != null) play(move) else {
+        val move =
+            spots
+                .filterNot { alone && it is Spot.Column && state.columns[it.index].isEmpty() }
+                .map { Action.Move(who, it) }
+                .firstOrNull { game.isLegal(state, it) && !game.needsPass(state, it) }
+        if (move != null) {
+            play(move)
+        } else {
             refuse(who)
             if (passArmed) notice = Words.PASS_READY
         }
@@ -321,7 +384,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     // --- Commandes ---
 
     fun draw() {
-        if (idle) if (!play(Action.Draw)) sound.play(Sfx.Refused)
+        if (idle) {
+            if (!play(Action.Draw)) {
+                sound.play(Sfx.Refused)
+            }
+        }
     }
 
     fun undo() {
@@ -340,16 +407,23 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         if (!idle) return
         settleHands()
         when (val action = Advisor(game).suggest(state)) {
-            Action.Draw -> tip = Tip(emptySet(), null, stock = true)
+            Action.Draw -> {
+                tip = Tip(emptySet(), null, stock = true)
+            }
+
             is Action.Move -> {
                 tip = Tip((game.group(state, action.who) ?: listOf(action.who)).toSet(), action.to)
                 if (game.needsPass(state, action)) notice = "Active ton passe-droit, puis range cette carte en haut."
             }
+
             is Action.Skill -> {
                 tip = Tip(setOf(action.who), action.to)
                 notice = Words.skill(action.who.age)
             }
-            else -> notice = "Aucun coup utile."
+
+            else -> {
+                notice = "Aucun coup utile."
+            }
         }
         sound.play(if (tip == null) Sfx.Refused else Sfx.Hint)
     }
@@ -405,11 +479,12 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     fun toggleFighter(who: Member) {
         if (state.battle == null || verdict != null) return
-        lanes = when {
-            who in lanes -> lanes.map { if (it == who) null else it }
-            null in lanes -> lanes.toMutableList().also { it[it.indexOf(null)] = who }
-            else -> return
-        }
+        lanes =
+            when {
+                who in lanes -> lanes.map { if (it == who) null else it }
+                null in lanes -> lanes.toMutableList().also { it[it.indexOf(null)] = who }
+                else -> return
+            }
         if (fightingSkill !in lanes) fightingSkill = null
         sound.play(Sfx.Place)
     }
@@ -424,8 +499,11 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     fun toggleFightingSkill(who: Member) {
         if (!canUseInBattle(who)) return
-        if (who.age == GRANDPARENT) peeker = who.takeIf { peeker != who }
-        else fightingSkill = who.takeIf { fightingSkill != who }
+        if (who.age == GRANDPARENT) {
+            peeker = who.takeIf { peeker != who }
+        } else {
+            fightingSkill = who.takeIf { fightingSkill != who }
+        }
         sound.play(Sfx.Click)
     }
 
@@ -453,15 +531,30 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     fun unveilNext() {
         val ended = verdict?.ended ?: return
         unveiled++
-        if (unveiled <= LANES) sound.play(when (ended.lanes[unveiled - 1].outcome) {
-            Outcome.Win -> Sfx.Score
-            Outcome.Tie -> Sfx.Place
-            Outcome.Loss -> Sfx.Refused
-        }) else {
+        if (unveiled <= LANES) {
+            sound.play(
+                when (ended.lanes[unveiled - 1].outcome) {
+                    Outcome.Win -> Sfx.Score
+                    Outcome.Tie -> Sfx.Place
+                    Outcome.Loss -> Sfx.Refused
+                },
+            )
+        } else {
             when (ended.outcome) {
-                Outcome.Win -> { mood = Mood.Angry; say(if (ended.accused == true) Words.caught else Words.defeat) }
-                Outcome.Tie -> { mood = Mood.Sly; say(Words.tie) }
-                Outcome.Loss -> { mood = Mood.Laughing; say(Words.victory) }
+                Outcome.Win -> {
+                    mood = Mood.Angry
+                    say(if (ended.accused == true) Words.caught else Words.defeat)
+                }
+
+                Outcome.Tie -> {
+                    mood = Mood.Sly
+                    say(Words.tie)
+                }
+
+                Outcome.Loss -> {
+                    mood = Mood.Laughing
+                    say(Words.victory)
+                }
             }
             sound.play(if (ended.outcome == Outcome.Win) Sfx.Victory else Sfx.Undo)
         }
@@ -472,8 +565,13 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
         verdict = null
         clearBattle()
         refresh()
-        if (state.won) say(Words.unmasked) else if (state.lost) say(Words.lost)
-        else if (ended.outcome == Outcome.Win) notice = Words.PASS_WON
+        if (state.won) {
+            say(Words.unmasked)
+        } else if (state.lost) {
+            say(Words.lost)
+        } else if (ended.outcome == Outcome.Win) {
+            notice = Words.PASS_WON
+        }
     }
 
     private fun clearBattle() {
@@ -503,19 +601,55 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     /** La Dame commente en une seule phrase tout ce qui vient de se passer : réponse, puis sa propre demande. */
     private fun tell(happenings: List<Happening>) {
         val parts = mutableListOf<String>()
-        for (happening in happenings) when (happening) {
-            Happening.RoundStarted -> { mood = Mood.Sly; parts += pick(LadyWords.round) }
-            is Happening.Answered -> if (happening.granted) { mood = Mood.Angry; parts += pick(LadyWords.given) } else { mood = Mood.Laughing; parts += pick(LadyWords.refused) }
-            is Happening.LadyAsked -> {
-                parts += LadyWords.ask(happening.card)
-                parts += pick(if (happening.granted) LadyWords.took else LadyWords.missed)
-                if (happening.granted) mood = Mood.Laughing
+        for (happening in happenings) {
+            when (happening) {
+                Happening.RoundStarted -> {
+                    mood = Mood.Sly
+                    parts += pick(LadyWords.round)
+                }
+
+                is Happening.Answered -> {
+                    if (happening.granted) {
+                        mood = Mood.Angry
+                        parts += pick(LadyWords.given)
+                    } else {
+                        mood = Mood.Laughing
+                        parts += pick(LadyWords.refused)
+                    }
+                }
+
+                is Happening.LadyAsked -> {
+                    parts += LadyWords.ask(happening.card)
+                    parts += pick(if (happening.granted) LadyWords.took else LadyWords.missed)
+                    if (happening.granted) mood = Mood.Laughing
+                }
+
+                is Happening.LadyReached -> {
+                    mood = Mood.Laughing
+                    parts += pick(LadyWords.reached)
+                }
+
+                Happening.LadySilenced -> {
+                    mood = Mood.Angry
+                    parts += pick(LadyWords.silenced)
+                }
+
+                Happening.Emptied -> {
+                    mood = Mood.Angry
+                    parts.clear()
+                    parts += LadyWords.EMPTIED
+                }
+
+                Happening.Lost -> {
+                    mood = Mood.Laughing
+                    parts.clear()
+                    parts += LadyWords.LOST
+                }
+
+                else -> {
+                    Unit
+                }
             }
-            is Happening.LadyReached -> { mood = Mood.Laughing; parts += pick(LadyWords.reached) }
-            Happening.LadySilenced -> { mood = Mood.Angry; parts += pick(LadyWords.silenced) }
-            Happening.Emptied -> { mood = Mood.Angry; parts.clear(); parts += LadyWords.EMPTIED }
-            Happening.Lost -> { mood = Mood.Laughing; parts.clear(); parts += LadyWords.LOST }
-            else -> Unit
         }
         if (parts.isNotEmpty()) speech = parts.joinToString(" ")
         insists = happenings.any { it is Happening.LadyAsked }
@@ -554,9 +688,18 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
 
     private fun react(happening: Happening) {
         when (happening) {
-            is Happening.Drawn -> sound.play(Sfx.Draw)
-            Happening.Recycled -> sound.play(Sfx.Recycle)
-            is Happening.Moved -> if (happening.to == Spot.Home) sound.playFoundation(happening.cards.last().age * 2) else sound.play(Sfx.Place)
+            is Happening.Drawn -> {
+                sound.play(Sfx.Draw)
+            }
+
+            Happening.Recycled -> {
+                sound.play(Sfx.Recycle)
+            }
+
+            is Happening.Moved -> {
+                if (happening.to == Spot.Home) sound.playFoundation(happening.cards.last().age * 2) else sound.play(Sfx.Place)
+            }
+
             is Happening.SkillUsed -> {
                 sound.play(Sfx.Hint)
                 if (happening.who.age == ELDER && rival == Rival.Valet) {
@@ -564,18 +707,41 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
                     say(Words.skipped)
                 }
             }
+
             is Happening.BattleStarted -> {
                 mood = Mood.Sly
                 clearBattle()
                 say(Words.challenge)
                 sound.play(Sfx.Deal)
             }
-            Happening.ValetSkipped -> { mood = Mood.Angry; say(Words.skipped) }
-            Happening.ValetIdle -> { mood = Mood.Angry; say(Words.idle) }
-            is Happening.HostageFreed -> say(Words.freed)
-            Happening.Unmasked -> { mood = Mood.Angry; speech = Words.unmasked }
-            Happening.Lost -> { mood = Mood.Laughing; speech = Words.lost }
-            else -> Unit
+
+            Happening.ValetSkipped -> {
+                mood = Mood.Angry
+                say(Words.skipped)
+            }
+
+            Happening.ValetIdle -> {
+                mood = Mood.Angry
+                say(Words.idle)
+            }
+
+            is Happening.HostageFreed -> {
+                say(Words.freed)
+            }
+
+            Happening.Unmasked -> {
+                mood = Mood.Angry
+                speech = Words.unmasked
+            }
+
+            Happening.Lost -> {
+                mood = Mood.Laughing
+                speech = Words.lost
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 

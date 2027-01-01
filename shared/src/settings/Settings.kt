@@ -17,7 +17,10 @@ import solitaire.app.kit.Page
 import solitaire.app.kit.Setting
 
 /** Un volume, de 1 à 100, qu'on peut couper sans l'oublier. */
-class Fader(volume: Int, on: Boolean) {
+class Fader(
+    volume: Int,
+    on: Boolean,
+) {
     var volume by mutableStateOf(volume)
         private set
     var on by mutableStateOf(on)
@@ -48,7 +51,14 @@ class Fader(volume: Int, on: Boolean) {
 }
 
 /** Les onglets des réglages. */
-enum class SettingsTab(val label: String) { Display("Affichage"), Sound("Son"), Keys("Commandes"), Other("Autre") }
+enum class SettingsTab(
+    val label: String,
+) {
+    Display("Affichage"),
+    Sound("Son"),
+    Keys("Commandes"),
+    Other("Autre"),
+}
 
 /**
  * Tous les réglages, au menu comme en pleine partie : leur valeur, leur sauvegarde, et ce que le panneau en montre.
@@ -99,13 +109,14 @@ class Settings(
     private var height = saved.height
 
     /** Les tailles de fenêtre qui tiennent sur cet écran. */
-    private val sizes get() = SIZES.filter { (wide, high) -> window == null || wide <= window.mostWidth && high <= window.mostHeight }.ifEmpty { SIZES.take(1) }
+    private val sizes get() = SIZES.filter { (wide, high) -> window == null || (wide <= window.mostWidth && high <= window.mostHeight) }.ifEmpty { SIZES.take(1) }
 
     /** La fenêtre telle qu'on l'a laissée : sa taille, ou la plus proche de celles qu'on propose, et si elle couvrait l'écran. */
     val size: Pair<Int, Int> get() = nearest(width)
 
     /** À quelques pixels près : Windows, Linux et macOS ne comptent pas de même les bords d'une fenêtre. */
     private fun nearest(width: Int) = sizes.minBy { abs(it.first - width) }
+
     var full = saved.full
         private set
 
@@ -190,71 +201,129 @@ class Settings(
 
     /** Referme la page ouverte, ou renonce à changer une touche. Faux s'il n'y avait rien à refermer. */
     fun back(): Boolean {
-        if (listening != null) listening = null
-        else if (pages.isNotEmpty()) pages = pages.dropLast(1)
-        else return false
+        if (listening != null) {
+            listening = null
+        } else if (pages.isNotEmpty()) {
+            pages = pages.dropLast(1)
+        } else {
+            return false
+        }
         index = 0
         sound.play(Sfx.Click)
         return true
     }
 
     val rows: List<Setting>
-        get() = if (reading || page != null) emptyList() else when (open) {
-            SettingsTab.Display -> listOfNotNull(
-                window?.let { Setting.Switch("Mode fenêtré", read = { !it.full }) { fill(!it.full) } },
-                window?.takeIf { !it.full }?.let { Setting.Step("Taille de la fenêtre", { nearest(it.width).let { (wide, high) -> "$wide\u00A0×\u00A0$high" } }, ::resize) },
-                Setting.Pick("Échelle de l'interface", Scale.entries.map { it.label }, { scale.ordinal }) { scale = Scale.entries[it]; changed() },
-                Setting.Pick("Côté des commandes", listOf("À gauche", "À droite"), { if (rightSide) 1 else 0 }) { rightSide = it == 1; changed() }.takeIf { !keyboard },
-                Setting.Pick("Vitesse des animations", Speed.entries.map { it.label }, { speed.ordinal }) {
-                    speed = Speed.entries[it]
-                    motion.speed = speed.factor
-                    changed()
-                },
-                Setting.Switch("Mouvements réduits", "Des fondus à la place des secousses, des plongées et du rideau.", { motion.calm }) {
-                    motion.calm = !motion.calm
-                    calm = motion.calm
-                    changed()
-                },
-                Setting.Switch("Économie d'énergie", "Les personnages restent immobiles quand rien ne se passe.", { thrifty }) { thrifty = !thrifty; changed() },
-            )
-            SettingsTab.Sound -> listOfNotNull(
-                slider("Volume général", general, if (Hardware.silentSwitch) "Le bouton silence du téléphone coupe aussi le jeu." else ""),
-                slider("Musique", music),
-                slider("Bruitages", effects),
-                slider("Voix", voices),
-                window?.let { Setting.Switch("Couper la musique en arrière-plan", read = { quietBehind }) { quietBehind = !quietBehind; changed() } },
-                Setting.Switch("Vibrations", read = { vibrations }) {
-                    vibrations = !vibrations
-                    sound.vibrates = vibrations
-                    changed()
-                }.takeIf { Hardware.vibrates },
-            )
-            SettingsTab.Keys -> keyRows(Scope.Everywhere) +
-                listOfNotNull(Setting.Link("Touches d'origine") { keys.reset(); index = 0; changed() }.takeIf { keys.changed.isNotEmpty() }) +
-                keyRows(Scope.Table) + keyRows(Scope.Collection)
-            SettingsTab.Other -> listOfNotNull(Setting.Link("Remettre à zéro") { open(farewell()) }.takeIf { atMenu() }) + About.rows(::open)
-        }
+        get() =
+            if (reading || page != null) {
+                emptyList()
+            } else {
+                when (open) {
+                    SettingsTab.Display -> {
+                        listOfNotNull(
+                            window?.let { Setting.Switch("Mode fenêtré", read = { !it.full }) { fill(!it.full) } },
+                            window?.takeIf { !it.full }?.let { Setting.Step("Taille de la fenêtre", { nearest(it.width).let { (wide, high) -> "$wide\u00A0×\u00A0$high" } }, ::resize) },
+                            Setting.Pick("Échelle de l'interface", Scale.entries.map { it.label }, { scale.ordinal }) {
+                                scale = Scale.entries[it]
+                                changed()
+                            },
+                            Setting
+                                .Pick("Côté des commandes", listOf("À gauche", "À droite"), { if (rightSide) 1 else 0 }) {
+                                    rightSide = it == 1
+                                    changed()
+                                }.takeIf { !keyboard },
+                            Setting.Pick("Vitesse des animations", Speed.entries.map { it.label }, { speed.ordinal }) {
+                                speed = Speed.entries[it]
+                                motion.speed = speed.factor
+                                changed()
+                            },
+                            Setting.Switch("Mouvements réduits", "Des fondus à la place des secousses, des plongées et du rideau.", { motion.calm }) {
+                                motion.calm = !motion.calm
+                                calm = motion.calm
+                                changed()
+                            },
+                            Setting.Switch("Économie d'énergie", "Les personnages restent immobiles quand rien ne se passe.", { thrifty }) {
+                                thrifty = !thrifty
+                                changed()
+                            },
+                        )
+                    }
+
+                    SettingsTab.Sound -> {
+                        listOfNotNull(
+                            slider("Volume général", general, if (Hardware.silentSwitch) "Le bouton silence du téléphone coupe aussi le jeu." else ""),
+                            slider("Musique", music),
+                            slider("Bruitages", effects),
+                            slider("Voix", voices),
+                            window?.let {
+                                Setting.Switch("Couper la musique en arrière-plan", read = { quietBehind }) {
+                                    quietBehind = !quietBehind
+                                    changed()
+                                }
+                            },
+                            Setting
+                                .Switch("Vibrations", read = { vibrations }) {
+                                    vibrations = !vibrations
+                                    sound.vibrates = vibrations
+                                    changed()
+                                }.takeIf { Hardware.vibrates },
+                        )
+                    }
+
+                    SettingsTab.Keys -> {
+                        keyRows(Scope.Everywhere) +
+                            listOfNotNull(
+                                Setting
+                                    .Link("Touches d'origine") {
+                                        keys.reset()
+                                        index = 0
+                                        changed()
+                                    }.takeIf { keys.changed.isNotEmpty() },
+                            ) +
+                            keyRows(Scope.Table) + keyRows(Scope.Collection)
+                    }
+
+                    SettingsTab.Other -> {
+                        listOfNotNull(Setting.Link("Remettre à zéro") { open(farewell()) }.takeIf { atMenu() }) + About.rows(::open)
+                    }
+                }
+            }
 
     /** Où commence la seconde colonne : les touches en ont deux, pour se voir toutes ensemble. */
     val fold: Int? get() = if (reading || page != null || open != SettingsTab.Keys) null else rows.indexOfLast { it.label == Scope.Table.label }
 
-    private fun keyRows(scope: Scope) = listOf(Setting.Heading(scope.label)) +
-        Command.entries.filter { it.scope == scope }.map { Setting.KeyCap(it.label, { keys.label(it) }, { listening == it }) { listen(it) } }
+    private fun keyRows(scope: Scope) =
+        listOf(Setting.Heading(scope.label)) +
+            Command.entries.filter { it.scope == scope }.map { Setting.KeyCap(it.label, { keys.label(it) }, { listening == it }) { listen(it) } }
 
-    private fun slider(label: String, fader: Fader, note: String = "") =
-        Setting.Slider(label, note, { fader.level }, { fader.slide(it); applySound() }, { if (fader.settle()) changed() }, { fader.toggle(); changed() })
+    private fun slider(
+        label: String,
+        fader: Fader,
+        note: String = "",
+    ) = Setting.Slider(label, note, { fader.level }, {
+        fader.slide(it)
+        applySound()
+    }, { if (fader.settle()) changed() }, {
+        fader.toggle()
+        changed()
+    })
 
     /** Ce qui sera perdu, mot pour mot, avant de l'effacer. */
-    private fun farewell() = Page(
-        "Tout effacer ?",
-        listOf(
-            "L'aventure en cours, et les compétences que le peintre a réveillées.",
-            "Les tables commencées, et le compte de celles que tu as gagnées.",
-            "La partie de classique en cours, et ton record.",
-            "Tes réglages restent, mais le reste ne se rattrape pas.",
-        ),
-        action = Setting.Link("Tout effacer") { erase(); back() },
-    )
+    private fun farewell() =
+        Page(
+            "Tout effacer ?",
+            listOf(
+                "L'aventure en cours, et les compétences que le peintre a réveillées.",
+                "Les tables commencées, et le compte de celles que tu as gagnées.",
+                "La partie de classique en cours, et ton record.",
+                "Tes réglages restent, mais le reste ne se rattrape pas.",
+            ),
+            action =
+                Setting.Link("Tout effacer") {
+                    erase()
+                    back()
+                },
+        )
 
     // --- Clavier ---
 
@@ -273,7 +342,10 @@ class Settings(
     }
 
     /** Une commande, quand le panneau est ouvert. Faux si elle ne le concerne pas. */
-    fun press(command: Command, back: Boolean): Boolean {
+    fun press(
+        command: Command,
+        back: Boolean,
+    ): Boolean {
         if (command == Command.NextTab) {
             select(tab + if (back) -1 else 1)
             return true
@@ -353,12 +425,30 @@ class Settings(
         persist()
     }
 
-    private fun persist() = store.store(
-        SavedSettings(
-            general.on, general.volume, music.on, music.volume, effects.on, effects.volume, voices.on, voices.volume,
-            quietBehind, full, width, height, scale, calm, thrifty, speed, vibrations, rightSide, keys.changed,
-        ),
-    )
+    private fun persist() =
+        store.store(
+            SavedSettings(
+                general.on,
+                general.volume,
+                music.on,
+                music.volume,
+                effects.on,
+                effects.volume,
+                voices.on,
+                voices.volume,
+                quietBehind,
+                full,
+                width,
+                height,
+                scale,
+                calm,
+                thrifty,
+                speed,
+                vibrations,
+                rightSide,
+                keys.changed,
+            ),
+        )
 
     private companion object {
         /** La fenêtre d'origine, plus petite et plus grande, à la même forme. */

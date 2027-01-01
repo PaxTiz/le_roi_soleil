@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
+import kotlin.math.ceil
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.FilterBlurMode
 import org.jetbrains.skia.FilterMipmap
@@ -30,7 +31,6 @@ import org.jetbrains.skia.PictureRecorder
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
-import kotlin.math.ceil
 
 // Drawing.kt, écrit pour Skia : Compose dessine avec lui sur ordinateur et sur iOS. Android a le sien, dans src@android/.
 
@@ -42,7 +42,14 @@ internal actual fun artwork(path: String): ImageBitmap {
     return image
 }
 
-internal actual fun Canvas.drawArtwork(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, paint: Paint) {
+internal actual fun Canvas.drawArtwork(
+    image: ImageBitmap,
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+    paint: Paint,
+) {
     val skia = skiaImages.find(image) ?: last?.takeIf { it.first === image }?.second ?: Image.makeFromBitmap(image.asSkiaBitmap()).also { last = image to it }
     skiaCanvas.drawImageRect(skia, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeXYWH(left, top, width, height), SMOOTH, paint.skiaPaint, false)
 }
@@ -59,26 +66,38 @@ internal actual class Still actual constructor() {
     private var paints = emptyList<Paint>()
     private var band = Size.Zero
 
-    actual fun draw(canvas: Canvas, key: Any, left: Float, top: Float, width: Float, height: Float, scale: Float, mode: BlendMode, draw: (Canvas) -> Unit) {
+    actual fun draw(
+        canvas: Canvas,
+        key: Any,
+        left: Float,
+        top: Float,
+        width: Float,
+        height: Float,
+        scale: Float,
+        mode: BlendMode,
+        draw: (Canvas) -> Unit,
+    ) {
         val now = listOf(key, left, width, height, scale)
         if (now != this.key) {
             val w = ceil(width * scale)
             val h = ceil(height * scale)
-            val whole = record(w, h) {
-                scale(scale, scale)
-                translate(-left, -top)
-                draw(asComposeCanvas())
-            }
+            val whole =
+                record(w, h) {
+                    scale(scale, scale)
+                    translate(-left, -top)
+                    draw(asComposeCanvas())
+                }
             // Au-delà de quatre millions de pixels, Skia peindrait en plus petit : on coupe en bandes.
             val bands = ceil(w * h / MOST_PIXELS).toInt().coerceAtLeast(1)
             val across = ceil(w / bands)
-            paints = List(bands) {
-                val part = if (bands == 1) whole else record(across, h) { translate(-it * across, 0f).drawPicture(whole) }
-                Paint().apply {
-                    blendMode = mode
-                    skiaPaint.shader = part.makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, FilterMode.LINEAR)
+            paints =
+                List(bands) {
+                    val part = if (bands == 1) whole else record(across, h) { translate(-it * across, 0f).drawPicture(whole) }
+                    Paint().apply {
+                        blendMode = mode
+                        skiaPaint.shader = part.makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, FilterMode.LINEAR)
+                    }
                 }
-            }
             band = Size(across, h)
             this.key = now
         }
@@ -93,7 +112,11 @@ internal actual class Still actual constructor() {
         canvas.restore()
     }
 
-    private inline fun record(width: Float, height: Float, draw: org.jetbrains.skia.Canvas.() -> Unit): Picture {
+    private inline fun record(
+        width: Float,
+        height: Float,
+        draw: org.jetbrains.skia.Canvas.() -> Unit,
+    ): Picture {
         val recorder = PictureRecorder()
         recorder.beginRecording(Rect.makeWH(width, height)).draw()
         return recorder.finishRecordingAsPicture().also { recorder.close() }
@@ -109,14 +132,23 @@ internal actual fun Paint.blurred(sigma: Float): Paint = apply { skiaPaint.maskF
 
 private val blurs = Memo<Float, MaskFilter>()
 
-internal actual fun fontOf(path: String, weight: FontWeight): FontFamily = FontFamily(
-    Font(path, resource(path), weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))),
-)
+internal actual fun fontOf(
+    path: String,
+    weight: FontWeight,
+): FontFamily =
+    FontFamily(
+        Font(path, resource(path), weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))),
+    )
 
-internal actual class Effect actual constructor(code: String) {
+internal actual class Effect actual constructor(
+    code: String,
+) {
     private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(code))
 
-    actual fun uniform(name: String, vararg values: Float) {
+    actual fun uniform(
+        name: String,
+        vararg values: Float,
+    ) {
         when (values.size) {
             1 -> builder.uniform(name, values[0])
             2 -> builder.uniform(name, values[0], values[1])

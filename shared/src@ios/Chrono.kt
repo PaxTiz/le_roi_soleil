@@ -1,11 +1,11 @@
 package solitaire.app
 
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSProcessInfo
 import platform.posix.CLOCK_MONOTONIC_RAW
 import platform.posix.clock_gettime_nsec_np
-import kotlin.native.runtime.GC
-import kotlin.native.runtime.NativeRuntimeApi
 
 /**
  * L'argument `-chrono-direct` : comme `-chrono`, mais le rendu se fait sur le fil principal. Sur son propre fil, un rendu en

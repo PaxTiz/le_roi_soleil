@@ -28,7 +28,9 @@ class Show {
 
     /** Ce que porte chaque estrade, tiré au hasard pour chaque acte. */
     private var map: Map<Place, Stop> by mutableStateOf(Maps.usual)
+
     internal fun stop(place: Place): Stop = map.getValue(place)
+
     internal fun masked(place: Place) = place.row == maskedRow && place !in path
 
     /** Avancée sur la dernière passerelle empruntée. */
@@ -156,23 +158,57 @@ class Show {
 
     /** Tout ce qui change le décor et sa lumière. Les personnages et le noir final se dessinent par-dessus. */
     internal val pose: List<Any?>
-        get() = listOf(
-            path, act, maskedRow, map, walk, reveal, open, plant, fall, dive, change, close, unseat, sleeves, veil, candleLight, mood, focus, glimpse,
-        )
+        get() =
+            listOf(
+                path,
+                act,
+                maskedRow,
+                map,
+                walk,
+                reveal,
+                open,
+                plant,
+                fall,
+                dive,
+                change,
+                close,
+                unseat,
+                sleeves,
+                veil,
+                candleLight,
+                mood,
+                focus,
+                glimpse,
+            )
 
-    val player: Spot3 get() = if (change > 0f) machinery.rider.aside() else if (close > 0f) Garden.standAt(at).aside() else at?.takeIf { walking }?.let { Garden.walker(path.dropLast(1).lastOrNull(), it, walk).first } ?: Garden.standAt(at)
+    val player: Spot3 get() =
+        if (change > 0f) {
+            machinery.rider.aside()
+        } else if (close > 0f) {
+            Garden.standAt(at).aside()
+        } else {
+            at?.takeIf { walking }?.let { Garden.walker(path.dropLast(1).lastOrNull(), it, walk).first } ?: Garden.standAt(at)
+        }
 
     /** Pendant le gros plan sur le trône, il se pousse pour qu'on voie celui qui y est assis. */
     private fun Spot3.aside() = if (at == Place.Throne) copy(x = x - .42f * close, z = z - .12f * close) else this
 
     /** On voit deux rangs devant soi, pour choisir son chemin ; le fond de la scène reste sous un drap. */
-    internal fun lifted(place: Place) = when {
-        place.row <= row + 1 || place.row == 2 || place == Place.Throne -> 1f
-        place.row == row + 2 -> reveal
-        else -> 0f
-    }
+    internal fun lifted(place: Place) =
+        when {
+            place.row <= row + 1 || place.row == 2 || place == Place.Throne -> 1f
+            place.row == row + 2 -> reveal
+            else -> 0f
+        }
 
-    internal fun flagged(place: Place) = if (stop(place) != Stop.Table || place !in path) 0f else if (place == at) plant else 1f
+    internal fun flagged(place: Place) =
+        if (stop(place) != Stop.Table || place !in path) {
+            0f
+        } else if (place == at) {
+            plant
+        } else {
+            1f
+        }
 
     /** Longueur de tapis déroulée sur cette passerelle. */
     internal fun travelled(bridge: Bridge): Float {
@@ -185,11 +221,12 @@ class Show {
     internal fun openness(bridge: Bridge) = if (bridge.from == at && !walking) open else 0f
 
     /** Force du projecteur braqué sur cette estrade. */
-    internal fun beam(place: Place): Float = when {
-        walking && place == at -> 1 - .5f * smooth(walk)
-        walking && place.row == row -> if (place in (path.dropLast(1).lastOrNull()?.next ?: Place.first)) 1 - smooth(walk * 2) else 0f
-        place == at -> .5f
-        !walking && place in (at?.next ?: Place.first) -> open
-        else -> 0f
-    }
+    internal fun beam(place: Place): Float =
+        when {
+            walking && place == at -> 1 - .5f * smooth(walk)
+            walking && place.row == row -> if (place in (path.dropLast(1).lastOrNull()?.next ?: Place.first)) 1 - smooth(walk * 2) else 0f
+            place == at -> .5f
+            !walking && place in (at?.next ?: Place.first) -> open
+            else -> 0f
+        }
 }

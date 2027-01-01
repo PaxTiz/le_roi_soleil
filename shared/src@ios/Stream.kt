@@ -21,7 +21,9 @@ import solitaire.app.RATE
 
 /** Le moteur audio du système, à qui l'on donne des tampons l'un après l'autre. La session est celle des bruitages. */
 @OptIn(ExperimentalForeignApi::class)
-internal actual class Stream actual constructor(private val fill: (ShortArray) -> Boolean) {
+internal actual class Stream actual constructor(
+    private val fill: (ShortArray) -> Boolean,
+) {
     private val queue = dispatch_queue_create("solitaire.music", null)
 
     // Tout ce qui suit ne se touche que depuis [queue].
@@ -71,14 +73,18 @@ internal actual class Stream actual constructor(private val fill: (ShortArray) -
         }
     }
 
-    private fun restart() = dispatch_async(queue) {
-        if (on) {
-            stop()
-            start()
+    private fun restart() =
+        dispatch_async(queue) {
+            if (on) {
+                stop()
+                start()
+            }
         }
-    }
 
-    private fun feed(buffer: AVAudioPCMBuffer, current: Int) {
+    private fun feed(
+        buffer: AVAudioPCMBuffer,
+        current: Int,
+    ) {
         if (current != take) return
         if (!fill(samples)) return stop()
         val left = buffer.floatChannelData!![0]!!

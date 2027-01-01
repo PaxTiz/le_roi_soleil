@@ -30,7 +30,15 @@ internal object FrontStage {
      * fenêtre montre au-delà des 1240 × 780 de la scène. [crest] : la hauteur du soleil doré cousu sur le rideau, s'il y en a un.
      * [peeker] dessine la tête de celui qui passe par le rideau fermé, le visage en (0, 0), à l'échelle de son portrait.
      */
-    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float, crest: Float? = 500f, peeker: ((Pen) -> Unit)? = null) {
+    fun draw(
+        pen: Pen,
+        show: Show,
+        frame: Float,
+        marginX: Float,
+        marginY: Float,
+        crest: Float? = 500f,
+        peeker: ((Pen) -> Unit)? = null,
+    ) {
         pen.camera = rest
         if (show.blackout > 0f) pen.pushedForward(show)
         if (show.curtain > 0f) pen.curtain(show, marginX, marginY, crest)
@@ -63,37 +71,59 @@ internal object FrontStage {
      * Le rideau s'entrouvre, une tête en sort, et deux mains gantées le tiennent fermé sous le menton. [p] va de 0 à 1,
      * un peu au-delà quand elle surgit. Le visage est en ([x], [y]).
      */
-    fun Pen.peek(p: Float, x: Float, y: Float, head: (Pen) -> Unit) {
+    fun Pen.peek(
+        p: Float,
+        x: Float,
+        y: Float,
+        head: (Pen) -> Unit,
+    ) {
         val open = smooth(p / .45f)
         val chin = y + 66
         val w = 150f * open
-        val slit = PathBuilder().moveTo(x, y - 190).curveTo(x - w * .7f, y - 170, x - w, y - 40, x - w * .5f, chin + 14)
-            .lineTo(x + w * .5f, chin + 14).curveTo(x + w, y - 40, x + w * .7f, y - 170, x, y - 190).close().toPath()
+        val slit =
+            PathBuilder()
+                .moveTo(x, y - 190)
+                .curveTo(x - w * .7f, y - 170, x - w, y - 40, x - w * .5f, chin + 14)
+                .lineTo(x + w * .5f, chin + 14)
+                .curveTo(x + w, y - 40, x + w * .7f, y - 170, x, y - 190)
+                .close()
+                .toPath()
         fill(slit, 0xFF12080C.toInt())
         // Les deux pans écartés : leur bord accroche la lumière.
         line(slit, 12f, 0xFFC8443A.toInt())
         line(slit, 4.5f)
         // La tête sort du noir : elle grandit en avançant vers nous, et penche un peu.
         val out = ((p - .15f) / .85f).coerceAtLeast(0f)
-        if (out > 0f) clip(polygonOf(x - 300 to y - 420, x + 300 to y - 420, x + 300 to chin, x - 300 to chin)) {
-            at(x + 16 * (1 - out), y + 70 * (1 - out), .55f + .45f * out, turn = -9f * out) { head(this) }
+        if (out > 0f) {
+            clip(polygonOf(x - 300 to y - 420, x + 300 to y - 420, x + 300 to chin, x - 300 to chin)) {
+                at(x + 16 * (1 - out), y + 70 * (1 - out), .55f + .45f * out, turn = -9f * out) { head(this) }
+            }
         }
         // L'étoffe froncée sous son menton, et ses mains qui la tiennent.
         at(x, chin + 16, .4f + .6f * open) {
             shape(svg("M-112,-14 Q-60,-36 0,-26 Q60,-36 112,-14 Q92,24 50,32 Q0,42 -50,32 Q-92,24 -112,-14Z"), 0xFFA92F29.toInt(), 5f)
             line(svg("M-70,-18 Q-62,6 -52,30 M-24,-26 Q-22,4 -18,38 M24,-26 Q22,4 18,38 M70,-18 Q62,6 52,30"), 3.5f, FOLD)
-            for (side in listOf(-1f, 1f)) at(side * 50f, -6f, turn = side * 12f) {
-                shape(svg("M-28,-18 Q0,-32 28,-18 Q36,0 26,18 Q0,30 -26,18 Q-36,0 -28,-18Z"), 0xFFF6EEDB.toInt(), 4.5f)
-                line(svg("M-13,-22 V4 M0,-24 V6 M13,-22 V4"), 3f)
+            for (side in listOf(-1f, 1f)) {
+                at(side * 50f, -6f, turn = side * 12f) {
+                    shape(svg("M-28,-18 Q0,-32 28,-18 Q36,0 26,18 Q0,30 -26,18 Q-36,0 -28,-18Z"), 0xFFF6EEDB.toInt(), 4.5f)
+                    line(svg("M-13,-22 V4 M0,-24 V6 M13,-22 V4"), 3f)
+                }
             }
         }
     }
 
     /** Un point des planches, à l'écran. */
-    fun floor(x: Float, z: Float) = rest.project(Spot3(x, 0f, z))
+    fun floor(
+        x: Float,
+        z: Float,
+    ) = rest.project(Spot3(x, 0f, z))
 
     /** La rampe : le bord de la scène, ses coquilles et ses trois bougies. */
-    private fun Pen.footlights(show: Show, marginX: Float, marginY: Float) {
+    private fun Pen.footlights(
+        show: Show,
+        marginX: Float,
+        marginY: Float,
+    ) {
         canvas.drawRect(-marginX, edge, 1240 + marginX, 780 + marginY + 200, Paint().apply { color = Color(0xFF1D1226) })
         val side = 9.5f + marginX / 50
         wall(-side, side, -.9f, 0f, -.5f, Tint.WOOD_DARK, 4f)
@@ -109,10 +139,14 @@ internal object FrontStage {
                     // Une bougie entamée est plus courte.
                     shape(svg("M-10,-14 V-62 H10 V-14Z"), Tint.CREAM, 4f)
                     line(svg("M0,-62 V-68"), 3.5f)
-                    if (life < show.candles) at(0f, -62f, turn = sway) {
-                        shape(svg("M0,-42 Q17,-18 0,-1 Q-17,-18 0,-42Z"), Tint.BRIGHT, 4f)
-                        fill(svg("M0,-26 Q7,-14 0,-5 Q-7,-14 0,-26Z"), 0xFFFFF6DC.toInt())
-                    } else if (life == show.candles && show.smoke < 1f) smoke(show.smoke)
+                    if (life < show.candles) {
+                        at(0f, -62f, turn = sway) {
+                            shape(svg("M0,-42 Q17,-18 0,-1 Q-17,-18 0,-42Z"), Tint.BRIGHT, 4f)
+                            fill(svg("M0,-26 Q7,-14 0,-5 Q-7,-14 0,-26Z"), 0xFFFFF6DC.toInt())
+                        }
+                    } else if (life == show.candles && show.smoke < 1f) {
+                        smoke(show.smoke)
+                    }
                 }
                 shape(svg("M-26,6 Q-28,-22 0,-26 Q28,-22 26,6Z"), Tint.GOLD, 4f)
                 line(svg("M-12,2 L-8,-18 M0,3 V-22 M12,2 L8,-18"), 3f)
@@ -120,20 +154,26 @@ internal object FrontStage {
         }
     }
 
-    private fun Pen.smoke(t: Float) = repeat(5) {
-        val u = t * 1.4f - it * .1f
-        if (u > 0f && u < 1f) dot(12 * sin(u * 7 + it), -72 - u * 150, 7 + 16 * u, 0xFFD9D3E6.toInt(), .55f * (1 - u))
-    }
+    private fun Pen.smoke(t: Float) =
+        repeat(5) {
+            val u = t * 1.4f - it * .1f
+            if (u > 0f && u < 1f) dot(12 * sin(u * 7 + it), -72 - u * 150, 7 + 16 * u, 0xFFD9D3E6.toInt(), .55f * (1 - u))
+        }
 
     // Les étoffes ne changent jamais : on les peint une fois. Leurs coins sont ceux de la fenêtre, pour tomber sur des pixels.
     private val drape = Still()
     private val valance = Still()
     private val cloth = Still()
 
-    private fun Pen.hanging(marginX: Float, marginY: Float) =
-        still(drape, marginY, -marginX, -marginY, 190 + marginX, 780 + 2 * marginY) { it.drape(marginX, marginY) }
+    private fun Pen.hanging(
+        marginX: Float,
+        marginY: Float,
+    ) = still(drape, marginY, -marginX, -marginY, 190 + marginX, 780 + 2 * marginY) { it.drape(marginX, marginY) }
 
-    private fun Pen.drape(marginX: Float, marginY: Float) {
+    private fun Pen.drape(
+        marginX: Float,
+        marginY: Float,
+    ) {
         canvas.save()
         // L'étoffe s'élargit avec la fenêtre, sans que son bord bouge.
         canvas.translate(176f, 0f)
@@ -151,24 +191,42 @@ internal object FrontStage {
         canvas.restore()
     }
 
-    private fun Pen.valance(marginX: Float, marginY: Float) {
+    private fun Pen.valance(
+        marginX: Float,
+        marginY: Float,
+    ) {
         val first = -(marginX / 160).toInt() - 1
         val last = 8 + (marginX / 160).toInt()
-        fun swags(y: Float, close: Boolean) = PathBuilder().apply {
-            moveTo(first * 160f - 20, if (close) -40 - marginY else y)
-            if (close) lineTo(first * 160f - 20, y)
-            for (i in first..last) quadTo(i * 160f + 60, y + 50, i * 160f + 140, y)
-            if (close) {
-                lineTo(last * 160f + 140, -40 - marginY)
-                close()
-            }
-        }.toPath()
+
+        fun swags(
+            y: Float,
+            close: Boolean,
+        ) = PathBuilder()
+            .apply {
+                moveTo(first * 160f - 20, if (close) -40 - marginY else y)
+                if (close) lineTo(first * 160f - 20, y)
+                for (i in first..last) quadTo(i * 160f + 60, y + 50, i * 160f + 140, y)
+                if (close) {
+                    lineTo(last * 160f + 140, -40 - marginY)
+                    close()
+                }
+            }.toPath()
         val body = swags(24f, close = true)
         shape(body, 0xFFB3352D.toInt(), 6f)
         clip(body) {
-            for (i in first..last) for (d in listOf(-44, -16, 16, 44)) {
-                val x = i * 160f + 60
-                line(PathBuilder().moveTo(x + d, -40 - marginY).lineTo(x + d, -20f).quadTo(x + d * .8f, 16f, x + d * .4f, 54f).toPath(), 4.5f, FOLD)
+            for (i in first..last) {
+                for (d in listOf(-44, -16, 16, 44)) {
+                    val x = i * 160f + 60
+                    line(
+                        PathBuilder()
+                            .moveTo(x + d, -40 - marginY)
+                            .lineTo(x + d, -20f)
+                            .quadTo(x + d * .8f, 16f, x + d * .4f, 54f)
+                            .toPath(),
+                        4.5f,
+                        FOLD,
+                    )
+                }
             }
         }
         val braid = swags(18f, close = false)
@@ -178,7 +236,12 @@ internal object FrontStage {
     }
 
     /** Le grand rideau tombe d'un bloc, comme une guillotine en velours. */
-    private fun Pen.curtain(show: Show, marginX: Float, marginY: Float, crest: Float?) {
+    private fun Pen.curtain(
+        show: Show,
+        marginX: Float,
+        marginY: Float,
+        crest: Float?,
+    ) {
         val caught = show.blackout > 0f
         val low = (if (caught) apron else hem) - (1 - show.curtain) * (DROP + marginY)
         // Il glisse d'un nombre entier de pixels, pour rester net.
@@ -190,16 +253,25 @@ internal object FrontStage {
     }
 
     /** L'étoffe du rideau et son soleil. Son bord est à la hauteur [low], et fait une bosse s'il est tombé sur quelqu'un. */
-    private fun Pen.velvet(low: Float, caught: Boolean, marginX: Float, marginY: Float, crest: Float?) {
+    private fun Pen.velvet(
+        low: Float,
+        caught: Boolean,
+        marginX: Float,
+        marginY: Float,
+        crest: Float?,
+    ) {
         val left = -marginX - 20
         val right = 1260 + marginX
         val high = low - DROP - marginY - 40
-        fun edge(y: Float) = PathBuilder().apply {
-            moveTo(left, high).lineTo(left, y)
-            // S'il est tombé sur quelqu'un, l'étoffe fait une bosse.
-            if (caught) lineTo(MARK - 100, y).quadTo(MARK - 60, y, MARK - 44, y - 14).quadTo(MARK, y - 30, MARK + 44, y - 14).quadTo(MARK + 60, y, MARK + 100, y)
-            lineTo(right, y).lineTo(right, high).close()
-        }.toPath()
+
+        fun edge(y: Float) =
+            PathBuilder()
+                .apply {
+                    moveTo(left, high).lineTo(left, y)
+                    // S'il est tombé sur quelqu'un, l'étoffe fait une bosse.
+                    if (caught) lineTo(MARK - 100, y).quadTo(MARK - 60, y, MARK - 44, y - 14).quadTo(MARK, y - 30, MARK + 44, y - 14).quadTo(MARK + 60, y, MARK + 100, y)
+                    lineTo(right, y).lineTo(right, high).close()
+                }.toPath()
         val cloth = edge(low)
         fill(cloth, 0xFFA92F29.toInt())
         clip(cloth) {
@@ -222,10 +294,13 @@ internal object FrontStage {
                 x += 11
             }
         }
-        canvas.drawPath(cloth, Paint().apply {
-            blendMode = SHADE
-            shader = linear(0f, low - DROP, 0f, low, 0f to 0xFF8A7BB4.toInt(), .5f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
-        })
+        canvas.drawPath(
+            cloth,
+            Paint().apply {
+                blendMode = SHADE
+                shader = linear(0f, low - DROP, 0f, low, 0f to 0xFF8A7BB4.toInt(), .5f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
+            },
+        )
         line(cloth, 5f)
         if (crest != null) emblem(620f, low - crest)
     }
@@ -233,13 +308,20 @@ internal object FrontStage {
     /** Le même soleil, sur l'enseigne de l'acte. */
     fun sun(pen: Pen) = pen.emblem(0f, 0f)
 
-    private fun Pen.emblem(x: Float, y: Float) = at(x, y) {
+    private fun Pen.emblem(
+        x: Float,
+        y: Float,
+    ) = at(x, y) {
         for (a in 0 until 360 step 15) at(0f, 0f, turn = a.toFloat()) { shape(if (a % 30 == 0) svg("M-10,-50 L0,-88 L10,-50Z") else svg("M-9,-50 L0,-72 L9,-50Z"), Tint.GOLD_DARK, 3f) }
         coin(0f, 0f, 54f, Tint.GOLD_DARK, 5f)
         coin(0f, 0f, 42f, Tint.GOLD, 3f)
     }
 
-    private fun Pen.dust(energy: Float, low: Float, marginX: Float) {
+    private fun Pen.dust(
+        energy: Float,
+        low: Float,
+        marginX: Float,
+    ) {
         val u = 1 - energy
         for (i in 0..22) {
             val x = -marginX + (1240 + 2 * marginX) * (i + .5f) / 23
@@ -283,8 +365,9 @@ internal object FrontStage {
     private val SPOT = Glow(0xFFFFF6E0.toInt(), 0f to .95f, .6f to .8f, .85f to .3f, 1f to 0f)
 
     /** La rampe éclaire les étoffes par en dessous. */
-    private val FOOTLIT = Paint().apply {
-        blendMode = SHADE
-        shader = linear(0f, -20f, 0f, 800f, 0f to 0xFF8A7BB4.toInt(), .45f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
-    }
+    private val FOOTLIT =
+        Paint().apply {
+            blendMode = SHADE
+            shader = linear(0f, -20f, 0f, 800f, 0f to 0xFF8A7BB4.toInt(), .45f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
+        }
 }

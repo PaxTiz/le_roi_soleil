@@ -17,7 +17,9 @@ data class SavedTable(
 )
 
 /** Une table contre le Valet ou la Dame, dans son propre fichier : elle ne peut pas abîmer le solitaire classique. */
-class FamilyStore(private val file: SaveFile) {
+class FamilyStore(
+    private val file: SaveFile,
+) {
     fun load(): SavedTable {
         val values = file.read()
         // Avant l'aventure, le fichier ne retenait que le choix entre deux tables.
@@ -26,7 +28,9 @@ class FamilyStore(private val file: SaveFile) {
         return SavedTable(
             values["seed"]?.toLongOrNull(),
             TableRules(
-                skills, values["patience"]?.toIntOrNull() ?: FamilyGame.PATIENCE, values["passes"]?.toIntOrNull() ?: 0,
+                skills,
+                values["patience"]?.toIntOrNull() ?: FamilyGame.PATIENCE,
+                values["passes"]?.toIntOrNull() ?: 0,
                 rival,
                 values["spied"]?.toIntOrNull() ?: 0,
                 values["hand"]?.toIntOrNull() ?: FamilyGame.HAND,
@@ -37,25 +41,39 @@ class FamilyStore(private val file: SaveFile) {
             values["won"]?.toIntOrNull() ?: 0,
             values["lost"]?.toIntOrNull() ?: 0,
             // Avant, le fichier disait « vues » sans dire lesquelles : celles du dernier adversaire, au moins.
-            if (values["rulesSeen"] == "true") setOf(rival) else values["rulesSeen"].orEmpty().split(",").mapNotNull { name -> Rival.entries.firstOrNull { it.name == name } }.toSet(),
+            if (values["rulesSeen"] == "true") {
+                setOf(rival)
+            } else {
+                values["rulesSeen"]
+                    .orEmpty()
+                    .split(",")
+                    .mapNotNull { name -> Rival.entries.firstOrNull { it.name == name } }
+                    .toSet()
+            },
         )
     }
 
-    fun store(table: SavedTable) = file.write(
-        buildMap {
-            table.seed?.let { put("seed", it.toString()) }
-            put("skills", table.rules.skills.sorted().joinToString(","))
-            put("patience", table.rules.patience.toString())
-            put("passes", table.rules.passes.toString())
-            put("rival", table.rules.rival.name)
-            put("spied", table.rules.spied.toString())
-            put("hand", table.rules.hand.toString())
-            put("captives", table.rules.captives.toString())
-            put("picky", table.rules.picky.toString())
-            put("actions", table.actions)
-            put("won", table.won.toString())
-            put("lost", table.lost.toString())
-            put("rulesSeen", table.rulesSeen.joinToString(",") { it.name })
-        },
-    )
+    fun store(table: SavedTable) =
+        file.write(
+            buildMap {
+                table.seed?.let { put("seed", it.toString()) }
+                put(
+                    "skills",
+                    table.rules.skills
+                        .sorted()
+                        .joinToString(","),
+                )
+                put("patience", table.rules.patience.toString())
+                put("passes", table.rules.passes.toString())
+                put("rival", table.rules.rival.name)
+                put("spied", table.rules.spied.toString())
+                put("hand", table.rules.hand.toString())
+                put("captives", table.rules.captives.toString())
+                put("picky", table.rules.picky.toString())
+                put("actions", table.actions)
+                put("won", table.won.toString())
+                put("lost", table.lost.toString())
+                put("rulesSeen", table.rulesSeen.joinToString(",") { it.name })
+            },
+        )
 }

@@ -1,5 +1,6 @@
 package solitaire.engine.families
 
+import kotlin.random.Random
 import solitaire.engine.families.Place.BackLeft
 import solitaire.engine.families.Place.BackRight
 import solitaire.engine.families.Place.FrontLeft
@@ -9,7 +10,6 @@ import solitaire.engine.families.Place.MiddleLeft
 import solitaire.engine.families.Place.MiddleRight
 import solitaire.engine.families.Place.Throne
 import solitaire.engine.shuffledWith
-import kotlin.random.Random
 
 /** Les réglages d'une table : ils viennent de l'aventure, ou du choix fait dans le menu. */
 data class TableRules(
@@ -27,16 +27,33 @@ data class TableRules(
     /** Le Valet se bat avec les plus âgées des cartes cachées. */
     val picky: Boolean = false,
 ) {
-    fun game(seed: Long) = FamilyGame(
-        seed, skills, if (rival == Rival.Lady) FamilyGame.LADY_COLUMNS else FamilyGame.COLUMNS, patience, passes, rival, hand, spied, captives, picky,
-    )
+    fun game(seed: Long) =
+        FamilyGame(
+            seed,
+            skills,
+            if (rival == Rival.Lady) FamilyGame.LADY_COLUMNS else FamilyGame.COLUMNS,
+            patience,
+            passes,
+            rival,
+            hand,
+            spied,
+            captives,
+            picky,
+        )
 }
 
 /** Les actes de l'aventure, chacun avec son lieu et son adversaire. */
-enum class Act(val rival: Rival) { Gardens(Rival.Valet), Salons(Rival.Lady) }
+enum class Act(
+    val rival: Rival,
+) {
+    Gardens(Rival.Valet),
+    Salons(Rival.Lady),
+}
 
 /** Le caprice du boss : une règle de plus à son duel, tirée au hasard et annoncée dès le début de l'acte. */
-enum class Caprice(val rival: Rival) {
+enum class Caprice(
+    val rival: Rival,
+) {
     /** Le Valet se bat avec les plus âgées des cartes qu'on ne voit pas. */
     OldGuard(Rival.Valet),
 
@@ -54,29 +71,39 @@ enum class Caprice(val rival: Rival) {
 enum class Stop { Table, Encounter, Supper, Painter, Merchant, Duel }
 
 /** Les estrades, de l'avant-scène au trône. [usual] : ce qu'elles portaient quand la carte ne changeait jamais. */
-enum class Place(val row: Int, val usual: Stop) {
-    FrontLeft(1, Stop.Table), FrontRight(1, Stop.Encounter),
-    MiddleLeft(2, Stop.Painter), Middle(2, Stop.Table), MiddleRight(2, Stop.Supper),
-    BackLeft(3, Stop.Merchant), BackRight(3, Stop.Encounter),
-    Throne(4, Stop.Duel);
+enum class Place(
+    val row: Int,
+    val usual: Stop,
+) {
+    FrontLeft(1, Stop.Table),
+    FrontRight(1, Stop.Encounter),
+    MiddleLeft(2, Stop.Painter),
+    Middle(2, Stop.Table),
+    MiddleRight(2, Stop.Supper),
+    BackLeft(3, Stop.Merchant),
+    BackRight(3, Stop.Encounter),
+    Throne(4, Stop.Duel),
+    ;
 
     /** Où mènent les passerelles de cette estrade. */
     val next: List<Place>
-        get() = when (this) {
-            FrontLeft -> listOf(MiddleLeft, Middle)
-            FrontRight -> listOf(Middle, MiddleRight)
-            MiddleLeft -> listOf(BackLeft)
-            Middle -> listOf(BackLeft, BackRight)
-            MiddleRight -> listOf(BackRight)
-            BackLeft, BackRight -> listOf(Throne)
-            Throne -> emptyList()
-        }
+        get() =
+            when (this) {
+                FrontLeft -> listOf(MiddleLeft, Middle)
+                FrontRight -> listOf(Middle, MiddleRight)
+                MiddleLeft -> listOf(BackLeft)
+                Middle -> listOf(BackLeft, BackRight)
+                MiddleRight -> listOf(BackRight)
+                BackLeft, BackRight -> listOf(Throne)
+                Throne -> emptyList()
+            }
 
     companion object {
         val first = listOf(FrontLeft, FrontRight)
 
         /** Tous les chemins de l'avant-scène au duel. */
         val roads: List<List<Place>> = first.flatMap(::roadsFrom)
+
         private fun roadsFrom(place: Place): List<List<Place>> = if (place.next.isEmpty()) listOf(listOf(place)) else place.next.flatMap(::roadsFrom).map { listOf(place) + it }
     }
 }
@@ -87,13 +114,25 @@ object Maps {
 
     val all: List<Map<Place, Stop>> by lazy {
         val places = Place.entries - Throne
-        fun fill(from: Int, map: Map<Place, Stop>): List<Map<Place, Stop>> = if (from == places.size) listOf(map + (Throne to Stop.Duel)).filter(::fair) else
-            (Stop.entries - Stop.Duel).filter { fits(it, places[from], map) }.flatMap { fill(from + 1, map + (places[from] to it)) }
+
+        fun fill(
+            from: Int,
+            map: Map<Place, Stop>,
+        ): List<Map<Place, Stop>> =
+            if (from == places.size) {
+                listOf(map + (Throne to Stop.Duel)).filter(::fair)
+            } else {
+                (Stop.entries - Stop.Duel).filter { fits(it, places[from], map) }.flatMap { fill(from + 1, map + (places[from] to it)) }
+            }
         fill(0, emptyMap())
     }
 
     /** Au premier rang, on n'a encore rien à dépenser, ni bougie à rallumer. Et une seule table à souper, un seul peintre. */
-    private fun fits(stop: Stop, place: Place, map: Map<Place, Stop>) = when (stop) {
+    private fun fits(
+        stop: Stop,
+        place: Place,
+        map: Map<Place, Stop>,
+    ) = when (stop) {
         Stop.Supper -> place.row > 1 && stop !in map.values
         Stop.Merchant -> place.row > 1
         Stop.Painter -> stop !in map.values
@@ -102,6 +141,7 @@ object Maps {
 
     private fun fair(map: Map<Place, Stop>): Boolean {
         val roads = Place.roads.map { road -> road.map(map::getValue) }
+
         fun from(first: Place) = Place.roads.filter { it.first() == first }.map { road -> road.map(map::getValue) }
         return map.values.toSet().size == Stop.entries.size &&
             // Un embranchement propose toujours deux choses différentes.
@@ -113,12 +153,22 @@ object Maps {
 }
 
 /** Ce que gagne ou perd le joueur. */
-data class Gift(val coins: Int = 0, val passes: Int = 0, val candles: Int = 0)
+data class Gift(
+    val coins: Int = 0,
+    val passes: Int = 0,
+    val candles: Int = 0,
+)
 
 /** Une réponse possible à une rencontre. [bad] : ce qui arrive une fois sur deux, quand elle est risquée. */
-class Answer(val good: Gift, val bad: Gift? = null)
+class Answer(
+    val good: Gift,
+    val bad: Gift? = null,
+)
 
-enum class Tale(val answers: List<Answer>, val act: Act = Act.Gardens) {
+enum class Tale(
+    val answers: List<Answer>,
+    val act: Act = Act.Gardens,
+) {
     /** Un souffleur coincé dans la trappe. */
     Trapdoor(listOf(Answer(Gift(passes = 1)), Answer(Gift(coins = 8)))),
 
@@ -135,7 +185,13 @@ enum class Tale(val answers: List<Answer>, val act: Act = Act.Gardens) {
     Minuet(listOf(Answer(Gift(candles = 1), bad = Gift(coins = -4)), Answer(Gift(coins = 3))), Act.Salons),
 }
 
-enum class Ware(val price: Int, val gift: Gift) { Pass(6, Gift(passes = 1)), Candle(9, Gift(candles = 1)) }
+enum class Ware(
+    val price: Int,
+    val gift: Gift,
+) {
+    Pass(6, Gift(passes = 1)),
+    Candle(9, Gift(candles = 1)),
+}
 
 /** Une aventure en cours. Tout ce qui paraît aléatoire découle de [seed] : recharger la partie ne change rien. */
 data class Journey(
@@ -156,6 +212,7 @@ data class Journey(
 ) {
     /** Ce que porte chaque estrade, pour tout l'acte. */
     val map: Map<Place, Stop> = if (drawn) Maps.all.let { it[Random(seed * 31 + act.ordinal * 1009 + 17).nextInt(it.size)] } else Maps.usual
+
     fun stop(place: Place): Stop = map.getValue(place)
 
     val at: Place? get() = path.lastOrNull()
@@ -190,10 +247,11 @@ data class Journey(
 
     /** Un soir sur deux, bal masqué : les étapes d'un rang des salons portent un loup, et on ne les découvre qu'en y arrivant. */
     val maskedRow: Int? get() = if (act == Act.Salons && (seed ushr 7 and 1) == 0L) 2 + (seed ushr 5 and 1).toInt() else null
+
     fun masked(place: Place) = place.row == maskedRow && place !in path
 
     /** Le carnet sert à la première table des salons, pour qu'on apprenne à s'en méfier, puis au duel. */
-    val spied: Boolean get() = caprice == Caprice.Notebook && (pending == Stop.Duel || pending == Stop.Table && path.dropLast(1).none { stop(it) == Stop.Table })
+    val spied: Boolean get() = caprice == Caprice.Notebook && (pending == Stop.Duel || (pending == Stop.Table && path.dropLast(1).none { stop(it) == Stop.Table }))
 
     fun go(to: Place): Journey {
         require(to in choices) { "Aucune passerelle vers $to" }
@@ -202,14 +260,19 @@ data class Journey(
 
     // --- Tables ---
 
-    val table: TableRules get() = TableRules(skills, passes = passes, rival = rival, spied = if (spied) SPIED else 0).let {
-        if (here != Stop.Duel) it else it.copy(
-            patience = DUEL_PATIENCE,
-            hand = if (rival == Rival.Lady) DUEL_HAND else it.hand,
-            captives = if (caprice == Caprice.Hostage) 1 else 0,
-            picky = caprice == Caprice.OldGuard,
-        )
-    }
+    val table: TableRules get() =
+        TableRules(skills, passes = passes, rival = rival, spied = if (spied) SPIED else 0).let {
+            if (here != Stop.Duel) {
+                it
+            } else {
+                it.copy(
+                    patience = DUEL_PATIENCE,
+                    hand = if (rival == Rival.Lady) DUEL_HAND else it.hand,
+                    captives = if (caprice == Caprice.Hostage) 1 else 0,
+                    picky = caprice == Caprice.OldGuard,
+                )
+            }
+        }
 
     /** La donne de la table à jouer : la même si l'on recharge la partie, une autre si l'on rejoue après une défaite. */
     val tableSeed: Long get() = Random(seed * 31 + act.ordinal * 1009 + path.size * 8 + candles * 2 + if (sprung) 1 else 0).nextLong()
@@ -227,20 +290,27 @@ data class Journey(
 
     // --- Les autres étapes ---
 
-    private fun receive(gift: Gift) = copy(
-        coins = (coins + gift.coins).coerceAtLeast(0),
-        passes = passes + gift.passes,
-        candles = (candles + gift.candles).coerceAtMost(CANDLES),
-    )
+    private fun receive(gift: Gift) =
+        copy(
+            coins = (coins + gift.coins).coerceAtLeast(0),
+            passes = passes + gift.passes,
+            candles = (candles + gift.candles).coerceAtMost(CANDLES),
+        )
 
     fun settle() = copy(settled = true)
 
     /** Le souper rallume une bougie ; si elles brûlent déjà toutes, on repart avec l'argenterie. */
     val supper: Gift get() = if (candles < CANDLES) Gift(candles = 1) else Gift(coins = 6)
+
     fun dine() = also { require(pending == Stop.Supper) }.receive(supper).settle()
 
     /** Les compétences que le peintre propose de réveiller : deux au plus. */
-    val lessons: List<Int> get() = (FamilyGame.ALL_SKILLS - skills).sorted().shuffledWith(seed).take(2).sorted()
+    val lessons: List<Int> get() =
+        (FamilyGame.ALL_SKILLS - skills)
+            .sorted()
+            .shuffledWith(seed)
+            .take(2)
+            .sorted()
 
     fun learn(age: Int): Journey {
         require(pending == Stop.Painter && age in lessons)
@@ -254,20 +324,27 @@ data class Journey(
     }
 
     fun canBuy(ware: Ware) = pending == Stop.Merchant && coins >= ware.price && (ware != Ware.Candle || candles < CANDLES)
+
     fun buy(ware: Ware): Journey {
         require(canBuy(ware))
         return receive(ware.gift).copy(coins = coins - ware.price)
     }
 
     /** L'histoire racontée ici : chaque acte a les siennes, et ne raconte jamais deux fois la même. */
-    val tale: Tale get() = Tale.entries.filter { it.act == act }.shuffledWith(seed).let { it[path.dropLast(1).count { place -> stop(place) == Stop.Encounter } % it.size] }
+    val tale: Tale get() =
+        Tale.entries
+            .filter { it.act == act }
+            .shuffledWith(seed)
+            .let { it[path.dropLast(1).count { place -> stop(place) == Stop.Encounter } % it.size] }
 
     /** Impossible de payer ce qu'on n'a pas, de rallumer une bougie allumée, ou de jouer sa dernière bougie. */
-    fun canAnswer(answer: Answer) = pending == Stop.Encounter && coins + answer.good.coins >= 0 &&
-        (answer.good.candles == 0 || candles < CANDLES) && candles + (answer.bad?.candles ?: 0) > 0
+    fun canAnswer(answer: Answer) =
+        pending == Stop.Encounter && coins + answer.good.coins >= 0 &&
+            (answer.good.candles == 0 || candles < CANDLES) && candles + (answer.bad?.candles ?: 0) > 0
 
     /** Ce que donnera cette réponse, chance comprise. */
     fun outcome(answer: Answer): Gift = answer.bad?.takeIf { Random(seed + path.size).nextBoolean() } ?: answer.good
+
     fun reply(answer: Answer): Journey {
         require(canAnswer(answer))
         return receive(outcome(answer)).settle()

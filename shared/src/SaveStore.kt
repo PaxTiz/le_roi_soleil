@@ -8,8 +8,9 @@ data class SavedGame(
 )
 
 /** La partie de classique en cours, et son record. Un fichier illisible est ignoré. */
-class SaveStore(private val file: SaveFile = defaultSaveFile()) {
-
+class SaveStore(
+    private val file: SaveFile = defaultSaveFile(),
+) {
     fun load(): SavedGame {
         val values = file.read()
         return SavedGame(
@@ -20,14 +21,15 @@ class SaveStore(private val file: SaveFile = defaultSaveFile()) {
         )
     }
 
-    fun store(game: SavedGame) = file.write(
-        buildMap {
-            game.seed?.let { put("seed", it.toString()) }
-            put("drawCount", game.drawCount.toString())
-            put("moves", game.moves)
-            put("record", game.record.toString())
-        },
-    )
+    fun store(game: SavedGame) =
+        file.write(
+            buildMap {
+                game.seed?.let { put("seed", it.toString()) }
+                put("drawCount", game.drawCount.toString())
+                put("moves", game.moves)
+                put("record", game.record.toString())
+            },
+        )
 
     /** Un autre fichier de sauvegarde, au même endroit. */
     fun sibling(name: String): SaveFile = file.sibling(name)

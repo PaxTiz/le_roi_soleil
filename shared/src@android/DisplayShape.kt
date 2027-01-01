@@ -25,12 +25,21 @@ internal actual fun displayShape(): DisplayShape {
     return remember(view, sides) {
         val insets = view.rootWindowInsets ?: return@remember DisplayShape()
         val origin = IntArray(2).also(view::getLocationInWindow)
-        val cutouts = insets.displayCutout?.boundingRects.orEmpty().filterNot { it.isEmpty }.map {
-            Rect((it.left - origin[0]).toFloat(), (it.top - origin[1]).toFloat(), (it.right - origin[0]).toFloat(), (it.bottom - origin[1]).toFloat())
-        }
-        val corner = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) 0 else listOf(
-            RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT, RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT,
-        ).maxOf { insets.getRoundedCorner(it)?.radius ?: 0 }
+        val cutouts =
+            insets.displayCutout?.boundingRects.orEmpty().filterNot { it.isEmpty }.map {
+                Rect((it.left - origin[0]).toFloat(), (it.top - origin[1]).toFloat(), (it.right - origin[0]).toFloat(), (it.bottom - origin[1]).toFloat())
+            }
+        val corner =
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                0
+            } else {
+                listOf(
+                    RoundedCorner.POSITION_TOP_LEFT,
+                    RoundedCorner.POSITION_TOP_RIGHT,
+                    RoundedCorner.POSITION_BOTTOM_LEFT,
+                    RoundedCorner.POSITION_BOTTOM_RIGHT,
+                ).maxOf { insets.getRoundedCorner(it)?.radius ?: 0 }
+            }
         DisplayShape(cutouts, corner.toFloat())
     }
 }

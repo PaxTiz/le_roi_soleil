@@ -48,9 +48,15 @@ val LocalLively = staticCompositionLocalOf { true }
  * Les calques d'une marionnette, dessinés par art/exporter.sh dans [folder], chacun à sa place dans un cadre de
  * 920 × 1120. [face] est le milieu du visage dans ce cadre, et [unit] la taille d'une unité du dessin d'origine.
  */
-internal class PuppetLayers(private val folder: String, private val face: Offset, private val unit: Float) {
-    val WIDTH = 920f
-    val HEIGHT = 1120f
+internal class PuppetLayers(
+    private val folder: String,
+    private val face: Offset,
+    private val unit: Float,
+) {
+    companion object {
+        const val WIDTH = 920f
+        const val HEIGHT = 1120f
+    }
 
     private val places: Map<String, IntOffset> by lazy {
         resource("/$folder/calques.txt").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
@@ -61,17 +67,27 @@ internal class PuppetLayers(private val folder: String, private val face: Offset
     private val images = Memo<String, ImageBitmap>()
 
     fun has(name: String) = name in places
+
     fun at(name: String) = places.getValue(name)
+
     // Décodée tout de suite, et non au premier affichage.
     fun image(name: String): ImageBitmap = images.get(name) { artwork("/$folder/$name.webp") }
 
     fun warmUp() = places.keys.forEach(::image)
 
     /** Un point du dessin d'origine (origine au milieu du visage), dans le cadre. */
-    fun spot(x: Float, y: Float) = Offset(face.x + unit * x, face.y + unit * y)
+    fun spot(
+        x: Float,
+        y: Float,
+    ) = Offset(face.x + unit * x, face.y + unit * y)
 
     /** Pose le calque [name] à sa place, décalé de [shift]. */
-    fun draw(sheet: Sheet, name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) {
+    fun draw(
+        sheet: Sheet,
+        name: String,
+        shift: Offset = Offset.Zero,
+        alpha: Float = 1f,
+    ) {
         val image = image(name)
         val at = at(name)
         layered.alpha = alpha.coerceIn(0f, 1f)
@@ -113,13 +129,14 @@ private typealias Motion = ValetMotion
 enum class Gesture { Blink, LookAround, Shuffle, Nod, Sly }
 
 /** Joue [gesture] tout de suite, par-dessus les mimiques du repos. */
-suspend fun ValetMotion.play(gesture: Gesture) = when (gesture) {
-    Gesture.Blink -> blinkOnce()
-    Gesture.LookAround -> sideways()
-    Gesture.Shuffle -> shuffleCards()
-    Gesture.Nod -> nod()
-    Gesture.Sly -> slyLook()
-}
+suspend fun ValetMotion.play(gesture: Gesture) =
+    when (gesture) {
+        Gesture.Blink -> blinkOnce()
+        Gesture.LookAround -> sideways()
+        Gesture.Shuffle -> shuffleCards()
+        Gesture.Nod -> nod()
+        Gesture.Sly -> slyLook()
+    }
 
 /**
  * Fait vivre le Valet : au repos, il cligne des yeux, regarde en coin, bat les cartes de son plateau ; quand il est
@@ -127,7 +144,10 @@ suspend fun ValetMotion.play(gesture: Gesture) = when (gesture) {
  * autant quand il dit vrai. Il sursaute quand son humeur change, et remue la bouche tant que [talking].
  */
 @Composable
-fun rememberValetMotion(mood: Mood, talking: Boolean): ValetMotion {
+fun rememberValetMotion(
+    mood: Mood,
+    talking: Boolean,
+): ValetMotion {
     val motion = remember { ValetMotion() }
     motion.steady = LocalMotion.current.calm
     val lively = LocalLively.current
@@ -144,15 +164,24 @@ fun rememberValetMotion(mood: Mood, talking: Boolean): ValetMotion {
 
 /** Le Valet en marionnette, dans un cadre de [width] × [height]. */
 @Composable
-fun Valet(mood: Mood, width: Float, height: Float, modifier: Modifier = Modifier, talking: Boolean = false) {
+fun Valet(
+    mood: Mood,
+    width: Float,
+    height: Float,
+    modifier: Modifier = Modifier,
+    talking: Boolean = false,
+) {
     val motion = rememberValetMotion(mood, talking)
     Canvas(modifier.size(width.dp, height.dp)) { valet(mood, motion) }
 }
 
-private fun DrawScope.valet(mood: Mood, motion: ValetMotion) = drawIntoCanvas {
+private fun DrawScope.valet(
+    mood: Mood,
+    motion: ValetMotion,
+) = drawIntoCanvas {
     val canvas = it
     canvas.save()
-    canvas.scale(size.width / ValetLayers.WIDTH, size.width / ValetLayers.WIDTH)
+    canvas.scale(size.width / PuppetLayers.WIDTH, size.width / PuppetLayers.WIDTH)
     canvas.valet(mood, motion)
     canvas.restore()
 }
@@ -164,32 +193,38 @@ private suspend fun Motion.talk(talking: Boolean) {
         return
     }
     val start = withFrameNanos { it }
-    while (true) withFrameNanos { now ->
-        val ms = (now - start) / 1_000_000f
-        mouthOpen = (ms / 110).toInt() % 2 == 0
-        talkPhase = ms / 1000f
+    while (true) {
+        withFrameNanos { now ->
+            val ms = (now - start) / 1_000_000f
+            mouthOpen = (ms / 110).toInt() % 2 == 0
+            talkPhase = ms / 1000f
+        }
     }
 }
 
-private suspend fun Motion.idle(mood: Mood) = coroutineScope {
-    // Les clignements vivent à leur rythme ; les autres mimiques, plus rares, se relaient.
-    launch {
+private suspend fun Motion.idle(mood: Mood) =
+    coroutineScope {
+        // Les clignements vivent à leur rythme ; les autres mimiques, plus rares, se relaient.
+        launch {
+            while (true) {
+                delay(Random.nextLong(1800, 4800))
+                blinkOnce()
+                if (Random.nextInt(4) == 0) {
+                    hold(120)
+                    blinkOnce()
+                }
+            }
+        }
         while (true) {
-            delay(Random.nextLong(1800, 4800))
-            blinkOnce()
-            if (Random.nextInt(4) == 0) { hold(120); blinkOnce() }
+            delay(Random.nextLong(4000, 9000))
+            when (Random.nextInt(if (mood == Mood.Sly) 4 else 3)) {
+                0 -> sideways()
+                1 -> shuffleCards()
+                2 -> nod()
+                else -> slyLook()
+            }
         }
     }
-    while (true) {
-        delay(Random.nextLong(4000, 9000))
-        when (Random.nextInt(if (mood == Mood.Sly) 4 else 3)) {
-            0 -> sideways()
-            1 -> shuffleCards()
-            2 -> nod()
-            else -> slyLook()
-        }
-    }
-}
 
 /** Une courte attente comptée en images : une mimique se déroule au même rythme que son dessin. */
 internal suspend fun hold(ms: Int) {
@@ -238,23 +273,45 @@ private suspend fun Motion.slyLook() {
 }
 
 /** Un changement d'humeur se voit : il sursaute, puis tremble de colère ou se tord de rire. */
-private suspend fun Motion.react(mood: Mood) = coroutineScope {
-    launch {
-        pop.snapTo(1.07f)
-        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
-    }
-    when (mood) {
-        Mood.Angry -> {
-            if (!steady) launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
-            launch { steam.snapTo(0f); steam.animateTo(3f, tween(2400, easing = LinearEasing)); steam.snapTo(0f) }
+private suspend fun Motion.react(mood: Mood) =
+    coroutineScope {
+        launch {
+            pop.snapTo(1.07f)
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 300f))
         }
-        Mood.Laughing -> launch { laugh.snapTo(1f); laugh.animateTo(0f, tween(1800, easing = LinearEasing)) }
-        Mood.Sly -> launch { slyLook() }
+        when (mood) {
+            Mood.Angry -> {
+                if (!steady) {
+                    launch {
+                        shake.snapTo(1f)
+                        shake.animateTo(0f, tween(700))
+                    }
+                }
+                launch {
+                    steam.snapTo(0f)
+                    steam.animateTo(3f, tween(2400, easing = LinearEasing))
+                    steam.snapTo(0f)
+                }
+            }
+
+            Mood.Laughing -> {
+                launch {
+                    laugh.snapTo(1f)
+                    laugh.animateTo(0f, tween(1800, easing = LinearEasing))
+                }
+            }
+
+            Mood.Sly -> {
+                launch { slyLook() }
+            }
+        }
     }
-}
 
 /** Dessine le Valet dans son cadre de 920 × 1120 : à l'appelant de le mettre à l'échelle. */
-internal fun Sheet.valet(mood: Mood, motion: ValetMotion) {
+internal fun Sheet.valet(
+    mood: Mood,
+    motion: ValetMotion,
+) {
     val m = mood.file
     val shakeX = sin(motion.shake.value * 46f) * motion.shake.value * 14f
     // Le rire secoue tout le corps, de plus en plus doucement.
@@ -269,7 +326,9 @@ internal fun Sheet.valet(mood: Mood, motion: ValetMotion) {
         head {
             layer("$m-visage")
             val closed = motion.blink.value > 0.5f && ValetLayers.has("$m-fermes")
-            if (closed) layer("$m-fermes") else {
+            if (closed) {
+                layer("$m-fermes")
+            } else {
                 layer("$m-yeux")
                 if (ValetLayers.has("$m-pupilles")) layer("$m-pupilles", Offset(motion.glance.value * 10f, 0f))
             }
@@ -295,7 +354,13 @@ internal fun Sheet.valet(mood: Mood, motion: ValetMotion) {
 }
 
 /** Décale de [shift], puis tourne de [turn] degrés et grandit de [scale] autour de [pivot]. */
-internal inline fun Sheet.moved(shift: Offset, turn: Float = 0f, scale: Float = 1f, pivot: Offset = Offset.Zero, draw: () -> Unit) {
+internal inline fun Sheet.moved(
+    shift: Offset,
+    turn: Float = 0f,
+    scale: Float = 1f,
+    pivot: Offset = Offset.Zero,
+    draw: () -> Unit,
+) {
     save()
     translate(shift.x + pivot.x, shift.y + pivot.y)
     if (turn != 0f) rotate(turn)
@@ -306,36 +371,65 @@ internal inline fun Sheet.moved(shift: Offset, turn: Float = 0f, scale: Float = 
 }
 
 /** La vapeur de colère monte et se renouvelle ; les larmes de rire tremblent. */
-private fun Sheet.extras(mood: Mood, name: String, motion: Motion) {
+private fun Sheet.extras(
+    mood: Mood,
+    name: String,
+    motion: Motion,
+) {
     when (mood) {
         Mood.Angry -> {
             val rise = if (motion.steam.value > 0f) motion.steam.value % 1f else 0f
             layer(name, Offset(0f, -rise * 40f), alpha = 1f - rise * 0.7f)
         }
-        Mood.Laughing -> layer(name, Offset(0f, sin(motion.laugh.value * 60f) * motion.laugh.value * 6f))
-        Mood.Sly -> layer(name)
+
+        Mood.Laughing -> {
+            layer(name, Offset(0f, sin(motion.laugh.value * 60f) * motion.laugh.value * 6f))
+        }
+
+        Mood.Sly -> {
+            layer(name)
+        }
     }
 }
 
 private val layered = Paint()
 
-private fun Sheet.layer(name: String, shift: Offset = Offset.Zero, alpha: Float = 1f) = ValetLayers.draw(this, name, shift, alpha)
+private fun Sheet.layer(
+    name: String,
+    shift: Offset = Offset.Zero,
+    alpha: Float = 1f,
+) = ValetLayers.draw(this, name, shift, alpha)
 
 /** Toutes les mimiques à la suite, pour les regarder : les captures des tests et la mise au point. */
 @Composable
-internal fun ValetDemo(width: Float, height: Float) {
+internal fun ValetDemo(
+    width: Float,
+    height: Float,
+) {
     val motion = remember { ValetMotion() }
     var mood by remember { mutableStateOf(Mood.Sly) }
     var talking by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        hold(400); motion.blinkOnce()
-        hold(500); motion.sideways()
-        hold(400); motion.shuffleCards()
-        hold(300); motion.nod()
-        hold(300); motion.slyLook()
-        hold(300); talking = true; hold(1600); talking = false
-        hold(400); mood = Mood.Angry; motion.react(Mood.Angry)
-        hold(300); mood = Mood.Laughing; motion.react(Mood.Laughing)
+        hold(400)
+        motion.blinkOnce()
+        hold(500)
+        motion.sideways()
+        hold(400)
+        motion.shuffleCards()
+        hold(300)
+        motion.nod()
+        hold(300)
+        motion.slyLook()
+        hold(300)
+        talking = true
+        hold(1600)
+        talking = false
+        hold(400)
+        mood = Mood.Angry
+        motion.react(Mood.Angry)
+        hold(300)
+        mood = Mood.Laughing
+        motion.react(Mood.Laughing)
         hold(300)
     }
     LaunchedEffect(talking) { motion.talk(talking) }

@@ -35,7 +35,14 @@ internal actual fun artwork(path: String): ImageBitmap {
     return bitmap.asImageBitmap()
 }
 
-internal actual fun Canvas.drawArtwork(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, paint: Paint) {
+internal actual fun Canvas.drawArtwork(
+    image: ImageBitmap,
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+    paint: Paint,
+) {
     val smooth = paint.nativePaint.apply { isFilterBitmap = true }
     nativeCanvas.drawBitmap(image.asAndroidBitmap(), null, RectF(left, top, left + width, top + height), smooth)
 }
@@ -45,7 +52,17 @@ internal actual class Still actual constructor() {
     private var key: Any? = null
     private val node = RenderNode("Still")
 
-    actual fun draw(canvas: Canvas, key: Any, left: Float, top: Float, width: Float, height: Float, scale: Float, mode: BlendMode, draw: (Canvas) -> Unit) {
+    actual fun draw(
+        canvas: Canvas,
+        key: Any,
+        left: Float,
+        top: Float,
+        width: Float,
+        height: Float,
+        scale: Float,
+        mode: BlendMode,
+        draw: (Canvas) -> Unit,
+    ) {
         // Dans une image hors écran, comme le plateau peint pour la plongée, il n'y a pas de calque : on dessine tout.
         if (!canvas.nativeCanvas.isHardwareAccelerated) return draw(canvas)
         val now = listOf(key, left, width, height, scale)
@@ -74,14 +91,18 @@ internal actual class Still actual constructor() {
 }
 
 /** Android parle en rayon, Skia en écart : le rayon que Skia convertit en [sigma]. */
-internal actual fun Paint.blurred(sigma: Float): Paint = apply {
-    nativePaint.maskFilter = blurs.get(sigma) { BlurMaskFilter(((it - .5f) / .57735f).coerceAtLeast(.1f), BlurMaskFilter.Blur.NORMAL) }
-}
+internal actual fun Paint.blurred(sigma: Float): Paint =
+    apply {
+        nativePaint.maskFilter = blurs.get(sigma) { BlurMaskFilter(((it - .5f) / .57735f).coerceAtLeast(.1f), BlurMaskFilter.Blur.NORMAL) }
+    }
 
 private val blurs = Memo<Float, BlurMaskFilter>()
 
 /** Android ne lit une police variable que depuis un fichier : on la recopie à côté de l'application. */
-internal actual fun fontOf(path: String, weight: FontWeight): FontFamily {
+internal actual fun fontOf(
+    path: String,
+    weight: FontWeight,
+): FontFamily {
     val file = File(AndroidApp.context.cacheDir, "fonts/${path.substringAfterLast('/')}")
     val bytes = resource(path)
     if (!file.exists() || file.length() != bytes.size.toLong()) {
@@ -92,10 +113,15 @@ internal actual fun fontOf(path: String, weight: FontWeight): FontFamily {
 }
 
 /** AGSL, le langage de shaders d'Android, lit le SkSL presque tel quel, à partir d'Android 13. */
-internal actual class Effect actual constructor(code: String) {
+internal actual class Effect actual constructor(
+    code: String,
+) {
     private val shader: Any? = if (Build.VERSION.SDK_INT >= 33) RuntimeShader(code) else null
 
-    actual fun uniform(name: String, vararg values: Float) {
+    actual fun uniform(
+        name: String,
+        vararg values: Float,
+    ) {
         if (Build.VERSION.SDK_INT >= 33) (shader as RuntimeShader).setFloatUniform(name, values)
     }
 

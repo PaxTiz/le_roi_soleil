@@ -51,11 +51,23 @@ class JourneyTest {
 
     @Test
     fun `supper, shopping and encounters change the purse`() {
-        val hungry = start.copy(candles = 2, coins = 7).go(Place.FrontRight).settle().go(Place.MiddleRight)
+        val hungry =
+            start
+                .copy(candles = 2, coins = 7)
+                .go(Place.FrontRight)
+                .settle()
+                .go(Place.MiddleRight)
         assertEquals(3, hungry.dine().candles)
         assertEquals(13, hungry.copy(candles = 3).dine().coins)
 
-        val shop = start.copy(candles = 2, coins = 7).go(Place.FrontLeft).settle().go(Place.MiddleLeft).settle().go(Place.BackLeft)
+        val shop =
+            start
+                .copy(candles = 2, coins = 7)
+                .go(Place.FrontLeft)
+                .settle()
+                .go(Place.MiddleLeft)
+                .settle()
+                .go(Place.BackLeft)
         assertFalse(shop.canBuy(Ware.Candle), "trop cher")
         val served = shop.buy(Ware.Pass)
         assertEquals(1 to 1, served.coins to served.passes)
@@ -68,7 +80,12 @@ class JourneyTest {
                 assertTrue(after.settled && !after.lost && after.coins >= 0)
                 assertEquals(met.outcome(answer), met.copy().outcome(answer), "recharger ne change pas la chance")
             }
-            val again = met.settle().go(Place.Middle).settle().go(Place.BackRight)
+            val again =
+                met
+                    .settle()
+                    .go(Place.Middle)
+                    .settle()
+                    .go(Place.BackRight)
             assertTrue(met.tale != again.tale)
         }
     }
@@ -88,7 +105,14 @@ class JourneyTest {
             assertEquals(Stop.Encounter, back.pending)
             assertEquals(if (won) 3 else 2, back.candles)
         }
-        assertFalse(Journey(seed = 8, drawn = false).go(Place.FrontLeft).settle().go(Place.Middle).trapped, "une table prévue suffit")
+        assertFalse(
+            Journey(seed = 8, drawn = false)
+                .go(Place.FrontLeft)
+                .settle()
+                .go(Place.Middle)
+                .trapped,
+            "une table prévue suffit",
+        )
     }
 
     @Test
@@ -96,7 +120,11 @@ class JourneyTest {
         for (seed in 1L..40L) {
             val met = Journey(seed, candles = 1, sprung = true, drawn = false).go(Place.FrontRight)
             assertTrue(met.tale.answers.count(met::canAnswer) >= 1)
-            assertTrue(met.tale.answers.filter(met::canAnswer).all { !met.reply(it).lost })
+            assertTrue(
+                met.tale.answers
+                    .filter(met::canAnswer)
+                    .all { !met.reply(it).lost },
+            )
         }
     }
 
@@ -107,12 +135,25 @@ class JourneyTest {
         assertTrue(seated.tableSeed != seated.endTable(won = false).tableSeed)
     }
 
-    private fun Journey.toThrone() = go(Place.FrontLeft).settle().go(Place.Middle).settle().go(Place.BackLeft).settle().go(Place.Throne)
+    private fun Journey.toThrone() =
+        go(Place.FrontLeft)
+            .settle()
+            .go(Place.Middle)
+            .settle()
+            .go(Place.BackLeft)
+            .settle()
+            .go(Place.Throne)
 
     @Test
     fun `the valet is in a hurry during the duel, then the curtain falls on the salons`() {
         val duel = start.toThrone()
-        assertEquals(Journey.DUEL_PATIENCE, duel.table.game(1).deal().patience)
+        assertEquals(
+            Journey.DUEL_PATIENCE,
+            duel.table
+                .game(1)
+                .deal()
+                .patience,
+        )
         assertEquals(Rival.Valet, duel.table.rival)
         val beaten = duel.endTable(won = true)
         assertTrue(beaten.intermission && !beaten.won && !beaten.over)
@@ -125,7 +166,17 @@ class JourneyTest {
         assertEquals(Rival.Lady, seated.table.rival)
         assertEquals(FamilyGame.LADY_COLUMNS, seated.table.game(1).columns)
         assertTrue(seated.tableSeed != duel.copy(path = seated.path).tableSeed, "une autre donne que dans les jardins")
-        val herDuel = salons.copy(sprung = true).let { it.go(Place.FrontRight).settle().go(Place.MiddleRight).settle().go(Place.BackRight).settle().go(Place.Throne) }
+        val herDuel =
+            salons.copy(sprung = true).let {
+                it
+                    .go(Place.FrontRight)
+                    .settle()
+                    .go(Place.MiddleRight)
+                    .settle()
+                    .go(Place.BackRight)
+                    .settle()
+                    .go(Place.Throne)
+            }
         assertEquals(Rival.Lady, herDuel.table.rival)
         assertEquals(Journey.DUEL_PATIENCE, herDuel.table.patience)
         val end = herDuel.endTable(won = true)
@@ -148,7 +199,15 @@ class JourneyTest {
             val gardens = Journey(seed, sprung = true, drawn = false).go(Place.FrontRight)
             assertEquals(Act.Gardens, gardens.tale.act)
             val first = salons.go(Place.FrontRight)
-            assertTrue(first.tale != first.settle().go(Place.Middle).settle().go(Place.BackRight).tale)
+            assertTrue(
+                first.tale !=
+                    first
+                        .settle()
+                        .go(Place.Middle)
+                        .settle()
+                        .go(Place.BackRight)
+                        .tale,
+            )
         }
     }
 
@@ -173,7 +232,12 @@ class JourneyTest {
         assertTrue(maps.toSet().size > 100)
         for (seed in 1L..40L) {
             val start = Journey(seed, sprung = true)
-            val road = start.go(Place.FrontLeft).settle().go(Place.Middle).settle()
+            val road =
+                start
+                    .go(Place.FrontLeft)
+                    .settle()
+                    .go(Place.Middle)
+                    .settle()
             assertEquals(start.map, road.map, "la carte ne change pas en route")
         }
         assertTrue((1L..40L).any { Journey(it).map != Journey(it, act = Act.Salons).map })
@@ -184,20 +248,22 @@ class JourneyTest {
     @Test
     fun `each boss has a whim, known from the start of the act and used in the duel`() {
         for (act in Act.entries) assertEquals(Caprice.entries.filter { it.rival == act.rival }.toSet(), (1L..40L).map { Journey(it, act = act).caprice }.toSet())
-        for (seed in 1L..40L) for (act in Act.entries) {
-            val start = Journey(seed, act = act, sprung = true, drawn = false)
-            val duel = start.toThrone()
-            assertEquals(start.caprice, duel.caprice)
-            val table = duel.table.game(seed).deal()
-            assertEquals(24, table.columns.flatten().size + table.stock.size + table.hand.size + table.hostages.size)
-            when (duel.caprice) {
-                Caprice.OldGuard -> assertTrue(duel.table.picky)
-                Caprice.Hostage -> assertEquals(1, table.hostages.size)
-                Caprice.FullHand -> assertEquals(6 to 0, table.hand.size to table.spied.size)
-                Caprice.Notebook -> assertEquals(5 to Journey.SPIED, table.hand.size to table.spied.size)
+        for (seed in 1L..40L) {
+            for (act in Act.entries) {
+                val start = Journey(seed, act = act, sprung = true, drawn = false)
+                val duel = start.toThrone()
+                assertEquals(start.caprice, duel.caprice)
+                val table = duel.table.game(seed).deal()
+                assertEquals(24, table.columns.flatten().size + table.stock.size + table.hand.size + table.hostages.size)
+                when (duel.caprice) {
+                    Caprice.OldGuard -> assertTrue(duel.table.picky)
+                    Caprice.Hostage -> assertEquals(1, table.hostages.size)
+                    Caprice.FullHand -> assertEquals(6 to 0, table.hand.size to table.spied.size)
+                    Caprice.Notebook -> assertEquals(5 to Journey.SPIED, table.hand.size to table.spied.size)
+                }
+                val ordinary = start.go(Place.FrontLeft).table
+                assertEquals(Triple(0, false, FamilyGame.HAND), Triple(ordinary.captives, ordinary.picky, ordinary.hand), "seulement au duel")
             }
-            val ordinary = start.go(Place.FrontLeft).table
-            assertEquals(Triple(0, false, FamilyGame.HAND), Triple(ordinary.captives, ordinary.picky, ordinary.hand), "seulement au duel")
         }
     }
 
@@ -207,7 +273,14 @@ class JourneyTest {
         val first = salons.go(Place.FrontLeft)
         assertEquals(Journey.SPIED, first.table.spied)
         assertEquals(Journey.SPIED, first.endTable(won = false).table.spied, "la table rejouée garde le carnet")
-        assertEquals(0, first.endTable(won = true).go(Place.Middle).table.spied, "pas à la deuxième")
+        assertEquals(
+            0,
+            first
+                .endTable(won = true)
+                .go(Place.Middle)
+                .table.spied,
+            "pas à la deuxième",
+        )
     }
 
     @Test
@@ -216,7 +289,14 @@ class JourneyTest {
         assertEquals(2, duel.endTable(won = true).candles)
         assertEquals(Journey.CANDLES, start.toThrone().endTable(won = true).candles, "jamais plus de trois")
         assertEquals(0, duel.endTable(won = false).candles)
-        assertEquals(1, start.copy(candles = 1).go(Place.FrontLeft).endTable(won = true).candles)
+        assertEquals(
+            1,
+            start
+                .copy(candles = 1)
+                .go(Place.FrontLeft)
+                .endTable(won = true)
+                .candles,
+        )
     }
 
     @Test

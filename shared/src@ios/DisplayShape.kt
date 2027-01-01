@@ -41,11 +41,12 @@ internal actual fun displayShape(): DisplayShape {
     val side = maxOf(safe.getLeft(density, direction), safe.getRight(density, direction)) / point
     val window = LocalWindowInfo.current.containerSize
     return remember(side, island, window, point) {
-        val family = when {
-            side >= 55 -> Family.Island
-            side >= 40 -> Family.Notch
-            else -> null
-        }
+        val family =
+            when {
+                side >= 55 -> Family.Island
+                side >= 40 -> Family.Notch
+                else -> null
+            }
         val corner = (family?.corner ?: if (safe.getBottom(density) > 0) 20f else 0f) * point
         val at = island ?: return@remember DisplayShape(corner = corner)
         family ?: return@remember DisplayShape(corner = corner)
@@ -58,7 +59,12 @@ internal actual fun displayShape(): DisplayShape {
 }
 
 /** En points : l'écart au bord, la taille couchée, et le rayon des coins de l'écran. */
-private enum class Family(val edge: Float, val width: Float, val height: Float, val corner: Float) {
+private enum class Family(
+    val edge: Float,
+    val width: Float,
+    val height: Float,
+    val corner: Float,
+) {
     /** L'îlot dynamique, de l'iPhone 14 Pro à l'iPhone 17. */
     Island(11f, 37f, 126f, 62f),
 
@@ -69,8 +75,13 @@ private enum class Family(val edge: Float, val width: Float, val height: Float, 
 private enum class Side { Left, Right }
 
 /** Couché « à gauche », le bouton d'accueil serait à gauche : le haut du téléphone, et son îlot, sont à droite. */
-private fun islandSide(controller: UIViewController): Side? = when (controller.view.window?.windowScene?.interfaceOrientation) {
-    UIInterfaceOrientationLandscapeLeft -> Side.Right
-    UIInterfaceOrientationLandscapeRight -> Side.Left
-    else -> null
-}
+private fun islandSide(controller: UIViewController): Side? =
+    when (
+        controller.view.window
+            ?.windowScene
+            ?.interfaceOrientation
+    ) {
+        UIInterfaceOrientationLandscapeLeft -> Side.Right
+        UIInterfaceOrientationLandscapeRight -> Side.Left
+        else -> null
+    }

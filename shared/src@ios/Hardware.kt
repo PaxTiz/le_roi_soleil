@@ -17,14 +17,15 @@ internal actual object Hardware {
     private val generators = HashMap<Pulse, UIImpactFeedbackGenerator>()
 
     actual fun vibrate(pulse: Pulse) {
-        generators.getOrPut(pulse) {
-            UIImpactFeedbackGenerator(
-                when (pulse) {
-                    Pulse.Light -> UIImpactFeedbackStyle.UIImpactFeedbackStyleLight
-                    Pulse.Firm -> UIImpactFeedbackStyle.UIImpactFeedbackStyleMedium
-                    Pulse.Heavy -> UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy
-                },
-            )
-        }.impactOccurred()
+        generators
+            .getOrPut(pulse) {
+                UIImpactFeedbackGenerator(
+                    when (pulse) {
+                        Pulse.Light -> UIImpactFeedbackStyle.UIImpactFeedbackStyleLight
+                        Pulse.Firm -> UIImpactFeedbackStyle.UIImpactFeedbackStyleMedium
+                        Pulse.Heavy -> UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy
+                    },
+                )
+            }.impactOccurred()
     }
 }

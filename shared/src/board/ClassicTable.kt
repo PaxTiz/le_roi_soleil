@@ -18,11 +18,13 @@ import solitaire.app.journey.stage
 internal object ClassicTable {
     /** Unités de table par pixel d'art : à la taille habituelle de la fenêtre, le classique et les familles se ressemblent. */
     const val UNITS = 2.5f
+
     /** La marge, côté mur : à gauche, ou à droite si on le demande. Sur téléphone, elle s'élargit avec ses textes. */
     const val RAIL = 100
     private const val EDGE = 2
     private const val RIM = 8
     private const val APRON = 2
+
     /** Coin du tapis, en unités. */
     const val FELT_CORNER = 14f
 
@@ -34,13 +36,25 @@ internal object ClassicTable {
     const val FELT_TOP = EDGE + RIM
 
     /** Le tapis, où se posent les cartes, dans une fenêtre de [size] pixels d'art. */
-    fun felt(size: IntSize, rail: Int = RAIL, right: Boolean = false) = body(size, rail, right).let { (from, to) -> IntRect(from + RIM, FELT_TOP, to - RIM, size.height - EDGE - APRON - RIM) }
+    fun felt(
+        size: IntSize,
+        rail: Int = RAIL,
+        right: Boolean = false,
+    ) = body(size, rail, right).let { (from, to) -> IntRect(from + RIM, FELT_TOP, to - RIM, size.height - EDGE - APRON - RIM) }
 
     /** Les deux bords du bois. */
-    private fun body(size: IntSize, rail: Int, right: Boolean) = if (right) EDGE to size.width - rail else rail to size.width - EDGE
+    private fun body(
+        size: IntSize,
+        rail: Int,
+        right: Boolean,
+    ) = if (right) EDGE to size.width - rail else rail to size.width - EDGE
 
     /** Le mur, la marge et le bois. Rien n'y bouge. */
-    fun DrawScope.frame(size: IntSize, rail: Int, right: Boolean) = stage(Offset.Zero) { pen ->
+    fun DrawScope.frame(
+        size: IntSize,
+        rail: Int,
+        right: Boolean,
+    ) = stage(Offset.Zero) { pen ->
         with(pen) {
             val w = size.width * UNITS
             val h = size.height * UNITS
@@ -58,7 +72,11 @@ internal object ClassicTable {
     }
 
     /** Par-dessus la lumière du tapis : l'ombre du cadre et le jonc de laiton. */
-    fun DrawScope.trim(size: IntSize, rail: Int, right: Boolean) = stage(Offset.Zero) { pen ->
+    fun DrawScope.trim(
+        size: IntSize,
+        rail: Int,
+        right: Boolean,
+    ) = stage(Offset.Zero) { pen ->
         with(pen) {
             val felt = felt(size, rail, right)
             val cloth = round(felt.left * UNITS, felt.top * UNITS, felt.right * UNITS, felt.bottom * UNITS, FELT_CORNER)

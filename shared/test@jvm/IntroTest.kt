@@ -3,13 +3,13 @@ package solitaire.app
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
-import solitaire.app.ui.App
-import solitaire.app.ui.INTRO_LENGTH
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import solitaire.app.ui.App
+import solitaire.app.ui.INTRO_LENGTH
 
 /** L'écran de lancement, rendu hors écran. SOLITAIRE_SHOTS=dossier enregistre des captures. */
 class IntroTest {
@@ -46,7 +46,8 @@ class IntroTest {
             }
             on.wait(INTRO_LENGTH - on.elapsed + .2f)
             assertEquals(Screen.Menu, on.app.screen)
-            on.wait(1f); on.shot("i6-menu")
+            on.wait(1f)
+            on.shot("i6-menu")
         }
     }
 

@@ -6,16 +6,21 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import solitaire.engine.families.Family.Knight
 import solitaire.engine.families.Family.Actor
-import solitaire.engine.families.Family.Wig
+import solitaire.engine.families.Family.Knight
 import solitaire.engine.families.Family.Puppet
+import solitaire.engine.families.Family.Wig
 
 private fun up(vararg cards: Member) = cards.map { Placed(it, faceUp = true) }
+
 private fun down(vararg cards: Member) = cards.map { Placed(it, faceUp = false) }
 
 /** Table dont on choisit les colonnes ; toutes les autres cartes vont dans la pioche. */
-private fun table(vararg columns: List<Placed>, waste: List<Member> = emptyList(), stored: List<Member> = emptyList()): TableState {
+private fun table(
+    vararg columns: List<Placed>,
+    waste: List<Member> = emptyList(),
+    stored: List<Member> = emptyList(),
+): TableState {
     val used = columns.flatMap { column -> column.map { it.who } } + waste + stored
     return TableState(columns.toList(), Member.all - used.toSet(), waste, Family.entries.associateWith { f -> stored.filter { it.family == f } })
 }
@@ -23,7 +28,9 @@ private fun table(vararg columns: List<Placed>, waste: List<Member> = emptyList(
 class FamilyGameTest {
     private val game = FamilyGame(1)
     private val home = Spot.Home
+
     private fun column(i: Int) = Spot.Column(i)
+
     private fun allCards(state: TableState) = state.columns.flatten().map { it.who } + state.stock + state.waste + state.hostages + state.homes.values.flatten() + state.hand
 
     @Test
@@ -41,7 +48,11 @@ class FamilyGameTest {
         val state = table(up(Member(Wig, 4)), down(Member(Puppet, 1)) + up(teen, Member(Actor, 2)), emptyList())
         val after = game.play(state, Action.Skill(teen, column(0)))
         assertEquals(listOf(4, 3, 2), after.state.columns[0].map { it.who.age }, "la suite accompagne l'ado")
-        assertTrue(after.state.columns[1].single().faceUp)
+        assertTrue(
+            after.state.columns[1]
+                .single()
+                .faceUp,
+        )
         assertFalse(game.skillReady(after.state, teen), "l'ado dort")
 
         val parent = Member(Actor, 4)
@@ -50,7 +61,13 @@ class FamilyGameTest {
 
         val child = Member(Wig, 2)
         val sneaky = table(up(child, Member(Actor, 1)), up(Member(Knight, 5)), stored = listOf(Member(Wig, 1)))
-        assertEquals(listOf(Member(Actor, 1)), game.play(sneaky, Action.Skill(child, home)).state.columns[0].map { it.who })
+        assertEquals(
+            listOf(Member(Actor, 1)),
+            game
+                .play(sneaky, Action.Skill(child, home))
+                .state.columns[0]
+                .map { it.who },
+        )
     }
 
     @Test
@@ -114,13 +131,27 @@ class FamilyGameTest {
 
     @Test
     fun `each age fights with its own skill, once per battle`() {
-        fun outcomes(mine: List<Member>, skill: Member, extra: List<Member> = emptyList()): List<Outcome> {
+        fun outcomes(
+            mine: List<Member>,
+            skill: Member,
+            extra: List<Member> = emptyList(),
+        ): List<Outcome> {
             val state = battle(*(mine + extra).toTypedArray())
             assertTrue(game.isLegal(state, Action.Fight(mine, skill = skill)))
-            return game.play(state, Action.Fight(mine, skill = skill)).happenings.filterIsInstance<Happening.BattleEnded>().single().lanes.map { it.outcome }
+            return game
+                .play(state, Action.Fight(mine, skill = skill))
+                .happenings
+                .filterIsInstance<Happening.BattleEnded>()
+                .single()
+                .lanes
+                .map { it.outcome }
         }
         val others = listOf(Member(Wig, 2), Member(Wig, 6))
-        fun first(who: Member, vararg extra: Member) = outcomes(listOf(who) + others, who, extra.toList()).first()
+
+        fun first(
+            who: Member,
+            vararg extra: Member,
+        ) = outcomes(listOf(who) + others, who, extra.toList()).first()
         assertEquals(Outcome.Tie, first(Member(Knight, 2)), "l'enfant fuit l'ancêtre")
         assertEquals(Outcome.Win, first(Member(Knight, 3)), "l'ado inverse la règle")
         assertEquals(Outcome.Tie, first(Member(Knight, 4), Member(Knight, 2)), "le parent ajoute l'âge du petit")
@@ -180,6 +211,7 @@ class FamilyGameTest {
 /** La table de la Dame : les 7 familles remplacent la bataille. */
 class LadyTest {
     private val lady = FamilyGame(5, columns = FamilyGame.LADY_COLUMNS, rival = Rival.Lady)
+
     private fun allCards(state: TableState) = state.columns.flatten().map { it.who } + state.stock + state.waste + state.homes.values.flatten() + state.hand
 
     private fun untilRound(session: FamilySession) {
@@ -290,18 +322,23 @@ class LadyTest {
 }
 
 /** Laisse le conseiller jouer une table entière. [careful] : cherche le mensonge du Valet au lieu de se battre au hasard. */
-fun playOut(game: FamilyGame, careful: Boolean = true, limit: Int = 400): FamilySession {
+fun playOut(
+    game: FamilyGame,
+    careful: Boolean = true,
+    limit: Int = 400,
+): FamilySession {
     val session = FamilySession(game)
     val advisor = Advisor(game)
     val dice = kotlin.random.Random(game.seed)
     while (!session.state.over && session.actions.size < limit) {
         val state = session.state
-        val action = when {
-            state.asking && !careful -> Action.Ask(game.questions(state).random(dice))
-            state.battle == null -> advisor.suggest(state) ?: break
-            careful -> advisor.fight(state)
-            else -> Action.Fight(state.fighters.shuffled(dice).take(3))
-        }
+        val action =
+            when {
+                state.asking && !careful -> Action.Ask(game.questions(state).random(dice))
+                state.battle == null -> advisor.suggest(state) ?: break
+                careful -> advisor.fight(state)
+                else -> Action.Fight(state.fighters.shuffled(dice).take(3))
+            }
         session.play(action)
     }
     return session
@@ -312,17 +349,24 @@ class SimulationTest {
     @Test
     fun lady() {
         val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
+
         fun List<Int>.median() = if (isEmpty()) 0 else sorted()[size / 2]
-        for (columns in listOf(4, 5)) for (hand in listOf(4, 5, 6)) for (skills in listOf(FamilyGame.ALL_SKILLS, FamilyGame.FIRST_SKILLS)) for (careful in listOf(true, false)) {
-            val ends = (1L..games).map { playOut(FamilyGame(it, skills, columns, rival = Rival.Lady, hand = hand), careful) }
-            val done = ends.filter { it.state.over }
-            println(
-                "DAME $columns colonnes, main $hand, ${"${skills.size} compétences"}, ${if (careful) "attentif" else "au hasard"} : " +
-                    "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %, " +
-                    "sans fin ${(games - done.size) * 100 / games} % | coups ${done.map { it.state.moves }.median()}, " +
-                    "manches ${done.map { it.state.turns }.median()}, demandes réussies ${done.map { s -> s.state.questions.count { !it.byLady && it.granted } }.median()}, " +
-                    "prises par elle ${done.map { s -> s.state.questions.count { it.byLady && it.granted } }.median()}",
-            )
+        for (columns in listOf(4, 5)) {
+            for (hand in listOf(4, 5, 6)) {
+                for (skills in listOf(FamilyGame.ALL_SKILLS, FamilyGame.FIRST_SKILLS)) {
+                    for (careful in listOf(true, false)) {
+                        val ends = (1L..games).map { playOut(FamilyGame(it, skills, columns, rival = Rival.Lady, hand = hand), careful) }
+                        val done = ends.filter { it.state.over }
+                        println(
+                            "DAME $columns colonnes, main $hand, ${"${skills.size} compétences"}, ${if (careful) "attentif" else "au hasard"} : " +
+                                "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %, " +
+                                "sans fin ${(games - done.size) * 100 / games} % | coups ${done.map { it.state.moves }.median()}, " +
+                                "manches ${done.map { it.state.turns }.median()}, demandes réussies ${done.map { s -> s.state.questions.count { !it.byLady && it.granted } }.median()}, " +
+                                "prises par elle ${done.map { s -> s.state.questions.count { it.byLady && it.granted } }.median()}",
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -330,10 +374,14 @@ class SimulationTest {
     @Test
     fun duels() {
         val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
-        for (act in Act.entries) for (caprice in Caprice.entries.filter { it.rival == act.rival }) for (skills in listOf(FamilyGame.FIRST_SKILLS, FamilyGame.ALL_SKILLS)) {
-            val rules = generateSequence(0L) { it + 1 }.map { Journey(it, skills, listOf(Place.Throne), settled = false, sprung = true, act = act) }.first { it.caprice == caprice }.table
-            val rates = listOf(true, false).map { careful -> (1L..games).count { playOut(rules.game(it), careful).state.won } * 100 / games }
-            println("DUEL $caprice, ${skills.size} compétences : ${rates[0]} % en jouant bien, ${rates[1]} % au hasard")
+        for (act in Act.entries) {
+            for (caprice in Caprice.entries.filter { it.rival == act.rival }) {
+                for (skills in listOf(FamilyGame.FIRST_SKILLS, FamilyGame.ALL_SKILLS)) {
+                    val rules = generateSequence(0L) { it + 1 }.map { Journey(it, skills, listOf(Place.Throne), settled = false, sprung = true, act = act) }.first { it.caprice == caprice }.table
+                    val rates = listOf(true, false).map { careful -> (1L..games).count { playOut(rules.game(it), careful).state.won } * 100 / games }
+                    println("DUEL $caprice, ${skills.size} compétences : ${rates[0]} % en jouant bien, ${rates[1]} % au hasard")
+                }
+            }
         }
     }
 
@@ -341,28 +389,41 @@ class SimulationTest {
     @Test
     fun salons() {
         val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
-        for (patience in listOf(3, 2)) for (spied in listOf(0, 2)) for (skills in listOf(FamilyGame.FIRST_SKILLS, FamilyGame.ALL_SKILLS)) for (careful in listOf(true, false)) {
-            val ends = (1L..games).map { playOut(FamilyGame(it, skills, FamilyGame.LADY_COLUMNS, patience, rival = Rival.Lady, spied = spied), careful) }
-            println(
-                "SALON patience $patience, carnet $spied, ${skills.size} compétences, ${if (careful) "attentif" else "au hasard"} : " +
-                    "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %",
-            )
+        for (patience in listOf(3, 2)) {
+            for (spied in listOf(0, 2)) {
+                for (skills in listOf(FamilyGame.FIRST_SKILLS, FamilyGame.ALL_SKILLS)) {
+                    for (careful in listOf(true, false)) {
+                        val ends = (1L..games).map { playOut(FamilyGame(it, skills, FamilyGame.LADY_COLUMNS, patience, rival = Rival.Lady, spied = spied), careful) }
+                        println(
+                            "SALON patience $patience, carnet $spied, ${skills.size} compétences, ${if (careful) "attentif" else "au hasard"} : " +
+                                "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %",
+                        )
+                    }
+                }
+            }
         }
     }
 
     @Test
     fun simulate() {
         val games = System.getenv("SOLITAIRE_SIMULATION")?.toIntOrNull() ?: return
+
         fun List<Int>.median() = if (isEmpty()) 0 else sorted()[size / 2]
-        for (columns in listOf(4, 5)) for (patience in listOf(2, 3, 4)) for (skills in listOf(FamilyGame.ALL_SKILLS, FamilyGame.FIRST_SKILLS)) for (careful in listOf(true, false)) {
-            val ends = (1L..games).map { playOut(FamilyGame(it, skills, columns, patience), careful) }
-            val done = ends.filter { it.state.over }
-            println(
-                "SIM $columns colonnes, patience $patience, ${skills.size} compétences, ${if (careful) "attentif" else "au hasard"} : " +
-                    "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %, " +
-                    "sans fin ${(games - done.size) * 100 / games} % | coups ${done.map { it.state.moves }.median()}, " +
-                    "tours du Valet ${done.map { it.state.turns }.median()}, batailles gagnées ${done.map { it.state.victories }.median()}",
-            )
+        for (columns in listOf(4, 5)) {
+            for (patience in listOf(2, 3, 4)) {
+                for (skills in listOf(FamilyGame.ALL_SKILLS, FamilyGame.FIRST_SKILLS)) {
+                    for (careful in listOf(true, false)) {
+                        val ends = (1L..games).map { playOut(FamilyGame(it, skills, columns, patience), careful) }
+                        val done = ends.filter { it.state.over }
+                        println(
+                            "SIM $columns colonnes, patience $patience, ${skills.size} compétences, ${if (careful) "attentif" else "au hasard"} : " +
+                                "gagnées ${ends.count { it.state.won } * 100 / games} %, perdues ${ends.count { it.state.lost } * 100 / games} %, " +
+                                "sans fin ${(games - done.size) * 100 / games} % | coups ${done.map { it.state.moves }.median()}, " +
+                                "tours du Valet ${done.map { it.state.turns }.median()}, batailles gagnées ${done.map { it.state.victories }.median()}",
+                        )
+                    }
+                }
+            }
         }
     }
 }

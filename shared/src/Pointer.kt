@@ -21,9 +21,15 @@ import androidx.compose.ui.unit.IntSize
  * Appelle [onEvent] à chaque évènement du pointeur de ce [type], sans le consommer. Le `onPointerEvent` de Compose fait de
  * même, mais seulement là où il dessine avec Skia : pas sur Android.
  */
-internal fun Modifier.onPointer(type: PointerEventType, onEvent: (PointerEvent) -> Unit): Modifier = this then OnPointer(type, onEvent)
+internal fun Modifier.onPointer(
+    type: PointerEventType,
+    onEvent: (PointerEvent) -> Unit,
+): Modifier = this then OnPointer(type, onEvent)
 
-private data class OnPointer(val type: PointerEventType, val onEvent: (PointerEvent) -> Unit) : ModifierNodeElement<OnPointerNode>() {
+private data class OnPointer(
+    val type: PointerEventType,
+    val onEvent: (PointerEvent) -> Unit,
+) : ModifierNodeElement<OnPointerNode>() {
     override fun create() = OnPointerNode(type, onEvent)
 
     override fun update(node: OnPointerNode) {
@@ -32,8 +38,16 @@ private data class OnPointer(val type: PointerEventType, val onEvent: (PointerEv
     }
 }
 
-private class OnPointerNode(var type: PointerEventType, var onEvent: (PointerEvent) -> Unit) : Modifier.Node(), PointerInputModifierNode {
-    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+private class OnPointerNode(
+    var type: PointerEventType,
+    var onEvent: (PointerEvent) -> Unit,
+) : Modifier.Node(),
+    PointerInputModifierNode {
+    override fun onPointerEvent(
+        pointerEvent: PointerEvent,
+        pass: PointerEventPass,
+        bounds: IntSize,
+    ) {
         if (pass == PointerEventPass.Main && pointerEvent.type == type) onEvent(pointerEvent)
     }
 
@@ -66,7 +80,10 @@ internal suspend fun AwaitPointerEventScope.awaitTouch(
     return if (shown && touch == Touch.Tap) Touch.Held else touch
 }
 
-private suspend fun AwaitPointerEventScope.tapOrDrag(down: PointerInputChange, pass: PointerEventPass): Touch {
+private suspend fun AwaitPointerEventScope.tapOrDrag(
+    down: PointerInputChange,
+    pass: PointerEventPass,
+): Touch {
     while (true) {
         val change = awaitPointerEvent(pass).changes.firstOrNull { it.id == down.id } ?: return Touch.Held
         if (!change.pressed) return Touch.Tap
@@ -81,7 +98,12 @@ private suspend fun AwaitPointerEventScope.tapOrDrag(down: PointerInputChange, p
  * qui reste posé, s'il fait autre chose que la souris ; il ne dépend pas d'[enabled], et rien ne l'efface.
  */
 @Composable
-internal fun Modifier.onPoint(enabled: Boolean = true, leave: () -> Unit = {}, hold: (() -> Unit)? = null, show: () -> Unit): Modifier {
+internal fun Modifier.onPoint(
+    enabled: Boolean = true,
+    leave: () -> Unit = {},
+    hold: (() -> Unit)? = null,
+    show: () -> Unit,
+): Modifier {
     val active by rememberUpdatedState(enabled)
     val showing by rememberUpdatedState(show)
     val leaving by rememberUpdatedState(leave)

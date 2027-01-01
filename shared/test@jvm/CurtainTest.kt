@@ -10,6 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertTrue
 import org.jetbrains.skia.Bitmap
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
@@ -21,9 +24,6 @@ import solitaire.app.journey.Show
 import solitaire.app.journey.stage
 import solitaire.engine.families.Act
 import solitaire.engine.families.Place
-import kotlin.math.abs
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /** Derrière le rideau et au repos, la scène vient d'images gardées d'une fois sur l'autre : elle doit rester celle qu'on dessinerait. */
 class CurtainTest {
@@ -32,7 +32,11 @@ class CurtainTest {
         ImageComposeScene(1, 1).close()
     }
 
-    private fun pixels(margin: Offset, density: Float, draw: (Pen) -> Unit): ByteArray {
+    private fun pixels(
+        margin: Offset,
+        density: Float,
+        draw: (Pen) -> Unit,
+    ): ByteArray {
         val width = ((MIN_WIDTH + 2 * margin.x) * density).toInt()
         val height = ((MIN_HEIGHT + 2 * margin.y) * density).toInt()
         val window = ImageComposeScene(width, height, Density(density)) { Canvas(Modifier.fillMaxSize()) { stage(margin, draw) } }
@@ -40,41 +44,66 @@ class CurtainTest {
     }
 
     /** Les écarts de couleur entre la scène gardée et la scène dessinée. */
-    private fun gaps(show: Show, margin: Offset, density: Float): List<Int> {
+    private fun gaps(
+        show: Show,
+        margin: Offset,
+        density: Float,
+    ): List<Int> {
         show.curtain = .5f
         val still = pixels(margin, density) { Garden.draw(it, show, window = Rect(-margin.x, -margin.y, MIN_WIDTH + margin.x, MIN_HEIGHT + margin.y)) }
         val live = pixels(margin, density) { Garden.draw(it, show) }
         return still.indices.map { abs((still[it].toInt() and 255) - (live[it].toInt() and 255)) }
     }
 
-    private fun gap(show: Show, margin: Offset, density: Float = 1.5f): Int = gaps(show, margin, density).max()
+    private fun gap(
+        show: Show,
+        margin: Offset,
+        density: Float = 1.5f,
+    ): Int = gaps(show, margin, density).max()
 
     @Test
     fun `la scène gardée est celle qu'on dessinerait`() {
         // L'écran de l'ordinateur, un téléphone couché, une tablette.
-        for (margin in listOf(Offset.Zero, Offset(230f, 0f), Offset(0f, 75f))) for (act in Act.entries) {
-            val gap = gap(Show().apply { this.act = act }, margin)
-            assertTrue(gap <= 2, "$act, marges $margin : écart de $gap")
+        for (margin in listOf(Offset.Zero, Offset(230f, 0f), Offset(0f, 75f))) {
+            for (act in Act.entries) {
+                val gap = gap(Show().apply { this.act = act }, margin)
+                assertTrue(gap <= 2, "$act, marges $margin : écart de $gap")
+            }
         }
     }
 
     @Test
     fun `au repos, le décor et la lumière gardés donnent la même image`() {
         val margin = Offset(230f, 0f)
-        val scenes = listOf<Show.() -> Unit>(
-            { path = listOf(Place.FrontLeft); open = 1f },
-            { path = listOf(Place.FrontLeft, Place.Middle, Place.BackRight); open = 1f; focus = Place.Throne },
-            { act = Act.Salons; veil = .5f },
-        )
+        val scenes =
+            listOf<Show.() -> Unit>(
+                {
+                    path = listOf(Place.FrontLeft)
+                    open = 1f
+                },
+                {
+                    path = listOf(Place.FrontLeft, Place.Middle, Place.BackRight)
+                    open = 1f
+                    focus = Place.Throne
+                },
+                {
+                    act = Act.Salons
+                    veil = .5f
+                },
+            )
         for ((i, scene) in scenes.withIndex()) {
             fun image(window: Rect?): ByteArray {
                 val show = Show().apply(scene)
                 var frame by mutableIntStateOf(0)
-                val scene = ImageComposeScene(((MIN_WIDTH + 2 * margin.x) * 1.5f).toInt(), (MIN_HEIGHT * 1.5f).toInt(), Density(1.5f)) {
-                    val valet = rememberValetMotion(show.mood, talking = false)
-                    val lady = rememberLadyMotion(show.mood, talking = false)
-                    Canvas(Modifier.fillMaxSize()) { frame; stage(margin) { Garden.draw(it, show, valet, lady = lady, window = window) } }
-                }
+                val scene =
+                    ImageComposeScene(((MIN_WIDTH + 2 * margin.x) * 1.5f).toInt(), (MIN_HEIGHT * 1.5f).toInt(), Density(1.5f)) {
+                        val valet = rememberValetMotion(show.mood, talking = false)
+                        val lady = rememberLadyMotion(show.mood, talking = false)
+                        Canvas(Modifier.fillMaxSize()) {
+                            frame
+                            stage(margin) { Garden.draw(it, show, valet, lady = lady, window = window) }
+                        }
+                    }
                 // La première image se dessine en direct ; la suivante, au repos, avec ce qui est gardé.
                 scene.render(0)
                 frame++

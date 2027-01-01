@@ -21,7 +21,10 @@ const val MIN_ZOOM = 0.6f
 const val MAX_ZOOM = 3f
 
 /** La collection : cinq onglets (toutes les cartes, puis une famille chacun) et une carte ouverte en grand. */
-class CollectionController(private val sound: Sound, private val exit: () -> Unit) {
+class CollectionController(
+    private val sound: Sound,
+    private val exit: () -> Unit,
+) {
     /** 0 pour toutes les cartes, puis une famille par onglet, dans l'ordre de [Family]. */
     var tab by mutableIntStateOf(0)
         private set
@@ -79,7 +82,10 @@ class CollectionController(private val sound: Sound, private val exit: () -> Uni
     }
 
     /** Les flèches : d'une carte à l'autre dans la grille, ou à la suivante quand une carte est ouverte. */
-    fun move(dx: Int, dy: Int) {
+    fun move(
+        dx: Int,
+        dy: Int,
+    ) {
         val count = shown.size
         if (opened != null) {
             if (dx == 0) return
@@ -109,13 +115,19 @@ class CollectionController(private val sound: Sound, private val exit: () -> Uni
     }
 
     /** Grossit de [factor], en gardant immobile le point [around] de la vue. */
-    fun zoomBy(factor: Float, around: Offset = Offset.Zero) {
+    fun zoomBy(
+        factor: Float,
+        around: Offset = Offset.Zero,
+    ) {
         val next = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
         moveTo(next, around - (around - pan) * (next / zoom))
     }
 
     /** Place la carte, sans jamais la laisser filer hors de la vue. */
-    fun moveTo(zoom: Float, pan: Offset) {
+    fun moveTo(
+        zoom: Float,
+        pan: Offset,
+    ) {
         this.zoom = zoom
         val reach = Offset(VIEW_WIDTH, VIEW_HEIGHT) * ((zoom - 1) / 2).coerceAtLeast(0f)
         this.pan = Offset(pan.x.coerceIn(-reach.x, reach.x), pan.y.coerceIn(-reach.y, reach.y))

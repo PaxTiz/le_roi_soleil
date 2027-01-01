@@ -1,8 +1,9 @@
 package solitaire.engine.families
 
 /** Joue correctement sans calculer loin : sert aux indices, et aux simulations qui règlent la difficulté. */
-class Advisor(private val game: FamilyGame) {
-
+class Advisor(
+    private val game: FamilyGame,
+) {
     /** Un coup utile au solitaire, ou `null` s'il ne reste qu'à piocher sans espoir connu. */
     fun suggest(state: TableState): Action? {
         if (state.asking) return ask(state)
@@ -10,17 +11,31 @@ class Advisor(private val game: FamilyGame) {
         reachable.map { Action.Move(it, Spot.Home) }.firstOrNull { plain(state, it) }?.let { return it }
         uncover(state) { who, to -> Action.Move(who, to).takeIf { plain(state, it) } }?.let { return it }
         state.waste.lastOrNull()?.let { who -> spots(state).map { Action.Move(who, it) }.firstOrNull { plain(state, it) }?.let { return it } }
-        state.visible.flatMap { who -> game.skillTargets(state, who).map { Action.Skill(who, it) } }.firstOrNull { helps(state, it) }?.let { return it }
+        state.visible
+            .flatMap { who -> game.skillTargets(state, who).map { Action.Skill(who, it) } }
+            .firstOrNull { helps(state, it) }
+            ?.let { return it }
         if (state.passes > 0) spend(state)?.let { return it }
-        state.visible.filter { it.age == BABY || it.age == GRANDPARENT }.map { Action.Skill(it) }.firstOrNull { game.isLegal(state, it) }?.let { return it }
+        state.visible
+            .filter { it.age == BABY || it.age == GRANDPARENT }
+            .map { Action.Skill(it) }
+            .firstOrNull { game.isLegal(state, it) }
+            ?.let { return it }
         return Action.Draw.takeIf { game.isLegal(state, it) }
     }
 
     private fun spots(state: TableState) = state.columns.indices.map { Spot.Column(it) }
-    private fun plain(state: TableState, move: Action.Move) = game.isLegal(state, move) && !game.needsPass(state, move)
+
+    private fun plain(
+        state: TableState,
+        move: Action.Move,
+    ) = game.isLegal(state, move) && !game.needsPass(state, move)
 
     /** Déplace la suite visible d'une colonne si cela découvre une carte, ou libère une place attendue. */
-    private fun uncover(state: TableState, action: (Member, Spot) -> Action?): Action? {
+    private fun uncover(
+        state: TableState,
+        action: (Member, Spot) -> Action?,
+    ): Action? {
         for (column in state.columns) {
             val index = column.indexOfFirst { it.faceUp }
             if (index < 0) continue
@@ -31,8 +46,10 @@ class Advisor(private val game: FamilyGame) {
         return null
     }
 
-    private fun helps(state: TableState, action: Action.Skill) =
-        action.to == Spot.Home || game.play(state, action).happenings.any { it is Happening.Revealed }
+    private fun helps(
+        state: TableState,
+        action: Action.Skill,
+    ) = action.to == Spot.Home || game.play(state, action).happenings.any { it is Happening.Revealed }
 
     /** Le meilleur usage d'un passe-droit : ranger la plus jeune carte qui en découvre une autre. */
     private fun spend(state: TableState): Action? {
@@ -49,15 +66,20 @@ class Advisor(private val game: FamilyGame) {
         val choices = game.questions(state)
         val notes = state.notebook
         // Les familles trahies le plus récemment comptent le plus.
-        val families = state.questions.withIndex().filter { it.value.byLady }.associate { it.value.card.family to it.index }
+        val families =
+            state.questions
+                .withIndex()
+                .filter { it.value.byLady }
+                .associate { it.value.card.family to it.index }
         val needed = state.free.flatMap { top -> Member.all.filter { it.follows(top) } } + Family.entries.mapNotNull { f -> state.expected(f)?.let { Member(f, it) } }
-        val best = choices.maxBy { card ->
-            when {
-                card in notes.held -> 1000
-                card in notes.lacking -> -1000
-                else -> 0
-            } + (families[card.family]?.let { 10 + it } ?: 0) + if (card in needed) 1 else 0
-        }
+        val best =
+            choices.maxBy { card ->
+                when {
+                    card in notes.held -> 1000
+                    card in notes.lacking -> -1000
+                    else -> 0
+                } + (families[card.family]?.let { 10 + it } ?: 0) + if (card in needed) 1 else 0
+            }
         return Action.Ask(best)
     }
 
@@ -73,21 +95,39 @@ class Advisor(private val game: FamilyGame) {
         val suspects = impossible.ifEmpty { battle.claims.indices - cleared.toSet() }
         val unknown = hidden.filter { it !in battle.claims }.ifEmpty { hidden }
         var best: Pair<Double, Action.Fight>? = null
-        for (a in state.fighters) for (b in state.fighters) for (c in state.fighters) {
-            if (a == b || b == c || a == c) continue
-            val mine = listOf(a, b, c)
-            val skills = listOf(null) + if (battle.skillSpent) emptyList() else mine.filter { it.age != GRANDPARENT && game.canFightWithSkill(state, it) }
-            for (accuse in listOf(null, 0, 1, 2)) for (skill in skills) {
-                val action = Action.Fight(mine, accuse, skill)
-                var value = 0.0
-                for (liar in suspects) for (real in unknown) {
-                    val guess = battle.copy(cards = battle.claims.mapIndexed { i, claim -> if (i == liar) real else claim })
-                    if (guess.cards == guess.claims) continue
-                    val ended = game.play(state.copy(battle = guess), action).happenings.filterIsInstance<Happening.BattleEnded>().single()
-                    value += when (ended.outcome) { Outcome.Win -> 1.0; Outcome.Tie -> 0.0; Outcome.Loss -> -1.0 }
+        for (a in state.fighters) {
+            for (b in state.fighters) {
+                for (c in state.fighters) {
+                    if (a == b || b == c || a == c) continue
+                    val mine = listOf(a, b, c)
+                    val skills = listOf(null) + if (battle.skillSpent) emptyList() else mine.filter { it.age != GRANDPARENT && game.canFightWithSkill(state, it) }
+                    for (accuse in listOf(null, 0, 1, 2)) {
+                        for (skill in skills) {
+                            val action = Action.Fight(mine, accuse, skill)
+                            var value = 0.0
+                            for (liar in suspects) {
+                                for (real in unknown) {
+                                    val guess = battle.copy(cards = battle.claims.mapIndexed { i, claim -> if (i == liar) real else claim })
+                                    if (guess.cards == guess.claims) continue
+                                    val ended =
+                                        game
+                                            .play(state.copy(battle = guess), action)
+                                            .happenings
+                                            .filterIsInstance<Happening.BattleEnded>()
+                                            .single()
+                                    value +=
+                                        when (ended.outcome) {
+                                            Outcome.Win -> 1.0
+                                            Outcome.Tie -> 0.0
+                                            Outcome.Loss -> -1.0
+                                        }
+                                }
+                            }
+                            if (skill?.age == ELDER) value -= 0.001
+                            if (best == null || value > best.first) best = value to action
+                        }
+                    }
                 }
-                if (skill?.age == ELDER) value -= 0.001
-                if (best == null || value > best.first) best = value to action
             }
         }
         return best!!.second

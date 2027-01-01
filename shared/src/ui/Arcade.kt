@@ -33,9 +33,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
 import solitaire.app.art.Palette
 import solitaire.app.fontOf
-import kotlin.math.roundToInt
 
 /** Taille à l'écran d'un pixel d'art, en pixels physiques. Toute l'interface se mesure avec [px]. */
 val LocalPixel = staticCompositionLocalOf { 1 }

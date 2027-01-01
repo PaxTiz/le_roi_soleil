@@ -9,8 +9,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
-import solitaire.app.DisplayShape
 import kotlin.math.ceil
+import solitaire.app.DisplayShape
 
 /**
  * Ce qui reste de la fenêtre autour de l'écran de jeu (docs/MOBILE.md, la zone sûre). Le jeu se pose entre [left],
@@ -29,10 +29,17 @@ data class Bleed(
     val dp: Float = 1f,
 ) {
     /** La même, dans une unité [scale] fois plus grande que le pixel. */
-    operator fun div(scale: Float) = Bleed(
-        left / scale, top / scale, right / scale, bottom / scale, floor / scale,
-        cutouts.map { Rect(it.left / scale, it.top / scale, it.right / scale, it.bottom / scale) }, corner / scale, dp / scale,
-    )
+    operator fun div(scale: Float) =
+        Bleed(
+            left / scale,
+            top / scale,
+            right / scale,
+            bottom / scale,
+            floor / scale,
+            cutouts.map { Rect(it.left / scale, it.top / scale, it.right / scale, it.bottom / scale) },
+            corner / scale,
+            dp / scale,
+        )
 
     /** Assez pour couvrir les deux côtés à la fois : pour un décor qui se dessine en miroir, comme le théâtre. */
     val across get() = Offset(maxOf(left, right), maxOf(top, bottom))
@@ -41,7 +48,10 @@ data class Bleed(
      * De combien remonter ce qui se touche, dans une unité [scale] fois plus grande que le pixel, pour rester au-dessus
      * de la barre d'accueil : [room], la place qu'il laisse déjà sous lui jusqu'au bas de la fenêtre.
      */
-    fun lift(room: Float, scale: Float) = (floor / scale + 4 - room).coerceAtLeast(0f)
+    fun lift(
+        room: Float,
+        scale: Float,
+    ) = (floor / scale + 4 - room).coerceAtLeast(0f)
 
     /** [rect], agrandi jusqu'aux bords de la fenêtre. */
     fun around(rect: Rect) = Rect(rect.left - left, rect.top - top, rect.right + right, rect.bottom + bottom)
@@ -56,8 +66,14 @@ data class Bleed(
          * qui ne dit pas où sont ses encoches garde sa zone sûre sur les côtés. [dp] : un point, en pixels.
          */
         fun of(
-            width: Float, height: Float, shape: DisplayShape, dp: Float,
-            safeLeft: Float, safeTop: Float, safeRight: Float, safeBottom: Float,
+            width: Float,
+            height: Float,
+            shape: DisplayShape,
+            dp: Float,
+            safeLeft: Float,
+            safeTop: Float,
+            safeRight: Float,
+            safeBottom: Float,
         ): Bleed {
             // En pixels entiers : la mise en page arrondit, le décor doit tomber juste sur les bords.
             val corner = ceil(shape.corner * CORNER_SHARE)
@@ -95,8 +111,13 @@ data class Bleed(
 val LocalBleed = staticCompositionLocalOf { Bleed.None }
 
 /** Dessine [draw] sur toute la fenêtre : l'origine passe au coin de la fenêtre, et [draw] reçoit sa taille. */
-inline fun DrawScope.overWindow(bleed: Bleed, draw: DrawScope.(Size) -> Unit) =
-    translate(-bleed.left, -bleed.top) { draw(Size(size.width + bleed.left + bleed.right, size.height + bleed.top + bleed.bottom)) }
+inline fun DrawScope.overWindow(
+    bleed: Bleed,
+    draw: DrawScope.(Size) -> Unit,
+) = translate(-bleed.left, -bleed.top) { draw(Size(size.width + bleed.left + bleed.right, size.height + bleed.top + bleed.bottom)) }
 
 /** Un fond qui déborde de la zone sûre jusqu'aux bords de la fenêtre. */
-fun Modifier.bleeding(color: Color, bleed: Bleed) = drawBehind { overWindow(bleed) { drawRect(color, size = it) } }
+fun Modifier.bleeding(
+    color: Color,
+    bleed: Bleed,
+) = drawBehind { overWindow(bleed) { drawRect(color, size = it) } }

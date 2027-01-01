@@ -10,13 +10,23 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.utf16CodePoint
 
 /** Où une touche sert : le titre sous lequel elle se range dans les réglages. */
-enum class Scope(val label: String) { Everywhere("Partout"), Table("À table"), Collection("La collection") }
+enum class Scope(
+    val label: String,
+) {
+    Everywhere("Partout"),
+    Table("À table"),
+    Collection("La collection"),
+}
 
 /**
  * Tout ce qui se fait au clavier. [usual] : sa touche d'origine, telle que [token] l'écrit. Une touche ne sert qu'à une
  * commande, partout dans le jeu : en changer ne peut donc jamais en rendre une autre ambiguë.
  */
-enum class Command(val scope: Scope, val label: String, val usual: String) {
+enum class Command(
+    val scope: Scope,
+    val label: String,
+    val usual: String,
+) {
     Up(Scope.Everywhere, "Haut", "up"),
     Down(Scope.Everywhere, "Bas", "down"),
     Left(Scope.Everywhere, "Gauche", "left"),
@@ -39,7 +49,12 @@ enum class Command(val scope: Scope, val label: String, val usual: String) {
 }
 
 /** Les touches sans caractère : leur nom dans la sauvegarde, et celui qu'on lit. */
-private enum class Named(val token: String, val label: String, val key: Key, val twin: Key? = null) {
+private enum class Named(
+    val token: String,
+    val label: String,
+    val key: Key,
+    val twin: Key? = null,
+) {
     Up("up", "↑", Key.DirectionUp),
     Down("down", "↓", Key.DirectionDown),
     Left("left", "←", Key.DirectionLeft),
@@ -67,7 +82,9 @@ internal fun KeyEvent.token(): String? {
 }
 
 /** Les touches du joueur. */
-class Keys(saved: Map<Command, String> = emptyMap()) {
+class Keys(
+    saved: Map<Command, String> = emptyMap(),
+) {
     private var bound by mutableStateOf(USUAL)
 
     init {
@@ -88,7 +105,10 @@ class Keys(saved: Map<Command, String> = emptyMap()) {
     fun command(key: String): Command? = bound.entries.firstOrNull { it.value == key }?.key
 
     /** Donne [key] à [command]. Si elle servait déjà, l'autre commande reçoit l'ancienne : aucune ne reste sans touche. */
-    fun bind(command: Command, key: String) {
+    fun bind(
+        command: Command,
+        key: String,
+    ) {
         val other = command(key)
         val old = bound.getValue(command)
         bound = bound + (command to key) + if (other != null && other != command) mapOf(other to old) else emptyMap()

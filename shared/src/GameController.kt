@@ -41,10 +41,18 @@ enum class Screen { Intro, Menu, Rival, Adventure, Table, Classic, Settings, Gam
 enum class Dialog { NewGame, Settings, Victory }
 
 /** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. [cards] : les cartes qui l'illustrent, si elle en a. */
-class MenuItem(val label: String, val note: String = "", val cards: Int = 0, val action: () -> Unit)
+class MenuItem(
+    val label: String,
+    val note: String = "",
+    val cards: Int = 0,
+    val action: () -> Unit,
+)
 
 /** Cartes saisies par le joueur. */
-class Grab(val pile: Pile, val cards: List<Card>)
+class Grab(
+    val pile: Pile,
+    val cards: List<Card>,
+)
 
 /**
  * Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde.
@@ -62,9 +70,16 @@ class GameController(
     val window: GameWindow? = null,
 ) {
     // Avant tout le reste : les volumes rangés autrefois dans la sauvegarde du classique en sortent ici.
-    val settings = Settings(
-        saves.sibling("reglages.properties"), saves.sibling("save.properties"), sound, window, keyboard, atMenu = { screen == Screen.Settings }, erase = ::forget,
-    )
+    val settings =
+        Settings(
+            saves.sibling("reglages.properties"),
+            saves.sibling("save.properties"),
+            sound,
+            window,
+            keyboard,
+            atMenu = { screen == Screen.Settings },
+            erase = ::forget,
+        )
     private var save = saves.load()
     private val restored = save.restore()
     private var session = restored ?: Session(gameFor(save.drawCount), Random.nextLong())
@@ -103,12 +118,13 @@ class GameController(
 
     /** La musique du moment : celle de l'adversaire quand on est à sa table, celle de la cour partout ailleurs. */
     val tune: Tune?
-        get() = when {
-            screen == Screen.Intro -> null
-            screen == Screen.Families -> families.tune
-            screen == Screen.Journey -> journey.tune
-            else -> Tune(Theme.Court)
-        }
+        get() =
+            when {
+                screen == Screen.Intro -> null
+                screen == Screen.Families -> families.tune
+                screen == Screen.Journey -> journey.tune
+                else -> Tune(Theme.Court)
+            }
 
     /** Les coups qui finiraient la partie tout seuls, quand c'est possible. */
     var finishPlan: List<Move>? by mutableStateOf(session.game.autoFinish(session.state))
@@ -126,53 +142,95 @@ class GameController(
 
     /** Les cartes du menu principal : six, ou cinq sans « Quitter ». */
     val cards: List<MenuItem>
-        get() = listOfNotNull(
-            MenuItem("L'aventure", if (!journey.canResume) "Bats le Valet, puis la Dame. Ils ont promis de ne pas tricher."
-            else if (journey.journey.act == Act.Salons) "La Dame t'attend. Elle a eu le temps de relire son carnet." else "Le Valet t'attend. Il a eu le temps de préparer ses manches.") {
-                if (journey.canResume) open(Screen.Adventure) else startJourney()
-            },
-            MenuItem("Une table", "Une seule partie, contre le Valet ou la Dame, sans aventure.") { open(Screen.Table) },
-            MenuItem("Le classique", "Le solitaire que tout le monde connaît. Personne n'y triche, c'est triste.") { open(Screen.Classic) },
-            MenuItem("La collection", "Les vingt-quatre cartes, à regarder de près. Le Valet n'y a pas accès.") { collection.enter(); open(Screen.Collection) },
-            MenuItem("Réglages", "Le cor de chasse joue très fort, et il en est fier.") { open(Screen.Settings) },
-            quit?.let { MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", action = it) },
-        )
+        get() =
+            listOfNotNull(
+                MenuItem(
+                    "L'aventure",
+                    if (!journey.canResume) {
+                        "Bats le Valet, puis la Dame. Ils ont promis de ne pas tricher."
+                    } else if (journey.journey.act == Act.Salons) {
+                        "La Dame t'attend. Elle a eu le temps de relire son carnet."
+                    } else {
+                        "Le Valet t'attend. Il a eu le temps de préparer ses manches."
+                    },
+                ) {
+                    if (journey.canResume) open(Screen.Adventure) else startJourney()
+                },
+                MenuItem("Une table", "Une seule partie, contre le Valet ou la Dame, sans aventure.") { open(Screen.Table) },
+                MenuItem("Le classique", "Le solitaire que tout le monde connaît. Personne n'y triche, c'est triste.") { open(Screen.Classic) },
+                MenuItem("La collection", "Les vingt-quatre cartes, à regarder de près. Le Valet n'y a pas accès.") {
+                    collection.enter()
+                    open(Screen.Collection)
+                },
+                MenuItem("Réglages", "Le cor de chasse joue très fort, et il en est fier.") { open(Screen.Settings) },
+                quit?.let { MenuItem("Quitter", "La sortie des artistes. Ta partie est gardée.", action = it) },
+            )
 
     /** Les façons de jouer au classique, au menu comme en cours de partie. */
-    val deals = listOf(
-        MenuItem("Pioche 1", "Une carte à la fois, tranquille.", 1) { startNewGame(1) },
-        MenuItem("Pioche 3", "Trois cartes à la fois, corsé.", 3) { startNewGame(3) },
-    )
+    val deals =
+        listOf(
+            MenuItem("Pioche 1", "Une carte à la fois, tranquille.", 1) { startNewGame(1) },
+            MenuItem("Pioche 3", "Trois cartes à la fois, corsé.", 3) { startNewGame(3) },
+        )
 
     val menu: List<MenuItem>
-        get() = when (screen) {
-            Screen.Menu -> cards
-            Screen.Adventure -> listOf(
-                MenuItem("Reprendre l'aventure", journey.journey.let { "Bougies : ${it.candles}. Pièces : ${it.coins}." }) { journey.enter(); screen = Screen.Journey },
-                MenuItem("Nouvelle aventure", "Celle en cours sera perdue, mais pas tes compétences.", action = ::startJourney),
-            )
-            Screen.Table -> rivals
-            Screen.Rival -> listOfNotNull(
-                MenuItem("Reprendre la table", if (tableRival == Rival.Lady) "Les cartes n'ont pas bougé. Sa mémoire non plus." else "Les cartes n'ont pas bougé. Le Valet, on ne sait pas.") {
-                    families.enter(); screen = Screen.Families
-                }.takeIf { families.canResume && families.rival == tableRival },
-                MenuItem("Table découverte", "Deux compétences : l'enfant et le parent.") { families.start(allSkills = false, rival = tableRival); screen = Screen.Families },
-                MenuItem("Table complète", "Les six compétences.") { families.start(allSkills = true, rival = tableRival); screen = Screen.Families },
-            )
-            Screen.Classic -> listOfNotNull(
-                MenuItem("Reprendre", "Score : ${state.score}.", action = ::resume).takeIf { canResume },
-            ) + deals
-            Screen.Intro, Screen.Settings, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
-        }
+        get() =
+            when (screen) {
+                Screen.Menu -> {
+                    cards
+                }
+
+                Screen.Adventure -> {
+                    listOf(
+                        MenuItem("Reprendre l'aventure", journey.journey.let { "Bougies : ${it.candles}. Pièces : ${it.coins}." }) {
+                            journey.enter()
+                            screen = Screen.Journey
+                        },
+                        MenuItem("Nouvelle aventure", "Celle en cours sera perdue, mais pas tes compétences.", action = ::startJourney),
+                    )
+                }
+
+                Screen.Table -> {
+                    rivals
+                }
+
+                Screen.Rival -> {
+                    listOfNotNull(
+                        MenuItem("Reprendre la table", if (tableRival == Rival.Lady) "Les cartes n'ont pas bougé. Sa mémoire non plus." else "Les cartes n'ont pas bougé. Le Valet, on ne sait pas.") {
+                            families.enter()
+                            screen = Screen.Families
+                        }.takeIf { families.canResume && families.rival == tableRival },
+                        MenuItem("Table découverte", "Deux compétences : l'enfant et le parent.") {
+                            families.start(allSkills = false, rival = tableRival)
+                            screen = Screen.Families
+                        },
+                        MenuItem("Table complète", "Les six compétences.") {
+                            families.start(allSkills = true, rival = tableRival)
+                            screen = Screen.Families
+                        },
+                    )
+                }
+
+                Screen.Classic -> {
+                    listOfNotNull(
+                        MenuItem("Reprendre", "Score : ${state.score}.", action = ::resume).takeIf { canResume },
+                    ) + deals
+                }
+
+                Screen.Intro, Screen.Settings, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> {
+                    emptyList()
+                }
+            }
     var menuIndex by mutableStateOf(0)
         private set
 
     /** Les adversaires d'« Une table », une carte chacun. */
     val rivals: List<MenuItem>
-        get() = listOf(
-            MenuItem("Le Valet", "Il joue à la bataille, et il triche. Pas beaucoup, mais tout le temps.") { chooseRival(Rival.Valet) },
-            MenuItem("La Dame", "Elle joue aux 7 familles, cache cinq cartes et retient tout.") { chooseRival(Rival.Lady) },
-        )
+        get() =
+            listOf(
+                MenuItem("Le Valet", "Il joue à la bataille, et il triche. Pas beaucoup, mais tout le temps.") { chooseRival(Rival.Valet) },
+                MenuItem("La Dame", "Elle joue aux 7 familles, cache cinq cartes et retient tout.") { chooseRival(Rival.Lady) },
+            )
 
     /** L'adversaire choisi dans « Une table ». */
     var tableRival by mutableStateOf(Rival.Valet)
@@ -203,21 +261,40 @@ class GameController(
 
     /** Ce que propose le menu développeur, et ce dont se sert la tournée du chronomètre. */
     internal val shortcuts: List<Pair<String, List<MenuItem>>>
-        get() = Act.entries.map { act ->
-            JourneyWords.act(act) to journey.shortcuts(act).map { go(it) { screen = Screen.Journey } }
-        } + ("Ailleurs" to listOf(
-            go("Le menu") { open(Screen.Menu) },
-            go("Contre le Valet") { families.start(allSkills = true, rival = Rival.Valet); screen = Screen.Families },
-            go("Contre la Dame") { families.start(allSkills = true, rival = Rival.Lady); screen = Screen.Families },
-            go("Le classique") { startNewGame(drawCount) },
-            go("La collection") { collection.enter(); screen = Screen.Collection },
-            go("Le lancement") { screen = Screen.Intro },
-        ))
+        get() =
+            Act.entries.map { act ->
+                JourneyWords.act(act) to journey.shortcuts(act).map { go(it) { screen = Screen.Journey } }
+            } + (
+                "Ailleurs" to
+                    listOf(
+                        go("Le menu") { open(Screen.Menu) },
+                        go("Contre le Valet") {
+                            families.start(allSkills = true, rival = Rival.Valet)
+                            screen = Screen.Families
+                        },
+                        go("Contre la Dame") {
+                            families.start(allSkills = true, rival = Rival.Lady)
+                            screen = Screen.Families
+                        },
+                        go("Le classique") { startNewGame(drawCount) },
+                        go("La collection") {
+                            collection.enter()
+                            screen = Screen.Collection
+                        },
+                        go("Le lancement") { screen = Screen.Intro },
+                    )
+            )
 
-    private fun go(label: String, then: () -> Unit) = go(MenuItem(label) {}, then)
+    private fun go(
+        label: String,
+        then: () -> Unit,
+    ) = go(MenuItem(label) {}, then)
 
     /** [item], puis [then], le menu développeur refermé et la boîte de dialogue en cours oubliée. */
-    private fun go(item: MenuItem, then: () -> Unit) = MenuItem(item.label, item.note) {
+    private fun go(
+        item: MenuItem,
+        then: () -> Unit,
+    ) = MenuItem(item.label, item.note) {
         devOpen = false
         dialog = null
         journey.interrupt()
@@ -246,7 +323,10 @@ class GameController(
     }
 
     /** [from] : l'écran d'où l'on revient, dont la carte reste choisie. */
-    private fun open(next: Screen, from: Screen? = null) {
+    private fun open(
+        next: Screen,
+        from: Screen? = null,
+    ) {
         screen = next
         menuIndex = if (from == null) 0 else CARDS.indexOf(from).coerceAtLeast(0)
         sound.play(Sfx.Click)
@@ -280,19 +360,35 @@ class GameController(
     }
 
     /** Échap : ferme ce qui est ouvert, sinon remonte d'un cran. */
-    fun back() = when {
-        settings.shown && settings.back() -> Unit
-        dialog == Dialog.NewGame || dialog == Dialog.Settings -> closeDialog()
-        screen == Screen.Rival -> {
-            screen = Screen.Table
-            menuIndex = tableRival.ordinal
-            sound.play(Sfx.Click)
-        }
-        dialog == null && screen != Screen.Menu -> openMenu()
-        else -> Unit
-    }
+    fun back() =
+        when {
+            settings.shown && settings.back() -> {
+                Unit
+            }
 
-    fun resize(width: Int, height: Int) {
+            dialog == Dialog.NewGame || dialog == Dialog.Settings -> {
+                closeDialog()
+            }
+
+            screen == Screen.Rival -> {
+                screen = Screen.Table
+                menuIndex = tableRival.ordinal
+                sound.play(Sfx.Click)
+            }
+
+            dialog == null && screen != Screen.Menu -> {
+                openMenu()
+            }
+
+            else -> {
+                Unit
+            }
+        }
+
+    fun resize(
+        width: Int,
+        height: Int,
+    ) {
         val current = layout
         if (current?.width == width && current.height == height) return
         val next = layoutFor(width, height)
@@ -300,7 +396,10 @@ class GameController(
         if (current == null && screen == Screen.Game) stage.dealIn(next) else stage.sync(next, animate = false)
     }
 
-    private fun layoutFor(width: Int, height: Int) = BoardLayout(state, width, height, fanWaste = drawCount > 1)
+    private fun layoutFor(
+        width: Int,
+        height: Int,
+    ) = BoardLayout(state, width, height, fanWaste = drawCount > 1)
 
     // --- Gestes sur la table ---
 
@@ -323,18 +422,18 @@ class GameController(
         if (move == null) refuse(grab.cards) else play(move)
     }
 
-    fun dropTargets(grab: Grab): List<Pile> =
-        state.piles.keys.filter { session.game.isLegal(state, Move.Transfer(grab.pile, it, grab.cards.size)) }
+    fun dropTargets(grab: Grab): List<Pile> = state.piles.keys.filter { session.game.isLegal(state, Move.Transfer(grab.pile, it, grab.cards.size)) }
 
     fun drop(grab: Grab) {
         val layout = layout ?: return
         val held = Rect(stage.dragged.firstOrNull()?.position ?: return, BoardLayout.CARD_SIZE)
-        val move = layout.piles
-            .map { it to layout.dropArea(it).intersect(held) }
-            .filter { (_, overlap) -> overlap.width > 0 && overlap.height > 0 }
-            .sortedByDescending { (_, overlap) -> overlap.width * overlap.height }
-            .map { (pile, _) -> Move.Transfer(grab.pile, pile, grab.cards.size) }
-            .firstOrNull { session.game.isLegal(state, it) }
+        val move =
+            layout.piles
+                .map { it to layout.dropArea(it).intersect(held) }
+                .filter { (_, overlap) -> overlap.width > 0 && overlap.height > 0 }
+                .sortedByDescending { (_, overlap) -> overlap.width * overlap.height }
+                .map { (pile, _) -> Move.Transfer(grab.pile, pile, grab.cards.size) }
+                .firstOrNull { session.game.isLegal(state, it) }
         if (move != null) play(move)
     }
 
@@ -375,7 +474,9 @@ class GameController(
     fun hint() {
         if (!interactive) return
         val move = session.game.hint(state)
-        if (move == null) sound.play(Sfx.Refused) else {
+        if (move == null) {
+            sound.play(Sfx.Refused)
+        } else {
             stage.hint = HintMark(move)
             stage.wake()
             sound.play(Sfx.Hint)
@@ -402,6 +503,7 @@ class GameController(
     }
 
     fun startNewGame(drawCount: Int) = start(Session(gameFor(drawCount), Random.nextLong()))
+
     fun replayDeal() = start(Session(session.game, session.seed))
 
     private fun start(next: Session) {
@@ -464,18 +566,42 @@ class GameController(
     private fun react(scored: ScoredEvent) {
         val layout = layout ?: return
         when (val event = scored.event) {
-            is Event.Drawn -> sound.play(Sfx.Draw)
-            Event.Recycled -> sound.play(Sfx.Recycle)
+            is Event.Drawn -> {
+                sound.play(Sfx.Draw)
+            }
+
+            Event.Recycled -> {
+                sound.play(Sfx.Recycle)
+            }
+
             is Event.Moved -> {
                 val at = layout.dropArea(event.to).topLeft
                 if (event.to is Pile.Foundation) {
-                    stage.burst(at, if (event.cards.last().suit.isRed) Palette.Red else Palette.Cyan)
+                    stage.burst(
+                        at,
+                        if (event.cards
+                                .last()
+                                .suit.isRed
+                        ) {
+                            Palette.Red
+                        } else {
+                            Palette.Cyan
+                        },
+                    )
                     sound.playFoundation(event.cards.last().rank)
-                } else sound.play(Sfx.Place)
+                } else {
+                    sound.play(Sfx.Place)
+                }
                 if (scored.points != 0) stage.popup(scored.points, at)
             }
-            is Event.Revealed -> if (scored.points != 0) stage.popup(scored.points, layout.dropArea(event.pile).topLeft)
-            Event.Won -> win()
+
+            is Event.Revealed -> {
+                if (scored.points != 0) stage.popup(scored.points, layout.dropArea(event.pile).topLeft)
+            }
+
+            Event.Won -> {
+                win()
+            }
         }
     }
 

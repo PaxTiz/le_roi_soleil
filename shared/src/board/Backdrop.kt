@@ -45,7 +45,12 @@ half4 main(float2 coord) {
 """
 
 @Composable
-fun Backdrop(stage: Stage, unit: Int, boardLeft: Int, modifier: Modifier) {
+fun Backdrop(
+    stage: Stage,
+    unit: Int,
+    boardLeft: Int,
+    modifier: Modifier,
+) {
     val effect = remember { Effect(SHADER) }
     Canvas(modifier) {
         stage.frame // abonne ce dessin à l'animation

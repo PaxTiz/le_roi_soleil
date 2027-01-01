@@ -22,7 +22,10 @@ internal actual class Memo<K : Any, V : Any> actual constructor() {
     private val lock = NSRecursiveLock()
     private val map = HashMap<K, V>()
 
-    actual fun get(key: K, make: (K) -> V): V {
+    actual fun get(
+        key: K,
+        make: (K) -> V,
+    ): V {
         lock.lock()
         try {
             return map.getOrPut(key) { make(key) }

@@ -1,7 +1,11 @@
 package solitaire.engine.families
 
 /** Une carte dans une colonne. [known] : encore face cachée, mais un grand-parent l'a devinée. */
-data class Placed(val who: Member, val faceUp: Boolean, val known: Boolean = false)
+data class Placed(
+    val who: Member,
+    val faceUp: Boolean,
+    val known: Boolean = false,
+)
 
 /** La bataille en cours : les cartes du Valet, et ce qu'il prétend avoir posé. Une seule annonce est fausse. */
 data class Battle(
@@ -21,14 +25,23 @@ enum class Rival { Valet, Lady }
  * Une demande des 7 familles, que tout le monde a entendue. [granted] : la carte a changé de main. [drew] : la Dame a
  * ensuite pioché, une carte que personne n'a vue.
  */
-data class Question(val card: Member, val byLady: Boolean, val granted: Boolean, val drew: Boolean = false)
+data class Question(
+    val card: Member,
+    val byLady: Boolean,
+    val granted: Boolean,
+    val drew: Boolean = false,
+)
 
 /**
  * Ce qu'on peut savoir de la main de la Dame en écoutant : [held], les cartes qu'elle nous a prises et pas rendues ;
  * [lacking], celles qu'elle n'avait pas, ou qu'elle a demandées, depuis sa dernière pioche ; [betrayed], les familles
  * dans lesquelles elle a demandé, donc qu'elle tenait.
  */
-class Notebook(val held: Set<Member>, val lacking: Set<Member>, val betrayed: Set<Family>)
+class Notebook(
+    val held: Set<Member>,
+    val lacking: Set<Member>,
+    val betrayed: Set<Family>,
+)
 
 /** État immuable d'une table. Dans chaque pile, la dernière carte est celle du dessus. */
 data class TableState(
@@ -118,67 +131,139 @@ data class TableState(
 }
 
 sealed interface Spot {
-    data class Column(val index: Int) : Spot
+    data class Column(
+        val index: Int,
+    ) : Spot
+
     data object Home : Spot
 }
 
 sealed interface Action {
     /** Pioche une carte, ce qui use la patience du Valet, ou retourne la défausse. */
     data object Draw : Action
-    data class Move(val who: Member, val to: Spot) : Action
+
+    data class Move(
+        val who: Member,
+        val to: Spot,
+    ) : Action
 
     /** Compétence utilisée au solitaire. [to] ne sert qu'à celles qui déplacent la carte. */
-    data class Skill(val who: Member, val to: Spot? = null) : Action
+    data class Skill(
+        val who: Member,
+        val to: Spot? = null,
+    ) : Action
 
     /** Pendant une bataille, un grand-parent regarde la carte de la manche [lane]. */
-    data class Peek(val who: Member, val lane: Int) : Action
+    data class Peek(
+        val who: Member,
+        val lane: Int,
+    ) : Action
 
     /** Aux 7 familles : « Dans la famille…, je voudrais… » */
-    data class Ask(val card: Member) : Action
+    data class Ask(
+        val card: Member,
+    ) : Action
 
     /** [skill] : la carte engagée qui utilise sa compétence. */
-    data class Fight(val mine: List<Member>, val accuse: Int? = null, val skill: Member? = null) : Action
+    data class Fight(
+        val mine: List<Member>,
+        val accuse: Int? = null,
+        val skill: Member? = null,
+    ) : Action
 }
 
 enum class Outcome { Win, Tie, Loss }
 
 /** Le résultat d'une manche. [mine] peut différer de la carte posée quand un proche a pris la place du bébé. */
-data class Lane(val mine: Member, val theirs: Member, val claim: Member, val outcome: Outcome)
+data class Lane(
+    val mine: Member,
+    val theirs: Member,
+    val claim: Member,
+    val outcome: Outcome,
+)
 
 /** Ce qui vient de se passer, pour l'affichage et les sons. */
 sealed interface Happening {
-    data class Drawn(val who: Member) : Happening
+    data class Drawn(
+        val who: Member,
+    ) : Happening
+
     data object Recycled : Happening
-    data class Moved(val cards: List<Member>, val to: Spot) : Happening
-    data class Revealed(val who: Member) : Happening
-    data class SkillUsed(val who: Member) : Happening
-    data class Raised(val who: Member) : Happening
-    data class Guessed(val cards: List<Member>) : Happening
-    data class BattleStarted(val battle: Battle) : Happening
+
+    data class Moved(
+        val cards: List<Member>,
+        val to: Spot,
+    ) : Happening
+
+    data class Revealed(
+        val who: Member,
+    ) : Happening
+
+    data class SkillUsed(
+        val who: Member,
+    ) : Happening
+
+    data class Raised(
+        val who: Member,
+    ) : Happening
+
+    data class Guessed(
+        val cards: List<Member>,
+    ) : Happening
+
+    data class BattleStarted(
+        val battle: Battle,
+    ) : Happening
+
     data object ValetSkipped : Happening
+
     data object ValetIdle : Happening
-    data class BattleEnded(val lanes: List<Lane>, val outcome: Outcome, val accused: Boolean?, val hostage: Member?) : Happening
-    data class HostageFreed(val who: Member) : Happening
+
+    data class BattleEnded(
+        val lanes: List<Lane>,
+        val outcome: Outcome,
+        val accused: Boolean?,
+        val hostage: Member?,
+    ) : Happening
+
+    data class HostageFreed(
+        val who: Member,
+    ) : Happening
+
     data object Unmasked : Happening
 
     /** Les 7 familles commencent : le joueur demande le premier. */
     data object RoundStarted : Happening
 
     /** Le joueur a demandé [card] ; la Dame la donne, ou dit « Pioche ! » et prend [drawn] dans la pioche. */
-    data class Answered(val card: Member, val granted: Boolean, val drawn: Member?) : Happening
+    data class Answered(
+        val card: Member,
+        val granted: Boolean,
+        val drawn: Member?,
+    ) : Happening
 
     /** La Dame a demandé [card] ; le joueur la donne, ou elle pioche [drawn]. */
-    data class LadyAsked(val card: Member, val granted: Boolean, val drawn: Member?) : Happening
+    data class LadyAsked(
+        val card: Member,
+        val granted: Boolean,
+        val drawn: Member?,
+    ) : Happening
 
     /** Un ancêtre a parlé : la Dame ne demande rien cette fois. */
     data object LadySilenced : Happening
 
     /** Avec son carnet, la Dame a tiré [card] de sous nos cartes, sans la demander. */
-    data class LadyReached(val card: Member) : Happening
+    data class LadyReached(
+        val card: Member,
+    ) : Happening
 
     /** La Dame n'a plus une carte en main. */
     data object Emptied : Happening
+
     data object Lost : Happening
 }
 
-class Result(val state: TableState, val happenings: List<Happening>)
+class Result(
+    val state: TableState,
+    val happenings: List<Happening>,
+)

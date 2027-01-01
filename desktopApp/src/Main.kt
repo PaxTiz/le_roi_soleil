@@ -32,9 +32,10 @@ fun main() {
     System.setProperty("apple.awt.application.name", GAME_NAME)
     application {
         val window = remember { DesktopWindow() }
-        val controller = remember {
-            GameController(SaveStore(), Sound(), quit = ::exitApplication, keyboard = true, intro = true, window = window).also { window.restore(it.settings.size, it.settings.full) }
-        }
+        val controller =
+            remember {
+                GameController(SaveStore(), Sound(), quit = ::exitApplication, keyboard = true, intro = true, window = window).also { window.restore(it.settings.size, it.settings.full) }
+            }
         val scope = rememberCoroutineScope()
         val icon = remember { BitmapPainter(object {}.javaClass.getResourceAsStream("/icone.png")!!.use { it.readAllBytes().decodeToImageBitmap() }) }
         Window(
@@ -86,48 +87,58 @@ private class DesktopWindow : GameWindow {
         full = on
     }
 
-    override fun resize(width: Int, height: Int) {
+    override fun resize(
+        width: Int,
+        height: Int,
+    ) {
         this.width = width
         this.height = height
     }
 
     /** Comme le joueur l'avait laissée. */
-    fun restore(size: Pair<Int, Int>, full: Boolean) {
+    fun restore(
+        size: Pair<Int, Int>,
+        full: Boolean,
+    ) {
         resize(size.first, size.second)
         state.size = DpSize(width.dp, height.dp)
         fill(full)
     }
 
     /** Donne à la vraie fenêtre ce que le joueur a choisi. Le plein écran de macOS, à l'aller comme au retour, prend du temps. */
-    suspend fun follow(window: ComposeWindow) = snapshotFlow { Triple(full, width, height) }.collectLatest { (on) ->
-        if (on) {
-            pin(window, null)
-            loose = true
-            delay(150)
-            window.placement = WindowPlacement.Fullscreen
-            delay(2000)
-            // Le système aussi peut en sortir, ou l'avoir refusé : les réglages le disent alors.
-            while (window.placement == WindowPlacement.Fullscreen) delay(300)
-            full = false
-        } else {
-            // Au sortir du plein écran, elle garde un moment toute la place.
-            while (window.placement != WindowPlacement.Floating) {
-                window.placement = WindowPlacement.Floating
-                delay(1000)
+    suspend fun follow(window: ComposeWindow) =
+        snapshotFlow { Triple(full, width, height) }.collectLatest { (on) ->
+            if (on) {
+                pin(window, null)
+                loose = true
+                delay(150)
+                window.placement = WindowPlacement.Fullscreen
+                delay(2000)
+                // Le système aussi peut en sortir, ou l'avoir refusé : les réglages le disent alors.
+                while (window.placement == WindowPlacement.Fullscreen) delay(300)
+                full = false
+            } else {
+                // Au sortir du plein écran, elle garde un moment toute la place.
+                while (window.placement != WindowPlacement.Floating) {
+                    window.placement = WindowPlacement.Floating
+                    delay(1000)
+                }
+                // Autour de son milieu : elle reste sur le même écran.
+                val (x, y) = window.x + (window.width - width) / 2 to window.y + (window.height - height) / 2
+                pin(window, Dimension(width, height))
+                window.setBounds(x, y, width, height)
+                loose = MAC
+                // Mise en plein écran par le système : c'est un choix du joueur aussi.
+                while (window.placement != WindowPlacement.Fullscreen) delay(300)
+                full = true
             }
-            // Autour de son milieu : elle reste sur le même écran.
-            val (x, y) = window.x + (window.width - width) / 2 to window.y + (window.height - height) / 2
-            pin(window, Dimension(width, height))
-            window.setBounds(x, y, width, height)
-            loose = MAC
-            // Mise en plein écran par le système : c'est un choix du joueur aussi.
-            while (window.placement != WindowPlacement.Fullscreen) delay(300)
-            full = true
         }
-    }
 
     /** Retient la fenêtre à cette taille, ou la libère. */
-    private fun pin(window: ComposeWindow, size: Dimension?) {
+    private fun pin(
+        window: ComposeWindow,
+        size: Dimension?,
+    ) {
         if (!MAC) return
         window.minimumSize = null
         window.maximumSize = size

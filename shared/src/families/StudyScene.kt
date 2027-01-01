@@ -16,7 +16,11 @@ import solitaire.engine.families.Rival
 
 /** Une carte de la table, ouverte en grand comme dans la collection : où elle va, ce qu'elle sait faire, et si elle le peut. */
 @Composable
-internal fun StudyScene(controller: FamilyController, who: Member, layout: FamilyLayout) {
+internal fun StudyScene(
+    controller: FamilyController,
+    who: Member,
+    layout: FamilyLayout,
+) {
     val handheld = layout.margin.handheld
     val margin = Offset((layout.width - MIN_WIDTH) / 2, (layout.height - MIN_HEIGHT) / 2)
     Viewer(controller.album, who, margin, handheld) {
@@ -29,13 +33,20 @@ internal fun StudyScene(controller: FamilyController, who: Member, layout: Famil
 }
 
 @Composable
-internal fun Fact(title: String, who: Member, lines: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun Fact(
+    title: String,
+    who: Member,
+    lines: List<String>,
+) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Say(title, 17, color = who.family.color)
     for (line in lines) Say(line, 18, color = Ink.Line)
 }
 
 /** Sa compétence peut-elle servir maintenant ? Rien pour une carte qu'on ne voit pas : ce serait la trahir. */
-private fun readiness(controller: FamilyController, who: Member): String? {
+private fun readiness(
+    controller: FamilyController,
+    who: Member,
+): String? {
     val state = controller.state
     return when {
         who !in state.visible || state.battle != null -> null

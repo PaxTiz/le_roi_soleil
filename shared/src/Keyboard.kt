@@ -13,7 +13,10 @@ import solitaire.app.settings.Command
 import solitaire.app.settings.token
 
 /** Une touche du clavier, où qu'on soit. Faux si le jeu n'en fait rien. [finish] : range la fin de partie du classique. */
-fun GameController.onKey(event: KeyEvent, finish: () -> Unit): Boolean {
+fun GameController.onKey(
+    event: KeyEvent,
+    finish: () -> Unit,
+): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     // Le menu développeur, s'il existe, s'ouvre de partout et garde le clavier tant qu'il est ouvert.
     if (event.key == Key.F2 && toggleDev()) return true
@@ -30,7 +33,11 @@ fun GameController.onKey(event: KeyEvent, finish: () -> Unit): Boolean {
 }
 
 /** La touche [key], telle que `Keys` les nomme. */
-internal fun GameController.press(key: String, shift: Boolean = false, finish: () -> Unit = {}): Boolean {
+internal fun GameController.press(
+    key: String,
+    shift: Boolean = false,
+    finish: () -> Unit = {},
+): Boolean {
     if (settings.listening != null) {
         settings.hear(key)
         return true
@@ -45,7 +52,11 @@ internal fun GameController.press(key: String, shift: Boolean = false, finish: (
     return true
 }
 
-internal fun GameController.press(command: Command, shift: Boolean = false, finish: () -> Unit = {}): Boolean {
+internal fun GameController.press(
+    command: Command,
+    shift: Boolean = false,
+    finish: () -> Unit = {},
+): Boolean {
     if (screen == Screen.Intro) {
         endIntro()
         return true
@@ -69,7 +80,10 @@ internal fun GameController.press(command: Command, shift: Boolean = false, fini
 }
 
 /** Le menu et le classique. */
-private fun GameController.pressMenu(command: Command, finish: () -> Unit): Boolean {
+private fun GameController.pressMenu(
+    command: Command,
+    finish: () -> Unit,
+): Boolean {
     when (command) {
         Command.Back -> back()
         Command.Up, Command.Left -> moveMenu(-1)
@@ -86,7 +100,10 @@ private fun GameController.pressMenu(command: Command, finish: () -> Unit): Bool
     return true
 }
 
-private fun GameController.pressTable(table: FamilyController, command: Command): Boolean {
+private fun GameController.pressTable(
+    table: FamilyController,
+    command: Command,
+): Boolean {
     when (command) {
         Command.Back -> table.back()
         Command.Up -> return panes.turn(-1)
@@ -115,7 +132,10 @@ private fun GameController.pressJourney(command: Command): Boolean {
     return true
 }
 
-private fun GameController.pressCollection(command: Command, shift: Boolean): Boolean {
+private fun GameController.pressCollection(
+    command: Command,
+    shift: Boolean,
+): Boolean {
     val opened = collection.opened != null
     when (command) {
         Command.Back -> collection.back()

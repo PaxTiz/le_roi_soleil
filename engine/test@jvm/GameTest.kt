@@ -9,10 +9,20 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private fun up(suit: Suit, rank: Int) = Card(suit.ordinal * 13 + rank - 1, suit, rank, faceUp = true)
-private fun down(suit: Suit, rank: Int) = up(suit, rank).copy(faceUp = false)
+private fun up(
+    suit: Suit,
+    rank: Int,
+) = Card(suit.ordinal * 13 + rank - 1, suit, rank, faceUp = true)
 
-private fun table(vararg piles: Pair<Pile, List<Card>>, score: Int = 0): GameState {
+private fun down(
+    suit: Suit,
+    rank: Int,
+) = up(suit, rank).copy(faceUp = false)
+
+private fun table(
+    vararg piles: Pair<Pile, List<Card>>,
+    score: Int = 0,
+): GameState {
     val all = linkedMapOf<Pile, List<Card>>(Pile.Stock to emptyList(), Pile.Waste to emptyList())
     repeat(4) { all[Pile.Foundation(it)] = emptyList() }
     repeat(7) { all[Pile.Tableau(it)] = emptyList() }
@@ -28,7 +38,13 @@ class GameTest {
     @Test
     fun `the deal is a complete klondike layout`() {
         val state = game.deal(1)
-        assertEquals((0..51).toList(), state.piles.values.flatten().map { it.id }.sorted())
+        assertEquals(
+            (0..51).toList(),
+            state.piles.values
+                .flatten()
+                .map { it.id }
+                .sorted(),
+        )
         assertEquals((1..7).toList(), T.map { state[it].size })
         assertEquals(24, state[Pile.Stock].size)
         T.forEach { pile ->
@@ -45,12 +61,13 @@ class GameTest {
 
     @Test
     fun `tableau stacks descend and alternate colours`() {
-        val state = table(
-            T[0] to listOf(up(Suit.Spades, 8)),
-            T[1] to listOf(up(Suit.Hearts, 7)),
-            T[2] to listOf(up(Suit.Clubs, 7)),
-            T[3] to listOf(up(Suit.Diamonds, 6)),
-        )
+        val state =
+            table(
+                T[0] to listOf(up(Suit.Spades, 8)),
+                T[1] to listOf(up(Suit.Hearts, 7)),
+                T[2] to listOf(up(Suit.Clubs, 7)),
+                T[3] to listOf(up(Suit.Diamonds, 6)),
+            )
         assertTrue(game.isLegal(state, Move.Transfer(T[1], T[0])))
         assertFalse(game.isLegal(state, Move.Transfer(T[2], T[0])))
         assertFalse(game.isLegal(state, Move.Transfer(T[3], T[0])))
@@ -59,11 +76,12 @@ class GameTest {
 
     @Test
     fun `foundations build up in suit from the ace`() {
-        val state = table(
-            F[0] to listOf(up(Suit.Hearts, ACE)),
-            T[0] to listOf(up(Suit.Hearts, 2)),
-            T[1] to listOf(up(Suit.Diamonds, 2)),
-        )
+        val state =
+            table(
+                F[0] to listOf(up(Suit.Hearts, ACE)),
+                T[0] to listOf(up(Suit.Hearts, 2)),
+                T[1] to listOf(up(Suit.Diamonds, 2)),
+            )
         assertTrue(game.isLegal(state, Move.Transfer(T[0], F[0])))
         assertFalse(game.isLegal(state, Move.Transfer(T[1], F[0])))
         assertFalse(game.isLegal(state, Move.Transfer(T[1], F[1])))
@@ -71,10 +89,11 @@ class GameTest {
 
     @Test
     fun `moving a run reveals and scores the card below`() {
-        val state = table(
-            T[0] to listOf(down(Suit.Clubs, 2), up(Suit.Hearts, 7), up(Suit.Spades, 6)),
-            T[1] to listOf(up(Suit.Spades, 8)),
-        )
+        val state =
+            table(
+                T[0] to listOf(down(Suit.Clubs, 2), up(Suit.Hearts, 7), up(Suit.Spades, 6)),
+                T[1] to listOf(up(Suit.Spades, 8)),
+            )
         val step = game.play(state, Move.Transfer(T[0], T[1], count = 2))
         assertEquals(listOf(8, 7, 6), step.state[T[1]].map { it.rank })
         assertTrue(step.state[T[0]].single().faceUp)
@@ -84,11 +103,12 @@ class GameTest {
 
     @Test
     fun `score never goes below zero and events report what was really counted`() {
-        val state = table(
-            F[0] to listOf(up(Suit.Hearts, ACE)),
-            T[0] to listOf(up(Suit.Spades, 2)),
-            score = 4,
-        )
+        val state =
+            table(
+                F[0] to listOf(up(Suit.Hearts, ACE)),
+                T[0] to listOf(up(Suit.Spades, 2)),
+                score = 4,
+            )
         val step = game.play(state, Move.Transfer(F[0], T[0]))
         assertEquals(0, step.state.score)
         assertEquals(-4, step.events.single().points)
@@ -125,7 +145,13 @@ class GameTest {
                 while (!bot.rules.isWon(state)) {
                     val move = bot.hint(state) ?: break
                     state = bot.play(state, move).state
-                    assertEquals(52, state.piles.values.flatten().distinctBy { it.id }.size)
+                    assertEquals(
+                        52,
+                        state.piles.values
+                            .flatten()
+                            .distinctBy { it.id }
+                            .size,
+                    )
                     assertTrue(++steps < 2000, "les indices tournent en rond (graine $seed)")
                 }
                 if (bot.rules.isWon(state)) wins++
@@ -168,14 +194,27 @@ class GameTest {
 
 /** Montre que des mécaniques s'ajoutent sans toucher au moteur. */
 class MechanicsTest {
-    private class SameColourStacks(private val base: Rules) : Rules by base {
-        override fun canStackOnTableau(card: Card, onto: Card?) =
-            base.canStackOnTableau(card, onto) || (onto != null && onto.faceUp && card.rank == onto.rank - 1)
+    private class SameColourStacks(
+        private val base: Rules,
+    ) : Rules by base {
+        override fun canStackOnTableau(
+            card: Card,
+            onto: Card?,
+        ) = base.canStackOnTableau(card, onto) || (onto != null && onto.faceUp && card.rank == onto.rank - 1)
     }
 
-    private class RedCardsPayDouble(private val base: Rules) : Rules by base {
-        override fun points(event: Event, before: GameState): Int {
-            val red = event is Event.Moved && event.cards.first().suit.isRed
+    private class RedCardsPayDouble(
+        private val base: Rules,
+    ) : Rules by base {
+        override fun points(
+            event: Event,
+            before: GameState,
+        ): Int {
+            val red =
+                event is Event.Moved &&
+                    event.cards
+                        .first()
+                        .suit.isRed
             return base.points(event, before) * if (red) 2 else 1
         }
     }
@@ -183,11 +222,12 @@ class MechanicsTest {
     @Test
     fun `mechanics stack on top of the base rules`() {
         val game = Game(Klondike().with(::SameColourStacks, ::RedCardsPayDouble))
-        val state = table(
-            T[0] to listOf(up(Suit.Hearts, 8)),
-            T[1] to listOf(up(Suit.Diamonds, 7)),
-            T[2] to listOf(up(Suit.Hearts, ACE)),
-        )
+        val state =
+            table(
+                T[0] to listOf(up(Suit.Hearts, 8)),
+                T[1] to listOf(up(Suit.Diamonds, 7)),
+                T[2] to listOf(up(Suit.Hearts, ACE)),
+            )
         assertTrue(game.isLegal(state, Move.Transfer(T[1], T[0])))
         assertEquals(20, game.play(state, Move.Transfer(T[2], F[0])).state.score)
     }

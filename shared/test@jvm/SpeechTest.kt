@@ -1,11 +1,11 @@
 package solitaire.app
 
 import androidx.compose.ui.unit.Density
-import solitaire.app.families.Typing
-import solitaire.app.families.rememberTyping
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import solitaire.app.families.Typing
+import solitaire.app.families.rememberTyping
 
 class SpeechTest {
     @Test
@@ -13,6 +13,7 @@ class SpeechTest {
         var typing: Typing? = null
         val text = "Tiens, un pigeon. Euh, un ami !"
         val scene = OffScreen(200, 100, Density(1f)) { typing = rememberTyping(text, voice = null) }
+
         fun run(ms: Int) = repeat(ms / 16) { scene.pass(16_000_000) }
         run(16)
         assertEquals(0, typing!!.shown)

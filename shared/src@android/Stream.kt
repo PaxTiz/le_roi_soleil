@@ -9,14 +9,21 @@ import android.os.Process
 import solitaire.app.AndroidApp
 import solitaire.app.RATE
 
-internal actual class Stream actual constructor(private val fill: (ShortArray) -> Boolean) {
+internal actual class Stream actual constructor(
+    private val fill: (ShortArray) -> Boolean,
+) {
     @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val lock = Object()
     private var on = false
 
     /** [play] a été appelé depuis le dernier remplissage : ne pas s'endormir. */
     private var asked = false
-    private val thread by lazy { Thread(::run, "music").apply { isDaemon = true; start() } }
+    private val thread by lazy {
+        Thread(::run, "music").apply {
+            isDaemon = true
+            start()
+        }
+    }
 
     actual fun play() {
         synchronized(lock) {
@@ -53,16 +60,32 @@ internal actual class Stream actual constructor(private val fill: (ShortArray) -
         }
     }
 
-    private fun open(): AudioTrack? = try {
-        val format = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE.toInt()).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()
-        val least = AudioTrack.getMinBufferSize(RATE.toInt(), AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
-        AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(format).setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(least, CHUNK * 4 * AHEAD)).build()
-            .apply { play() }
-    } catch (_: Exception) {
-        null
-    }
+    private fun open(): AudioTrack? =
+        try {
+            val format =
+                AudioFormat
+                    .Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(RATE.toInt())
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .build()
+            val least = AudioTrack.getMinBufferSize(RATE.toInt(), AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+            AudioTrack
+                .Builder()
+                .setAudioAttributes(
+                    AudioAttributes
+                        .Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                ).setAudioFormat(format)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setBufferSizeInBytes(maxOf(least, CHUNK * 4 * AHEAD))
+                .build()
+                .apply { play() }
+        } catch (_: Exception) {
+            null
+        }
 
     private companion object {
         /** 46 millisecondes par remplissage, et quatre d'avance. */

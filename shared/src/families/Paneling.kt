@@ -23,7 +23,10 @@ import solitaire.app.kit.panel
 fun Modifier.paneling(bleed: Bleed) = drawBehind { paneling(bleed) }
 
 /** Le même, dessiné à la main : à la fin d'une plongée, il apparaît avec la table. */
-fun DrawScope.paneling(bleed: Bleed, alpha: Float = 1f) = overWindow(bleed) { window ->
+fun DrawScope.paneling(
+    bleed: Bleed,
+    alpha: Float = 1f,
+) = overWindow(bleed) { window ->
     drawRect(Ink.Wall, size = window, alpha = alpha)
     val pt = bleed.dp
     val ends = maxOf(bleed.corner * .9f, 12 * pt)
@@ -41,7 +44,12 @@ fun DrawScope.paneling(bleed: Bleed, alpha: Float = 1f) = overWindow(bleed) { wi
 }
 
 /** Autour de l'encoche, assez large pour la couvrir : noir dedans, puis un filet d'or, un de mur, un d'or pâle. */
-private fun DrawScope.medallion(cutout: Rect, middle: Float, pt: Float, alpha: Float) {
+private fun DrawScope.medallion(
+    cutout: Rect,
+    middle: Float,
+    pt: Float,
+    alpha: Float,
+) {
     val half = cutout.width / 2 + 6.5f * pt
     val box = Rect(middle - half, cutout.top - 12 * pt, middle + half, cutout.bottom + 12 * pt)
     val round = CornerRadius(half)

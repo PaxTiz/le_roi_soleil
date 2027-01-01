@@ -32,12 +32,16 @@ class PlayTest {
     private val folder = Files.createTempDirectory("solitaire")
     private val store = SaveStore(PropertiesFile(folder.resolve("save.properties")))
 
-    private inner class Table(save: SavedGame, resume: Boolean = true) : AutoCloseable {
+    private inner class Table(
+        save: SavedGame,
+        resume: Boolean = true,
+    ) : AutoCloseable {
         var hasQuit = false
-        val controller = run {
-            store.store(save)
-            GameController(store, Sound(available = false), quit = { hasQuit = true }, keyboard = true)
-        }
+        val controller =
+            run {
+                store.store(save)
+                GameController(store, Sound(available = false), quit = { hasQuit = true }, keyboard = true)
+            }
         private val scene = OffScreen(WIDTH, HEIGHT, Density(UNIT / 2.5f)) { App(controller) }
 
         init {
@@ -52,7 +56,10 @@ class PlayTest {
             scene.save(folder.resolve("$name.png"))
         }
 
-        private fun send(type: PointerEventType, board: Offset) {
+        private fun send(
+            type: PointerEventType,
+            board: Offset,
+        ) {
             scene.send(type, (board + Offset(ClassicTable.FELT_LEFT.toFloat(), ClassicTable.FELT_TOP.toFloat())) * UNIT.toFloat())
             run(0.02f)
         }
@@ -65,7 +72,11 @@ class PlayTest {
             send(PointerEventType.Release, at)
         }
 
-        fun drag(from: Offset, to: Offset, beforeRelease: () -> Unit = {}) {
+        fun drag(
+            from: Offset,
+            to: Offset,
+            beforeRelease: () -> Unit = {},
+        ) {
             send(PointerEventType.Move, from)
             send(PointerEventType.Press, from)
             for (i in 1..12) send(PointerEventType.Move, from + (to - from) * (i / 12f))
@@ -95,13 +106,16 @@ class PlayTest {
     fun `the menu only offers to resume a real game`() {
         Table(SavedGame(), resume = false).use { table ->
             val game = table.controller
-            table.run(1f); table.shot("0-menu-premier")
+            table.run(1f)
+            table.shot("0-menu-premier")
             assertEquals(listOf("L'aventure", "Une table", "Le classique", "La collection", "Réglages", "Quitter"), game.menu.map { it.label })
             game.choose("Le classique")
             assertFalse(game.menu.any { it.label == "Reprendre" })
             game.back()
             game.choose("Réglages")
-            table.run(1.5f); table.shot("0-parametres")
+            table.run(1.5f)
+            table.shot("0-parametres")
+
             fun saved() = SettingsStore(PropertiesFile(folder.resolve("reglages.properties")), PropertiesFile(folder.resolve("save.properties"))).load()
             val general = game.settings.general
             game.press(Command.NextTab)
@@ -142,8 +156,11 @@ class PlayTest {
             assertEquals(Screen.Menu, game.screen)
             game.draw()
             assertEquals(before, game.state, "la table est inerte derrière le menu")
-            table.run(1.5f); table.shot("0-menu")
-            game.choose("Le classique"); table.run(1.5f); table.shot("0-classique")
+            table.run(1.5f)
+            table.shot("0-menu")
+            game.choose("Le classique")
+            table.run(1.5f)
+            table.shot("0-classique")
             game.choose("Reprendre")
             assertEquals(Screen.Game, game.screen)
             assertEquals(before, game.state)
@@ -154,13 +171,16 @@ class PlayTest {
     fun `cards can be dragged and undone`() {
         val (seed, move) = dealWithTableauMove()
         Table(SavedGame(seed)).use { table ->
-            table.run(0.35f); table.shot("1-donne")
-            table.run(2f); table.shot("2-table")
+            table.run(0.35f)
+            table.shot("1-donne")
+            table.run(2f)
+            table.shot("2-table")
             val before = table.controller.state
             table.drag(table.spot(move.from), table.spot(move.to)) { table.shot("3-glisser") }
             assertEquals(1, table.controller.state.moves)
             assertEquals(before[move.to].size + 1, table.controller.state[move.to].size)
-            table.run(0.15f); table.shot("4-pose")
+            table.run(0.15f)
+            table.shot("4-pose")
             table.run(5f)
             assertFalse(table.controller.stage.awake, "l'animation doit s'arrêter au repos")
             table.controller.undo()
@@ -180,7 +200,9 @@ class PlayTest {
             assertEquals(1, table.controller.state.moves)
             table.click(table.spot(Pile.Stock))
             assertEquals(1, table.controller.state[Pile.Waste].size)
-            table.controller.hint(); table.run(0.2f); table.shot("5-indice")
+            table.controller.hint()
+            table.run(0.2f)
+            table.shot("5-indice")
         }
     }
 
@@ -189,28 +211,35 @@ class PlayTest {
         Table(SavedGame(seed = 11, drawCount = 3)).use { table ->
             table.run(2.5f)
             repeat(2) { table.click(table.spot(Pile.Stock)) }
-            table.run(1f); table.shot("6-pioche3")
+            table.run(1f)
+            table.shot("6-pioche3")
             assertEquals(6, table.controller.state[Pile.Waste].size)
-            table.controller.openNewGame(); table.run(0.2f); table.shot("7-nouvelle")
+            table.controller.openNewGame()
+            table.run(0.2f)
+            table.shot("7-nouvelle")
         }
     }
 
     @Test
     fun `a winnable game finishes itself and is remembered`() {
         val game = gameFor(1)
-        val session = (1L..500L).firstNotNullOf { seed ->
-            Session(game, seed).takeIf { session ->
-                while (game.autoFinish(session.state) == null) session.play(game.hint(session.state) ?: break)
-                game.autoFinish(session.state) != null
+        val session =
+            (1L..500L).firstNotNullOf { seed ->
+                Session(game, seed).takeIf { session ->
+                    while (game.autoFinish(session.state) == null) session.play(game.hint(session.state) ?: break)
+                    game.autoFinish(session.state) != null
+                }
             }
-        }
         Table(SavedGame(session.seed, moves = session.encodeMoves())).use { table ->
-            table.run(2f); table.shot("8-finir")
+            table.run(2f)
+            table.shot("8-finir")
             assertEquals(session.state, table.controller.state, "la partie reprend où elle en était")
             assertNotNull(table.controller.finishPlan)
             runTest { table.controller.finish() }
-            table.run(1.8f); table.shot("9-victoire")
-            table.run(1.5f); table.shot("10-victoire")
+            table.run(1.8f)
+            table.shot("9-victoire")
+            table.run(1.5f)
+            table.shot("10-victoire")
             assertTrue(table.controller.newRecord)
             assertEquals(Dialog.Victory, table.controller.dialog)
             assertEquals(table.controller.state.score, store.load().record)

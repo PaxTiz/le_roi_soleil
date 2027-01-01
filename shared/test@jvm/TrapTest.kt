@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import kotlin.test.Test
+import kotlin.test.assertTrue
 import org.jetbrains.skia.Bitmap
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
@@ -12,8 +14,6 @@ import solitaire.app.journey.Garden
 import solitaire.app.journey.Show
 import solitaire.app.journey.stage
 import solitaire.engine.families.Place
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /** La trappe du Valet : le villageois reste entier tant qu'il ne tombe pas. */
 class TrapTest {

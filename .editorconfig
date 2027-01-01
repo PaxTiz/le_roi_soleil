@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_size = 4
+continuation_indent_size = 4
+# Les commentaires et les répliques tiennent en longues lignes volontaires.
+max_line_length = off
+# Le code met déjà des virgules finales sur les listes multi-lignes.
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# Imports en ordre lexicographique pur (pas de java/kotlin rejetés en fin).
+ij_kotlin_imports_layout = *
+# Les composables s'écrivent avec une majuscule, comme partout dans Compose :
+# le nommage des fonctions est une convention sémantique, pas du formatage.
+ktlint_standard_function-naming = disabled

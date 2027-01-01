@@ -87,6 +87,7 @@ private const val HEIGHT = WIDTH * 904 / 664
 
 /** L'éventail des cartes : leur écart et leur taille. Au téléphone, elles prennent un peu de la place libre. */
 private fun spread(handheld: Handheld?) = if (handheld == null) 190f else 210f
+
 private fun size(handheld: Handheld?) = if (handheld == null) 1f else 1.1f
 
 /** La largeur de la bannière du titre. */
@@ -94,7 +95,13 @@ private const val BANNER = 625f
 private val ART = listOf("aventure", "table", "classique", "collection", "reglages", "quitter")
 
 /** Où se trouve une carte du menu : son centre, son inclinaison et sa taille. */
-private class Pose(val x: Float, val y: Float, val turn: Float = 0f, val scale: Float = 1f, val alpha: Float = 1f)
+private class Pose(
+    val x: Float,
+    val y: Float,
+    val turn: Float = 0f,
+    val scale: Float = 1f,
+    val alpha: Float = 1f,
+)
 
 /** Le menu : le théâtre avant le lever du rideau. Cinq ou six cartes à choisir ; celle qu'on prend montre ce qu'elle propose. */
 @Composable
@@ -133,34 +140,49 @@ fun MenuScreen(controller: GameController) {
                 val middle = (cards.size - 1) / 2f
                 cards.forEachIndexed { index, item ->
                     val chosen = opened < 0 && controller.menuIndex == index
-                    val pose = when {
-                        !dealt -> Pose(620f, 1000f)
-                        opened == index -> Pose(330f, 440f, -3f, 1.42f)
-                        opened >= 0 -> Pose(620f + (index - middle) * 180, 900f, alpha = 0f)
-                        chosen -> Pose(620f + (index - middle) * spread, 392f, 0f, 1.14f * grown)
-                        else -> Pose(620f + (index - middle) * spread, 408f + (index - middle) * (index - middle) * 6, (index - middle) * 2.4f, grown)
-                    }
+                    val pose =
+                        when {
+                            !dealt -> Pose(620f, 1000f)
+                            opened == index -> Pose(330f, 440f, -3f, 1.42f)
+                            opened >= 0 -> Pose(620f + (index - middle) * 180, 900f, alpha = 0f)
+                            chosen -> Pose(620f + (index - middle) * spread, 392f, 0f, 1.14f * grown)
+                            else -> Pose(620f + (index - middle) * spread, 408f + (index - middle) * (index - middle) * 6, (index - middle) * 2.4f, grown)
+                        }
                     MenuCard(controller, item, index, pose, chosen)
                 }
                 if (table) Rivals(controller, grown)
                 // Au téléphone, au même endroit que sur les autres écrans : contre le bord, et plus haut à toucher.
-                if (controller.screen != Screen.Menu) Legible(handheld) {
-                    BackButton(if (handheld == null) Modifier.at(24f, 722f - lift) else Modifier.at(14 - margin.x, 722f - lift - (handheld.button - ButtonSize.Medium.height))) { controller.back() }
-                }
-                if (opened < 0 || controller.screen == Screen.Table) controller.menu.getOrNull(controller.menuIndex)?.let { item ->
-                    Box(Modifier.at(70f, 598f).width(1100.dp), contentAlignment = Alignment.Center) {
-                        Legible(handheld) { Say(item.note, if (handheld == null) 21 else 18, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center) }
+                if (controller.screen != Screen.Menu) {
+                    Legible(handheld) {
+                        BackButton(if (handheld == null) Modifier.at(24f, 722f - lift) else Modifier.at(14 - margin.x, 722f - lift - (handheld.button - ButtonSize.Medium.height))) { controller.back() }
                     }
-                } else if (settings) Legible(handheld) { Preferences(controller, lift) }
-                else Legible(handheld) { Options(controller, lift, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label) }
-                if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
-                    val keys = LocalKeys.current
-                    val (ok, back) = keys.label(Command.Confirm) to keys.label(Command.Back)
-                    Say(
-                        if (opened < 0) "${keys.arrows} pour choisir, $ok pour jouer"
-                        else if (controller.screen == Screen.Settings) "${keys.arrows} pour régler, ${keys.label(Command.NextTab)} pour changer d'onglet, $back pour revenir"
-                        else "${keys.arrows} pour choisir, $ok pour valider, $back pour revenir", 18,
-                    )
+                }
+                if (opened < 0 || controller.screen == Screen.Table) {
+                    controller.menu.getOrNull(controller.menuIndex)?.let { item ->
+                        Box(Modifier.at(70f, 598f).width(1100.dp), contentAlignment = Alignment.Center) {
+                            Legible(handheld) { Say(item.note, if (handheld == null) 21 else 18, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center) }
+                        }
+                    }
+                } else if (settings) {
+                    Legible(handheld) { Preferences(controller, lift) }
+                } else {
+                    Legible(handheld) { Options(controller, lift, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label) }
+                }
+                if (LocalKeyboard.current) {
+                    Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
+                        val keys = LocalKeys.current
+                        val (ok, back) = keys.label(Command.Confirm) to keys.label(Command.Back)
+                        Say(
+                            if (opened < 0) {
+                                "${keys.arrows} pour choisir, $ok pour jouer"
+                            } else if (controller.screen == Screen.Settings) {
+                                "${keys.arrows} pour régler, ${keys.label(Command.NextTab)} pour changer d'onglet, $back pour revenir"
+                            } else {
+                                "${keys.arrows} pour choisir, $ok pour valider, $back pour revenir"
+                            },
+                            18,
+                        )
+                    }
                 }
             }
         }
@@ -168,7 +190,13 @@ fun MenuScreen(controller: GameController) {
 }
 
 @Composable
-private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pose: Pose, chosen: Boolean) {
+private fun MenuCard(
+    controller: GameController,
+    item: MenuItem,
+    index: Int,
+    pose: Pose,
+    chosen: Boolean,
+) {
     // Les cartes arrivent l'une après l'autre : les dernières sont un peu plus molles.
     val feel = LocalMotion.current.glide(spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35))
     val x by animateFloatAsState(pose.x, feel)
@@ -178,7 +206,9 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
     val alpha by animateFloatAsState(pose.alpha)
     val choosing = controller.screen == Screen.Menu
     Box(
-        Modifier.zIndex(if (pose.scale > 1f) 1f else 0f).size(WIDTH.dp, HEIGHT.dp)
+        Modifier
+            .zIndex(if (pose.scale > 1f) 1f else 0f)
+            .size(WIDTH.dp, HEIGHT.dp)
             .graphicsLayer {
                 translationX = (x - WIDTH / 2) * density
                 translationY = (y - HEIGHT / 2) * density
@@ -186,8 +216,7 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
                 scaleX = size
                 scaleY = size
                 this.alpha = alpha
-            }
-            .onPoint(choosing) { controller.selectMenu(index) }
+            }.onPoint(choosing) { controller.selectMenu(index) }
             .clickable(interactionSource = null, indication = null, enabled = choosing) {
                 controller.selectMenu(index)
                 controller.activateMenu()
@@ -204,7 +233,10 @@ private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pos
 
 /** Les adversaires d'« Une table » : une carte chacun, avec sa marionnette. Celle qu'on choisit passe à gauche. */
 @Composable
-private fun Rivals(controller: GameController, grown: Float) {
+private fun Rivals(
+    controller: GameController,
+    grown: Float,
+) {
     val choosing = controller.screen == Screen.Table
     val rivals = controller.rivals
     val middle = (rivals.size - 1) / 2f
@@ -213,13 +245,14 @@ private fun Rivals(controller: GameController, grown: Float) {
     rivals.forEachIndexed { index, item ->
         val rival = Rival.entries[index]
         val chosen = choosing && controller.menuIndex == index
-        val pose = when {
-            !dealt -> Pose(620f + (index - middle) * 260, 1000f)
-            !choosing && controller.tableRival == rival -> Pose(330f, 440f, -3f, 1.42f)
-            !choosing -> Pose(620f + (index - middle) * 260, 1000f, alpha = 0f)
-            chosen -> Pose(620f + (index - middle) * 250 * grown, 392f, 0f, 1.14f * grown)
-            else -> Pose(620f + (index - middle) * 250 * grown, 408f, (index - middle) * 3f, grown)
-        }
+        val pose =
+            when {
+                !dealt -> Pose(620f + (index - middle) * 260, 1000f)
+                !choosing && controller.tableRival == rival -> Pose(330f, 440f, -3f, 1.42f)
+                !choosing -> Pose(620f + (index - middle) * 260, 1000f, alpha = 0f)
+                chosen -> Pose(620f + (index - middle) * 250 * grown, 392f, 0f, 1.14f * grown)
+                else -> Pose(620f + (index - middle) * 250 * grown, 408f, (index - middle) * 3f, grown)
+            }
         val feel = LocalMotion.current.glide(spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35))
         val x by animateFloatAsState(pose.x, feel)
         val y by animateFloatAsState(pose.y, feel)
@@ -227,7 +260,9 @@ private fun Rivals(controller: GameController, grown: Float) {
         val size by animateFloatAsState(pose.scale, feel)
         val alpha by animateFloatAsState(pose.alpha)
         Box(
-            Modifier.zIndex(2f).size(WIDTH.dp, HEIGHT.dp)
+            Modifier
+                .zIndex(2f)
+                .size(WIDTH.dp, HEIGHT.dp)
                 .graphicsLayer {
                     translationX = (x - WIDTH / 2) * density
                     translationY = (y - HEIGHT / 2) * density
@@ -235,8 +270,7 @@ private fun Rivals(controller: GameController, grown: Float) {
                     scaleX = size
                     scaleY = size
                     this.alpha = alpha
-                }
-                .onPoint(choosing) { controller.selectMenu(index) }
+                }.onPoint(choosing) { controller.selectMenu(index) }
                 .clickable(interactionSource = null, indication = null, enabled = choosing) {
                     controller.selectMenu(index)
                     controller.activateMenu()
@@ -247,7 +281,11 @@ private fun Rivals(controller: GameController, grown: Float) {
 
 /** Une carte d'adversaire, façon tarot : sa lettre en tête (V, D, puis R), son portrait sur fond de soleil, son nom. */
 @Composable
-private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
+private fun RivalCard(
+    rival: Rival,
+    label: String,
+    chosen: Boolean,
+) {
     val band = if (rival == Rival.Lady) Color(0xFF7A3A6E) else Color(0xFF34508F)
     Canvas(Modifier.fillMaxSize()) {
         val u = this.size.width / WIDTH
@@ -255,9 +293,17 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
         drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(3 * u, 8 * u), this.size, corner)
         if (chosen) glow(Ink.Gold, 6f)
         drawRoundRect(Color(0xFFF3E6C8), size = this.size, cornerRadius = corner)
-        drawRoundRect(band, Offset(10 * u, 10 * u), androidx.compose.ui.geometry.Size(this.size.width - 20 * u, 32 * u), CornerRadius(4 * u))
+        drawRoundRect(
+            band,
+            Offset(10 * u, 10 * u),
+            androidx.compose.ui.geometry
+                .Size(this.size.width - 20 * u, 32 * u),
+            CornerRadius(4 * u),
+        )
         val art = Offset(10 * u, 46 * u)
-        val artSize = androidx.compose.ui.geometry.Size(this.size.width - 20 * u, 160 * u)
+        val artSize =
+            androidx.compose.ui.geometry
+                .Size(this.size.width - 20 * u, 160 * u)
         drawRoundRect(Color(0xFF6B2A3A), art, artSize, CornerRadius(4 * u))
         clipRect(art.x, art.y, art.x + artSize.width, art.y + artSize.height) {
             for (i in 0 until 16) {
@@ -266,20 +312,41 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
                 drawLine(Color(0xFF8A3A48), c, c + Offset(kotlin.math.cos(a), kotlin.math.sin(a)) * 160f * u, 14 * u)
             }
         }
-        drawRoundRect(Ink.Line, size = this.size, cornerRadius = corner, style = androidx.compose.ui.graphics.drawscope.Stroke(4 * u))
-        drawRoundRect(Ink.Line, art, artSize, CornerRadius(4 * u), style = androidx.compose.ui.graphics.drawscope.Stroke(3 * u))
+        drawRoundRect(
+            Ink.Line,
+            size = this.size,
+            cornerRadius = corner,
+            style =
+                androidx.compose.ui.graphics.drawscope
+                    .Stroke(4 * u),
+        )
+        drawRoundRect(
+            Ink.Line,
+            art,
+            artSize,
+            CornerRadius(4 * u),
+            style =
+                androidx.compose.ui.graphics.drawscope
+                    .Stroke(3 * u),
+        )
     }
     Box(Modifier.at(10f, 10f).size((WIDTH - 20).dp, 32.dp), contentAlignment = Alignment.Center) { Say(if (rival == Rival.Lady) "D" else "V", 22, color = Ink.Paper) }
     Box(Modifier.at(10f, 46f).size((WIDTH - 20).dp, 160.dp).clipToBounds()) {
-        if (rival == Rival.Lady) Lady(Mood.Sly, 190f, 231f, Modifier.at(-12f, 4f))
-        else Valet(Mood.Sly, 214f, 260f, Modifier.at(-22f, 2f))
+        if (rival == Rival.Lady) {
+            Lady(Mood.Sly, 190f, 231f, Modifier.at(-12f, 4f))
+        } else {
+            Valet(Mood.Sly, 214f, 260f, Modifier.at(-22f, 2f))
+        }
     }
     Box(Modifier.at(0f, 210f).size(WIDTH.dp, (HEIGHT - 214).dp), contentAlignment = Alignment.Center) { Say(label, 22, color = Ink.Line) }
 }
 
 /** Les réglages, seuls sur le rideau, sous leur titre. Au téléphone, le titre leur laisse sa place. Ils s'arrêtent avant « Retour », ou à côté. */
 @Composable
-private fun Preferences(controller: GameController, lift: Float) {
+private fun Preferences(
+    controller: GameController,
+    lift: Float,
+) {
     val phone = LocalHandheld.current != null
     if (!phone) Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) { Say("Réglages", 34, Modifier.paper().padding(horizontal = 26.dp, vertical = 6.dp), Ink.Line) }
     val top = if (phone) 34f else 102f
@@ -288,7 +355,11 @@ private fun Preferences(controller: GameController, lift: Float) {
 
 /** Ce que propose la carte choisie. */
 @Composable
-private fun Options(controller: GameController, lift: Float, title: String) {
+private fun Options(
+    controller: GameController,
+    lift: Float,
+    title: String,
+) {
     val room = MIN_HEIGHT - 270 - lift
     val width = if (LocalHandheld.current != null) 680 else 490
     Pane(

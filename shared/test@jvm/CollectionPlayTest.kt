@@ -48,7 +48,12 @@ class CollectionPlayTest {
         scene.save(folder.resolve("$name.png"))
     }
 
-    private fun send(type: PointerEventType, at: Offset, scroll: Offset = Offset.Zero, shift: Boolean = false) {
+    private fun send(
+        type: PointerEventType,
+        at: Offset,
+        scroll: Offset = Offset.Zero,
+        shift: Boolean = false,
+    ) {
         scene.send(type, at * SCALE, scroll = scroll, shift = shift)
         wait(0.03f)
     }
@@ -59,14 +64,21 @@ class CollectionPlayTest {
         send(PointerEventType.Release, at)
     }
 
-    private fun drag(from: Offset, to: Offset, shift: Boolean = false) {
+    private fun drag(
+        from: Offset,
+        to: Offset,
+        shift: Boolean = false,
+    ) {
         send(PointerEventType.Move, from)
         send(PointerEventType.Press, from, shift = shift)
         for (i in 1..10) send(PointerEventType.Move, from + (to - from) * (i / 10f), shift = shift)
         send(PointerEventType.Release, to, shift = shift)
     }
 
-    private fun center(who: Member, tab: Int) = slot(who, tab).let { Offset(it.x + it.width / 2, it.y + it.height / 2) }
+    private fun center(
+        who: Member,
+        tab: Int,
+    ) = slot(who, tab).let { Offset(it.x + it.width / 2, it.y + it.height / 2) }
 
     private fun tab(index: Int) = Offset(MIN_WIDTH / 2 + (index - 2) * TAB_WIDTH, 122f)
 
@@ -75,20 +87,29 @@ class CollectionPlayTest {
         wait(0.1f)
         // Comme sur téléphone : sans moyen de quitter, pas de carte « Quitter ».
         assertEquals(listOf("L'aventure", "Une table", "Le classique", "La collection", "Réglages"), app.menu.map { it.label })
-        wait(1f); shot("c0-menu")
+        wait(1f)
+        shot("c0-menu")
         app.selectMenu(3)
         app.activateMenu()
         wait(0.6f)
         assertEquals(Screen.Collection, app.screen)
         assertEquals(24, collection.shown.size)
-        assertEquals(24, Member.all.map(CollectionWords::title).distinct().size, "un titre par carte")
+        assertEquals(
+            24,
+            Member.all
+                .map(CollectionWords::title)
+                .distinct()
+                .size,
+            "un titre par carte",
+        )
         assertTrue(Member.all.all { CollectionWords.story(it).length in 40..160 }, "une histoire courte par carte")
         shot("c1-toutes")
 
         click(tab(4))
         assertEquals(Family.Puppet, collection.family)
         click(tab(1))
-        wait(1f); shot("c2-perruques")
+        wait(1f)
+        shot("c2-perruques")
         assertEquals(Family.Wig, collection.family)
         assertTrue(collection.shown.all { it.family == Family.Wig })
 
@@ -97,17 +118,21 @@ class CollectionPlayTest {
         assertEquals(teen, collection.focused, "le survol désigne la carte")
         click(center(teen, 1))
         assertEquals(teen, collection.opened)
-        wait(0.2f); shot("c3-retournement")
-        wait(0.8f); shot("c4-ouverte")
+        wait(0.2f)
+        shot("c3-retournement")
+        wait(0.8f)
+        shot("c4-ouverte")
         assertTrue(abs(collection.spin.w) > 0.999f, "la carte s'est retournée face visible")
 
         drag(VIEW_CENTER, VIEW_CENTER + Offset(170f, 60f))
-        wait(0.1f); shot("c5-tournee")
+        wait(0.1f)
+        shot("c5-tournee")
         assertNotEquals(Spin.Straight, collection.spin)
         drag(VIEW_CENTER + Offset(0f, -200f), VIEW_CENTER + Offset(200f, 0f), shift = true)
         send(PointerEventType.Scroll, VIEW_CENTER + Offset(0f, -150f), scroll = Offset(0f, -6f))
         assertTrue(collection.zoom > 1.5f, "la molette grossit")
-        wait(0.3f); shot("c6-zoom")
+        wait(0.3f)
+        shot("c6-zoom")
 
         collection.straighten()
         wait(1f)
@@ -128,11 +153,18 @@ class CollectionPlayTest {
     @Test
     fun `two fingers zoom and turn the open card`() {
         val collection = app.collection
-        app.selectMenu(3); app.activateMenu()
+        app.selectMenu(3)
+        app.activateMenu()
         collection.open(Member(Family.Wig, 1))
         wait(1.5f)
         val center = Offset(VIEW_CENTER.x, VIEW_CENTER.y) * SCALE
-        fun fingers(type: PointerEventType, reach: Float, angle: Float, pressed: Boolean = true) {
+
+        fun fingers(
+            type: PointerEventType,
+            reach: Float,
+            angle: Float,
+            pressed: Boolean = true,
+        ) {
             val arm = Offset(cos(angle), sin(angle)) * reach * SCALE
             scene.send(type, listOf(center + arm, center - arm).mapIndexed { i, at -> ComposeScenePointer(PointerId(i.toLong()), at, pressed, PointerType.Touch) })
             wait(.02f)

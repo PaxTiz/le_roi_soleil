@@ -11,14 +11,17 @@ import kotlin.io.path.reader
 import kotlin.io.path.writer
 
 /** Un fichier texte au format des Properties de Java. */
-class PropertiesFile(private val path: Path) : SaveFile {
-    override fun read(): Map<String, String> = try {
-        Properties().apply { if (path.exists()) path.reader().use(::load) }.let { values -> values.stringPropertyNames().associateWith { values.getProperty(it) } }
-    } catch (_: IOException) {
-        emptyMap()
-    } catch (_: IllegalArgumentException) {
-        emptyMap()
-    }
+class PropertiesFile(
+    private val path: Path,
+) : SaveFile {
+    override fun read(): Map<String, String> =
+        try {
+            Properties().apply { if (path.exists()) path.reader().use(::load) }.let { values -> values.stringPropertyNames().associateWith { values.getProperty(it) } }
+        } catch (_: IOException) {
+            emptyMap()
+        } catch (_: IllegalArgumentException) {
+            emptyMap()
+        }
 
     override fun write(entries: Map<String, String>) {
         try {
@@ -38,10 +41,11 @@ class PropertiesFile(private val path: Path) : SaveFile {
 actual fun defaultSaveFile(): SaveFile {
     val home = Path.of(System.getProperty("user.home"))
     val os = System.getProperty("os.name").lowercase()
-    val base = when {
-        "mac" in os -> home.resolve("Library/Application Support")
-        "win" in os -> System.getenv("APPDATA")?.let(Path::of) ?: home
-        else -> System.getenv("XDG_DATA_HOME")?.let(Path::of) ?: home.resolve(".local/share")
-    }
+    val base =
+        when {
+            "mac" in os -> home.resolve("Library/Application Support")
+            "win" in os -> System.getenv("APPDATA")?.let(Path::of) ?: home
+            else -> System.getenv("XDG_DATA_HOME")?.let(Path::of) ?: home.resolve(".local/share")
+        }
     return PropertiesFile(base.resolve("SolitaireIsh/save.properties"))
 }

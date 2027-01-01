@@ -9,6 +9,7 @@ import solitaire.app.ui.App
 /** L'écran du jeu, que l'application en Swift affiche en entier. */
 @Suppress("FunctionName", "unused")
 @OptIn(ExperimentalComposeUiApi::class)
-fun ViewController(): UIViewController = ComposeUIViewController(configure = { if (directRendering) parallelRendering = false }) {
-    App(remember { GameController(SaveStore(), Sound(), intro = true) })
-}
+fun ViewController(): UIViewController =
+    ComposeUIViewController(configure = { if (directRendering) parallelRendering = false }) {
+        App(remember { GameController(SaveStore(), Sound(), intro = true) })
+    }

@@ -27,10 +27,16 @@ internal actual class Speaker actual constructor() {
         dispatch_async(queue) { AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryAmbient, null) }
     }
 
-    actual fun play(key: Any, volume: Float, samples: () -> ByteArray, failed: () -> Unit) = dispatch_async(queue) {
+    actual fun play(
+        key: Any,
+        volume: Float,
+        samples: () -> ByteArray,
+        failed: () -> Unit,
+    ) = dispatch_async(queue) {
         val player = players[key] ?: load(samples())?.also { players[key] = it }
-        if (player == null) failed()
-        else {
+        if (player == null) {
+            failed()
+        } else {
             player.currentTime = 0.0
             player.volume = volume
             // Refusé pendant un appel, par exemple : ce son est perdu, pas les suivants.
@@ -47,7 +53,10 @@ internal actual class Speaker actual constructor() {
 
 /** Les échantillons, précédés de l'en-tête d'un fichier WAV : le lecteur du système ne lit que des fichiers. */
 private fun wav(samples: ByteArray): ByteArray {
-    fun number(value: Int, size: Int) = ByteArray(size) { (value shr (8 * it)).toByte() }
+    fun number(
+        value: Int,
+        size: Int,
+    ) = ByteArray(size) { (value shr (8 * it)).toByte() }
     val rate = RATE.toInt()
     return "RIFF".encodeToByteArray() + number(36 + samples.size, 4) + "WAVEfmt ".encodeToByteArray() + number(16, 4) +
         number(1, 2) + number(1, 2) + number(rate, 4) + number(rate * 2, 4) + number(2, 2) + number(16, 2) +

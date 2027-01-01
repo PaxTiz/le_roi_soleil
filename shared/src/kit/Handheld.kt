@@ -10,7 +10,10 @@ import androidx.compose.ui.unit.Density
  * Un téléphone couché : la scène y est réduite de moitié, mais il reste de la place en largeur. Les textes et les boutons
  * y grossissent d'autant. [point] : un point de l'écran, dans l'unité de la scène. [most] : le grossissement au plus.
  */
-class Handheld(point: Float, most: Float = 1.4f) {
+class Handheld(
+    point: Float,
+    most: Float = 1.4f,
+) {
     /** Ce qui fait passer un texte de 17 unités, le plus courant, à 11 points et demi. */
     val text = (11.5f * point / 17).coerceIn(1.15f, most)
 
@@ -25,7 +28,12 @@ class Handheld(point: Float, most: Float = 1.4f) {
 
     companion object {
         /** La scène est-elle aussi réduite que sur un téléphone, et assez large ? [scale] : une unité, et [dp] : un point, en pixels. */
-        fun of(width: Float, scale: Float, dp: Float, most: Float = 1.4f): Handheld? = if (scale / dp < .68f && width >= 1360) Handheld(dp / scale, most) else null
+        fun of(
+            width: Float,
+            scale: Float,
+            dp: Float,
+            most: Float = 1.4f,
+        ): Handheld? = if (scale / dp < .68f && width >= 1360) Handheld(dp / scale, most) else null
     }
 }
 
@@ -37,7 +45,10 @@ val LocalGrowth = staticCompositionLocalOf<(Handheld?) -> Float> { { 1f } }
 
 /** Des textes lisibles sur téléphone, et à la taille que le joueur a choisie. */
 @Composable
-fun Legible(handheld: Handheld?, content: @Composable () -> Unit) {
+fun Legible(
+    handheld: Handheld?,
+    content: @Composable () -> Unit,
+) {
     val text = (handheld?.text ?: 1f) * LocalGrowth.current(handheld)
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, text), LocalHandheld provides handheld, content = content)
 }

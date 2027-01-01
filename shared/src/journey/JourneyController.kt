@@ -31,20 +31,38 @@ import solitaire.engine.families.Stop
 import solitaire.engine.families.Ware
 
 /** Une ligne d'un panneau. */
-class Option(val label: String, val note: String = "", val enabled: Boolean = true, val action: () -> Unit)
+class Option(
+    val label: String,
+    val note: String = "",
+    val enabled: Boolean = true,
+    val action: () -> Unit,
+)
 
 /** Un panneau posé sur la scène : une étape à jouer, son dénouement, ou la fin de l'acte. */
-class Board(val title: String, val text: String, val options: List<Option>)
+class Board(
+    val title: String,
+    val text: String,
+    val options: List<Option>,
+)
 
 /** Ce que le rideau annonce. */
-class Bill(val title: String, val subtitle: String)
+class Bill(
+    val title: String,
+    val subtitle: String,
+)
 
 /**
  * L'aventure : les règles sont dans [Journey], la mise en scène ici.
  *
  * Chaque geste change d'abord l'aventure, aussitôt sauvegardée, puis lance un numéro ([Cue]) que l'écran fait jouer.
  */
-class JourneyController(private val store: JourneyStore, tables: FamilyStore, private val sound: Sound, private val motion: Motion = Motion(), private val leave: () -> Unit) {
+class JourneyController(
+    private val store: JourneyStore,
+    tables: FamilyStore,
+    private val sound: Sound,
+    private val motion: Motion = Motion(),
+    private val leave: () -> Unit,
+) {
     enum class Cue { Overture, Travel, Reopen, Sit, Duel, StandUp, GiveUp }
 
     private var saved = store.load()
@@ -100,13 +118,17 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     /** La musique du moment. Celle de l'adversaire commence dès qu'on marche vers sa table. */
     val tune: Tune
-        get() = when {
-            seated -> table.tune
-            (cue == Cue.Travel || cue == Cue.Sit || cue == Cue.Duel) && atTable -> Tune(if (journey.act.rival == Rival.Lady) Theme.Lady else Theme.Valet)
-            else -> Tune(Theme.Court)
-        }
+        get() =
+            when {
+                seated -> table.tune
+                (cue == Cue.Travel || cue == Cue.Sit || cue == Cue.Duel) && atTable -> Tune(if (journey.act.rival == Rival.Lady) Theme.Lady else Theme.Valet)
+                else -> Tune(Theme.Court)
+            }
 
-    fun start(seed: Long = Random.nextLong(), act: Act = Act.Gardens) {
+    fun start(
+        seed: Long = Random.nextLong(),
+        act: Act = Act.Gardens,
+    ) {
         journey = Journey(seed, saved.skills, act = act)
         persist()
         enter()
@@ -152,34 +174,42 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     private var playing = 0
 
     /** Les endroits de l'acte [act] où le menu développeur peut poser le joueur. Chacun remplace l'aventure en cours. */
-    internal fun shortcuts(act: Act): List<MenuItem> = buildList {
-        fun add(label: String, go: () -> Unit) = add(MenuItem(label) {
-            interrupt()
-            show.focus = null
-            show.glimpse = null
-            go()
-            take++
-        })
-        add("Lever du rideau") { start(act = act) }
-        add("À une table") {
-            jump(act, Stop.Table)
-            journey.at?.let(::choose)
+    internal fun shortcuts(act: Act): List<MenuItem> =
+        buildList {
+            fun add(
+                label: String,
+                go: () -> Unit,
+            ) = add(
+                MenuItem(label) {
+                    interrupt()
+                    show.focus = null
+                    show.glimpse = null
+                    go()
+                    take++
+                },
+            )
+            add("Lever du rideau") { start(act = act) }
+            add("À une table") {
+                jump(act, Stop.Table)
+                journey.at?.let(::choose)
+            }
+            for (stop in listOf(Stop.Supper, Stop.Painter, Stop.Merchant, Stop.Encounter)) add(JourneyWords.name(stop)) { jump(act, stop) }
+            // Sur la dernière estrade : le trône lance le duel.
+            add("Devant le trône") {
+                journey = Journey(Random.nextLong(), saved.skills, path = pathTo(Place.BackLeft), sprung = true, act = act)
+                persist()
+                enter()
+            }
+            // Le Valet vient de perdre son duel : on change les décors.
+            if (act == Act.Gardens) {
+                add("L'entracte") {
+                    journey = Journey(Random.nextLong(), saved.skills, path = pathTo(Place.Throne), sprung = true)
+                    persist()
+                    arrive()
+                    cue = Cue.StandUp
+                }
+            }
         }
-        for (stop in listOf(Stop.Supper, Stop.Painter, Stop.Merchant, Stop.Encounter)) add(JourneyWords.name(stop)) { jump(act, stop) }
-        // Sur la dernière estrade : le trône lance le duel.
-        add("Devant le trône") {
-            journey = Journey(Random.nextLong(), saved.skills, path = pathTo(Place.BackLeft), sprung = true, act = act)
-            persist()
-            enter()
-        }
-        // Le Valet vient de perdre son duel : on change les décors.
-        if (act == Act.Gardens) add("L'entracte") {
-            journey = Journey(Random.nextLong(), saved.skills, path = pathTo(Place.Throne), sprung = true)
-            persist()
-            arrive()
-            cue = Cue.StandUp
-        }
-    }
 
     /** Pour la tournée du chronomètre : la table en cours se termine sur [won], sans être jouée, et l'on se lève. */
     internal fun leaveTable(won: Boolean) {
@@ -197,7 +227,10 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     }
 
     /** Arrive sur la première estrade qui porte [stop], sur une carte qui en a une. La trappe a déjà servi. */
-    private fun jump(act: Act, stop: Stop) {
+    private fun jump(
+        act: Act,
+        stop: Stop,
+    ) {
         val seed = generateSequence { Random.nextLong() }.take(1000).firstOrNull { Journey(it, act = act).map.containsValue(stop) } ?: return
         val fresh = Journey(seed, saved.skills, act = act)
         journey = fresh.copy(path = pathTo(Place.entries.first { fresh.stop(it) == stop }), settled = false, sprung = true)
@@ -224,11 +257,27 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     // --- Sur la carte ---
 
     /** Les estrades sur lesquelles on peut cliquer : les prochaines, ou la table qui attend encore. */
-    val reachable: List<Place> get() = if (!waiting) emptyList() else if (atTable) listOfNotNull(journey.at) else journey.choices
+    val reachable: List<Place> get() =
+        if (!waiting) {
+            emptyList()
+        } else if (atTable) {
+            listOfNotNull(journey.at)
+        } else {
+            journey.choices
+        }
     private val atTable get() = journey.pending == Stop.Table || journey.pending == Stop.Duel
     val label: (Place) -> String = { place ->
-        if (place != journey.at) if (journey.masked(place)) JourneyWords.MASKED else JourneyWords.name(journey.stop(place))
-        else if (table.isStarted(journey.tableSeed)) JourneyWords.RESUME else JourneyWords.PLAY
+        if (place != journey.at) {
+            if (journey.masked(place)) {
+                JourneyWords.MASKED
+            } else {
+                JourneyWords.name(journey.stop(place))
+            }
+        } else if (table.isStarted(journey.tableSeed)) {
+            JourneyWords.RESUME
+        } else {
+            JourneyWords.PLAY
+        }
     }
 
     /** Les étapes dont on sait déjà quelque chose, même si l'on ne peut pas encore y aller. */
@@ -238,11 +287,19 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     fun about(place: Place) = if (journey.masked(place)) JourneyWords.MASKED_ABOUT else JourneyWords.about(journey.stop(place), journey.act, journey.caprice)
 
     /** La souris a bougé. Immobile, elle ne défait pas un choix fait au clavier. */
-    fun point(at: Offset, place: Place?, seen: Place? = place) {
+    fun point(
+        at: Offset,
+        place: Place?,
+        seen: Place? = place,
+    ) {
         if (at == pointer) return
         pointer = at
         show.glimpse = seen.takeIf { waiting }
-        if (waiting && place != null && place in reachable) show.focus = place else if (show.focus != null) show.focus = null
+        if (waiting && place != null && place in reachable) {
+            show.focus = place
+        } else if (show.focus != null) {
+            show.focus = null
+        }
     }
 
     /** Le doigt s'est levé : plus rien n'est désigné. */
@@ -256,12 +313,14 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         if (place !in reachable) return
         says = null
         givingUp = false
-        cue = if (place == journey.at) if (journey.pending == Stop.Duel) Cue.Duel else Cue.Sit
-        else {
-            journey = journey.go(place)
-            persist()
-            Cue.Travel
-        }
+        cue =
+            if (place == journey.at) {
+                if (journey.pending == Stop.Duel) Cue.Duel else Cue.Sit
+            } else {
+                journey = journey.go(place)
+                persist()
+                Cue.Travel
+            }
         sound.play(Sfx.Click)
     }
 
@@ -292,7 +351,9 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         } else if (reachable.isNotEmpty()) {
             val places = reachable.sortedBy { it.site.x }
             show.focus = places[(places.indexOf(show.focus).let { if (it < 0 && by < 0) 0 else it } + by).mod(places.size)]
-        } else return
+        } else {
+            return
+        }
         sound.play(Sfx.Click)
     }
 
@@ -315,7 +376,14 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         if (option.enabled) option.action() else sound.play(Sfx.Refused)
     }
 
-    fun back() = if (settingsOpen) toggleSettings() else if (cue != null) hurry() else leave()
+    fun back() =
+        if (settingsOpen) {
+            toggleSettings()
+        } else if (cue != null) {
+            hurry()
+        } else {
+            leave()
+        }
 
     fun hurry() {
         if (!cinematic) hurried = true
@@ -327,53 +395,88 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     }
 
     val board: Board?
-        get() = when {
-            cue != null || seated -> null
-            ended -> theEnd()
-            told != null -> told?.let { (title, text) -> Board(title, text, listOf(Option("Continuer", action = ::moveOn))) }
-            panelOpen -> stage()
-            else -> null
-        }
-
-    private fun stage(): Board? = when (val stop = journey.pending) {
-        Stop.Supper -> {
-            val full = journey.candles == Journey.CANDLES
-            Board(JourneyWords.name(stop), if (full) JourneyWords.SUPPER_FULL else JourneyWords.SUPPER, listOf(
-                Option(if (full) "Prendre l'argenterie" else "Passer à table", JourneyWords.gift(journey.supper)) {
-                    conclude(journey.dine(), JourneyWords.name(stop), if (full) JourneyWords.PILFERED else JourneyWords.DINED)
-                },
-            ))
-        }
-        Stop.Painter -> Board(JourneyWords.name(stop), if (journey.lessons.isEmpty()) JourneyWords.PAINTER_DONE else JourneyWords.PAINTER, journey.lessons.map { age ->
-            Option(JourneyWords.lesson(age), Words.skill(age).substringAfter(": ").replaceFirstChar(Char::uppercase)) { conclude(journey.learn(age), JourneyWords.name(stop), JourneyWords.learned(age)) }
-        }.ifEmpty { listOf(Option("Prendre la pose", "+1 passe-droit") { conclude(journey.pose(), JourneyWords.name(stop), JourneyWords.POSED) }) })
-        Stop.Merchant -> Board(JourneyWords.name(stop), JourneyWords.MERCHANT, Ware.entries.map { ware ->
-            val note = if (ware == Ware.Candle && journey.candles == Journey.CANDLES) "Elles brûlent déjà toutes" else "${ware.price} pièces"
-            Option(JourneyWords.ware(ware), note, journey.canBuy(ware)) {
-                journey = journey.buy(ware)
-                persist()
-                show.count(journey)
-                sound.play(Sfx.Score)
-                if (!journey.canBuy(ware)) selected = Ware.entries.size
+        get() =
+            when {
+                cue != null || seated -> null
+                ended -> theEnd()
+                told != null -> told?.let { (title, text) -> Board(title, text, listOf(Option("Continuer", action = ::moveOn))) }
+                panelOpen -> stage()
+                else -> null
             }
-        } + Option("Repartir") {
-            journey = journey.settle()
-            persist()
-            moveOn()
-        })
-        Stop.Encounter -> {
-            val tale = journey.tale
-            Board(JourneyWords.title(tale), JourneyWords.story(tale), tale.answers.mapIndexed { index, answer ->
-                Option(JourneyWords.answer(tale, index), JourneyWords.note(answer), journey.canAnswer(answer)) {
-                    val lucky = journey.outcome(answer) == answer.good
-                    conclude(journey.reply(answer), JourneyWords.title(tale), JourneyWords.ending(tale, index, lucky), lucky)
-                }
-            })
-        }
-        else -> null
-    }
 
-    private fun conclude(next: Journey, title: String, text: String, happy: Boolean = true) {
+    private fun stage(): Board? =
+        when (val stop = journey.pending) {
+            Stop.Supper -> {
+                val full = journey.candles == Journey.CANDLES
+                Board(
+                    JourneyWords.name(stop),
+                    if (full) JourneyWords.SUPPER_FULL else JourneyWords.SUPPER,
+                    listOf(
+                        Option(if (full) "Prendre l'argenterie" else "Passer à table", JourneyWords.gift(journey.supper)) {
+                            conclude(journey.dine(), JourneyWords.name(stop), if (full) JourneyWords.PILFERED else JourneyWords.DINED)
+                        },
+                    ),
+                )
+            }
+
+            Stop.Painter -> {
+                Board(
+                    JourneyWords.name(stop),
+                    if (journey.lessons.isEmpty()) JourneyWords.PAINTER_DONE else JourneyWords.PAINTER,
+                    journey.lessons
+                        .map { age ->
+                            Option(JourneyWords.lesson(age), Words.skill(age).substringAfter(": ").replaceFirstChar(Char::uppercase)) { conclude(journey.learn(age), JourneyWords.name(stop), JourneyWords.learned(age)) }
+                        }.ifEmpty { listOf(Option("Prendre la pose", "+1 passe-droit") { conclude(journey.pose(), JourneyWords.name(stop), JourneyWords.POSED) }) },
+                )
+            }
+
+            Stop.Merchant -> {
+                Board(
+                    JourneyWords.name(stop),
+                    JourneyWords.MERCHANT,
+                    Ware.entries.map { ware ->
+                        val note = if (ware == Ware.Candle && journey.candles == Journey.CANDLES) "Elles brûlent déjà toutes" else "${ware.price} pièces"
+                        Option(JourneyWords.ware(ware), note, journey.canBuy(ware)) {
+                            journey = journey.buy(ware)
+                            persist()
+                            show.count(journey)
+                            sound.play(Sfx.Score)
+                            if (!journey.canBuy(ware)) selected = Ware.entries.size
+                        }
+                    } +
+                        Option("Repartir") {
+                            journey = journey.settle()
+                            persist()
+                            moveOn()
+                        },
+                )
+            }
+
+            Stop.Encounter -> {
+                val tale = journey.tale
+                Board(
+                    JourneyWords.title(tale),
+                    JourneyWords.story(tale),
+                    tale.answers.mapIndexed { index, answer ->
+                        Option(JourneyWords.answer(tale, index), JourneyWords.note(answer), journey.canAnswer(answer)) {
+                            val lucky = journey.outcome(answer) == answer.good
+                            conclude(journey.reply(answer), JourneyWords.title(tale), JourneyWords.ending(tale, index, lucky), lucky)
+                        }
+                    },
+                )
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    private fun conclude(
+        next: Journey,
+        title: String,
+        text: String,
+        happy: Boolean = true,
+    ) {
         journey = next
         persist()
         show.count(journey)
@@ -389,11 +492,12 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         sound.play(Sfx.Click)
     }
 
-    private fun theEnd() = Board(
-        if (journey.won) JourneyWords.WON else JourneyWords.LOST,
-        (if (journey.won) JourneyWords.WON_TEXT else JourneyWords.LOST_TEXT) + "\n\n" + JourneyWords.kept((saved.skills - FamilyGame.FIRST_SKILLS).size),
-        listOf(Option("Nouvelle aventure") { start() }, Option("Menu", action = leave)),
-    )
+    private fun theEnd() =
+        Board(
+            if (journey.won) JourneyWords.WON else JourneyWords.LOST,
+            (if (journey.won) JourneyWords.WON_TEXT else JourneyWords.LOST_TEXT) + "\n\n" + JourneyWords.kept((saved.skills - FamilyGame.FIRST_SKILLS).size),
+            listOf(Option("Nouvelle aventure") { start() }, Option("Menu", action = leave)),
+        )
 
     /** Le résultat d'une table compte dès qu'il est acquis : quitter le jeu ne l'efface pas. */
     private fun tableOver(won: Boolean) {
@@ -406,20 +510,21 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     /** Ce que la scène joue en ce moment, pour le chronomètre d'images. */
     internal val phase: String
-        get() = when {
-            seated -> "table"
-            show.change > 0f -> "changement de décor"
-            show.sleeves > 0f -> "manches"
-            show.unseat > 0f -> "trappe du Valet"
-            show.sign > 0f -> "enseigne"
-            show.peek > 0f -> "tête au rideau"
-            show.dive > 0f -> "plongée"
-            show.fall > 0f && show.fall < 1f -> "trappe"
-            show.walking -> "marche"
-            show.curtain > 0f -> "rideau"
-            show.close > 0f -> "gros plan"
-            else -> "scène"
-        }
+        get() =
+            when {
+                seated -> "table"
+                show.change > 0f -> "changement de décor"
+                show.sleeves > 0f -> "manches"
+                show.unseat > 0f -> "trappe du Valet"
+                show.sign > 0f -> "enseigne"
+                show.peek > 0f -> "tête au rideau"
+                show.dive > 0f -> "plongée"
+                show.fall > 0f && show.fall < 1f -> "trappe"
+                show.walking -> "marche"
+                show.curtain > 0f -> "rideau"
+                show.close > 0f -> "gros plan"
+                else -> "scène"
+            }
 
     /** Joue le numéro demandé. Appelé par l'écran, dont l'horloge rythme les animations. */
     suspend fun perform() {
@@ -456,7 +561,10 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     }
 
     /** Fait passer [set] de 0 à 1 en [seconds]. Accéléré si le joueur s'impatiente, terminé aussitôt s'il passe la scène. */
-    private suspend fun run(seconds: Float, set: (Float) -> Unit) {
+    private suspend fun run(
+        seconds: Float,
+        set: (Float) -> Unit,
+    ) {
         var time = 0f
         var last = -1L
         while (time < seconds && !skipped) {
@@ -533,15 +641,26 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         if (show.row == 1) {
             play(Sfx.Recycle)
             run(.6f) { show.reveal = smooth(it) }
-        } else show.reveal = 1f
+        } else {
+            show.reveal = 1f
+        }
         when {
-            journey.trapped -> trap()
+            journey.trapped -> {
+                trap()
+            }
+
             journey.pending == Stop.Table -> {
                 pause(.2f)
                 sit()
             }
-            journey.pending == Stop.Duel -> duel()
-            else -> openPanel(true)
+
+            journey.pending == Stop.Duel -> {
+                duel()
+            }
+
+            else -> {
+                openPanel(true)
+            }
         }
     }
 
@@ -560,10 +679,12 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
     /** On ne change pas d'écran, on s'approche : le tapis de la table devient le plateau de jeu. */
     private suspend fun sit() {
         show.focus = null
-        if (motion.calm) return fadeThrough {
-            show.dive = 1f
-            says = null
-            takeSeat()
+        if (motion.calm) {
+            return fadeThrough {
+                show.dive = 1f
+                says = null
+                takeSeat()
+            }
         }
         run(1.15f) { show.dive = it }
         says = null
@@ -596,16 +717,25 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         show.fall = 0f
         show.plant = 0f
         show.path = journey.path
-        show.mood = if (show.candles > journey.candles) Mood.Laughing else if (journey.coins > show.coins) Mood.Angry else Mood.Sly
+        show.mood =
+            if (show.candles > journey.candles) {
+                Mood.Laughing
+            } else if (journey.coins > show.coins) {
+                Mood.Angry
+            } else {
+                Mood.Sly
+            }
         rise()
         aftermath()
     }
 
     /** De la table à la scène : la caméra remonte. */
     private suspend fun rise() {
-        if (motion.calm) return fadeThrough {
-            show.dive = 0f
-            seated = false
+        if (motion.calm) {
+            return fadeThrough {
+                show.dive = 0f
+                seated = false
+            }
         }
         show.dive = 1f
         seated = false
@@ -633,14 +763,20 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
         }
         show.count(journey)
         when {
-            journey.lost -> finish()
+            journey.lost -> {
+                finish()
+            }
+
             journey.pending != null && !atTable -> {
                 // Remonté de la trappe : le temps de lire la réplique, puis l'étape prévue.
                 pause(1.6f)
                 says = null
                 openPanel(true)
             }
-            journey.choices.isNotEmpty() -> run(.4f) { show.open = it }
+
+            journey.choices.isNotEmpty() -> {
+                run(.4f) { show.open = it }
+            }
         }
     }
 
@@ -794,9 +930,11 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 
     private suspend fun lift() {
         play(Sfx.Deal)
-        if (motion.calm) return fadeThrough {
-            show.curtain = 0f
-            bill = null
+        if (motion.calm) {
+            return fadeThrough {
+                show.curtain = 0f
+                bill = null
+            }
         }
         run(1.15f) {
             show.curtain = 1 - smooth(it)
@@ -806,11 +944,27 @@ class JourneyController(private val store: JourneyStore, tables: FamilyStore, pr
 }
 
 /** Ce qu'on entend pendant le changement de décor, et quand. */
-private val MACHINES = listOf(
-    0f to Sfx.Whistle, .04f to Sfx.Recycle, .08f to Sfx.Winch, .17f to Sfx.Winch, .25f to Sfx.Winch, .33f to Sfx.Winch, .41f to Sfx.Winch, .46f to Sfx.Thud,
-    .5f to Sfx.Whistle, .54f to Sfx.Winch, .61f to Sfx.Winch, .67f to Sfx.Thud, .71f to Sfx.Place, .75f to Sfx.Place, .79f to Sfx.Place, .83f to Sfx.Place,
-    .87f to Sfx.Winch, .96f to Sfx.Score,
-)
+private val MACHINES =
+    listOf(
+        0f to Sfx.Whistle,
+        .04f to Sfx.Recycle,
+        .08f to Sfx.Winch,
+        .17f to Sfx.Winch,
+        .25f to Sfx.Winch,
+        .33f to Sfx.Winch,
+        .41f to Sfx.Winch,
+        .46f to Sfx.Thud,
+        .5f to Sfx.Whistle,
+        .54f to Sfx.Winch,
+        .61f to Sfx.Winch,
+        .67f to Sfx.Thud,
+        .71f to Sfx.Place,
+        .75f to Sfx.Place,
+        .79f to Sfx.Place,
+        .83f to Sfx.Place,
+        .87f to Sfx.Winch,
+        .96f to Sfx.Score,
+    )
 
 /** Dépasse un peu son but avant d'y revenir, comme un diable qui sort de sa boîte. */
 internal fun backOut(t: Float): Float {

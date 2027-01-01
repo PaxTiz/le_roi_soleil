@@ -2,9 +2,16 @@ package solitaire.engine
 
 sealed interface Pile {
     data object Stock : Pile
+
     data object Waste : Pile
-    data class Foundation(val index: Int) : Pile
-    data class Tableau(val index: Int) : Pile
+
+    data class Foundation(
+        val index: Int,
+    ) : Pile
+
+    data class Tableau(
+        val index: Int,
+    ) : Pile
 }
 
 /** État immuable. Dans chaque pile, la dernière carte de la liste est celle du dessus. */
@@ -23,18 +30,42 @@ data class GameState(
 sealed interface Move {
     /** Clic sur la pioche : tire des cartes, ou retourne la défausse si la pioche est vide. */
     data object Draw : Move
-    data class Transfer(val from: Pile, val to: Pile, val count: Int = 1) : Move
+
+    data class Transfer(
+        val from: Pile,
+        val to: Pile,
+        val count: Int = 1,
+    ) : Move
 }
 
 /** Ce qui vient de se passer : sert au score, aux animations et aux sons. */
 sealed interface Event {
-    data class Drawn(val cards: List<Card>) : Event
+    data class Drawn(
+        val cards: List<Card>,
+    ) : Event
+
     data object Recycled : Event
-    data class Moved(val cards: List<Card>, val from: Pile, val to: Pile) : Event
-    data class Revealed(val card: Card, val pile: Pile) : Event
+
+    data class Moved(
+        val cards: List<Card>,
+        val from: Pile,
+        val to: Pile,
+    ) : Event
+
+    data class Revealed(
+        val card: Card,
+        val pile: Pile,
+    ) : Event
+
     data object Won : Event
 }
 
-data class ScoredEvent(val event: Event, val points: Int)
+data class ScoredEvent(
+    val event: Event,
+    val points: Int,
+)
 
-data class Step(val state: GameState, val events: List<ScoredEvent>)
+data class Step(
+    val state: GameState,
+    val events: List<ScoredEvent>,
+)

@@ -110,7 +110,11 @@ import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 
 /** Une carte de la grille : sa place et sa taille, dans l'unité de l'écran. */
-internal class Slot(val x: Float, val y: Float, val height: Float) {
+internal class Slot(
+    val x: Float,
+    val y: Float,
+    val height: Float,
+) {
     val width get() = height * CARD_RATIO
 }
 
@@ -143,7 +147,11 @@ private const val PHONE_FAMILY_TOP = 180f
 /** Où la carte ouverte a son centre. */
 internal val VIEW_CENTER = Offset(410f, 392f)
 
-internal fun slot(who: Member, tab: Int, phone: Boolean = false): Slot {
+internal fun slot(
+    who: Member,
+    tab: Int,
+    phone: Boolean = false,
+): Slot {
     val column = who.age - 1
     return if (phone) {
         val height = if (tab == 0) PHONE_ALL_HEIGHT else PHONE_FAMILY_HEIGHT
@@ -177,17 +185,20 @@ fun CollectionScreen(controller: CollectionController) {
             }
             val lift = bleed.lift(16 + margin.y, scale)
             val handheld = Handheld.of(MIN_WIDTH + 2 * margin.x, scale, bleed.dp)
-            if (handheld != null) Legible(handheld) { PhoneCollection(controller, handheld, margin, lift, bleed.bottom / scale) }
-            else Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
-                Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) {
-                    Say(CollectionWords.TITLE, 34, Modifier.paper().padding(horizontal = 26.dp, vertical = 6.dp), Ink.Line)
-                }
-                Families(controller)
-                Grid(controller, phone = false)
-                Note(controller, if (controller.tab == 0) 690f else 560f)
-                if (controller.opened == null) {
-                    if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.help(LocalKeys.current), 18) }
-                    BackButton(Modifier.at(24f, 722f - lift)) { controller.back() }
+            if (handheld != null) {
+                Legible(handheld) { PhoneCollection(controller, handheld, margin, lift, bleed.bottom / scale) }
+            } else {
+                Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
+                    Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) {
+                        Say(CollectionWords.TITLE, 34, Modifier.paper().padding(horizontal = 26.dp, vertical = 6.dp), Ink.Line)
+                    }
+                    Families(controller)
+                    Grid(controller, phone = false)
+                    Note(controller, if (controller.tab == 0) 690f else 560f)
+                    if (controller.opened == null) {
+                        if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.help(LocalKeys.current), 18) }
+                        BackButton(Modifier.at(24f, 722f - lift)) { controller.back() }
+                    }
                 }
             }
             controller.opened?.let { who -> Viewer(controller, who, margin, handheld) { Details(controller, who, margin, handheld) } }
@@ -200,7 +211,13 @@ fun CollectionScreen(controller: CollectionController) {
  * place aux cartes. [bottom] : ce que la fenêtre a de plus sous la zone sûre.
  */
 @Composable
-private fun PhoneCollection(controller: CollectionController, handheld: Handheld, margin: Offset, lift: Float, bottom: Float) {
+private fun PhoneCollection(
+    controller: CollectionController,
+    handheld: Handheld,
+    margin: Offset,
+    lift: Float,
+    bottom: Float,
+) {
     val all = controller.tab == 0
     val state = rememberScrollState()
     val scrolled by remember { derivedStateOf { state.value > 0 } }
@@ -215,7 +232,13 @@ private fun PhoneCollection(controller: CollectionController, handheld: Handheld
         val to = state.value.toFloat().coerceIn((low * unit).coerceAtLeast(0f), top * unit)
         if (to.toInt() != state.value) state.animateScrollTo(to.toInt())
     }
-    Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).fillMaxWidth().height(view.dp).verticalScroll(state)) {
+    Box(
+        Modifier
+            .wrapContentHeight(Alignment.Top, unbounded = true)
+            .fillMaxWidth()
+            .height(view.dp)
+            .verticalScroll(state),
+    ) {
         // En quittant « Toutes », la hauteur reste le temps de remonter : les cartes glissent sans sauter.
         Box(Modifier.fillMaxWidth().height((if (all || scrolled) whole else view).dp)) {
             Box(Modifier.at(margin.x, 0f).width(MIN_WIDTH.dp)) { Grid(controller, phone = true) }
@@ -231,12 +254,17 @@ private fun PhoneCollection(controller: CollectionController, handheld: Handheld
 
 /** Les cartes de l'onglet ouvert et, quand elles y sont toutes, le nom de chaque famille devant sa rangée. */
 @Composable
-private fun Grid(controller: CollectionController, phone: Boolean) {
-    if (controller.tab == 0) for (family in Family.entries) {
-        val first = slot(Member(family, 1), 0, phone)
-        // Sur téléphone, en haut de la rangée : au milieu, « Retour » cacherait le troisième dès l'ouverture.
-        Box(Modifier.at(first.x - 216, first.y + if (phone) 8f else first.height / 2 - 22).width(200.dp), contentAlignment = Alignment.CenterEnd) {
-            Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = if (phone) 10.dp else 14.dp, vertical = 5.dp), Ink.Line, fit = true)
+private fun Grid(
+    controller: CollectionController,
+    phone: Boolean,
+) {
+    if (controller.tab == 0) {
+        for (family in Family.entries) {
+            val first = slot(Member(family, 1), 0, phone)
+            // Sur téléphone, en haut de la rangée : au milieu, « Retour » cacherait le troisième dès l'ouverture.
+            Box(Modifier.at(first.x - 216, first.y + if (phone) 8f else first.height / 2 - 22).width(200.dp), contentAlignment = Alignment.CenterEnd) {
+                Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = if (phone) 10.dp else 14.dp, vertical = 5.dp), Ink.Line, fit = true)
+            }
         }
     }
     for (who in Member.all) key(who) { GridCard(controller, who, phone) }
@@ -246,10 +274,17 @@ private fun Color.blend() = Color(red * .35f + .65f * Ink.Paper.red, green * .35
 
 /** Les familles, en onglets, chacune avec son symbole. */
 @Composable
-private fun Families(controller: CollectionController, width: Int = TAB_WIDTH, y: Float = 98f) {
+private fun Families(
+    controller: CollectionController,
+    width: Int = TAB_WIDTH,
+    y: Float = 98f,
+) {
     val families = listOf(null) + Family.entries
     Tabs(
-        families.map(CollectionWords::tab), controller.tab, Modifier.at((MIN_WIDTH - families.size * width - 12) / 2, y), width.dp,
+        families.map(CollectionWords::tab),
+        controller.tab,
+        Modifier.at((MIN_WIDTH - families.size * width - 12) / 2, y),
+        width.dp,
         badge = { index ->
             families[index]?.let { family ->
                 {
@@ -267,7 +302,11 @@ private fun Families(controller: CollectionController, width: Int = TAB_WIDTH, y
 
 /** Une carte de la grille. Elle glisse d'un onglet à l'autre, et s'efface quand sa famille n'est pas montrée. */
 @Composable
-private fun GridCard(controller: CollectionController, who: Member, phone: Boolean) {
+private fun GridCard(
+    controller: CollectionController,
+    who: Member,
+    phone: Boolean,
+) {
     val index = controller.shown.indexOf(who)
     val visible = index >= 0
     val target = slot(who, if (visible) controller.tab else 0, phone)
@@ -281,13 +320,22 @@ private fun GridCard(controller: CollectionController, who: Member, phone: Boole
     if (alpha <= 0f) return
     val width = height * CARD_RATIO
     Box(
-        Modifier.zIndex(if (focused) 2f else if (visible) 1f else 0f).at(x, y).size(width.dp, height.dp)
+        Modifier
+            .zIndex(
+                if (focused) {
+                    2f
+                } else if (visible) {
+                    1f
+                } else {
+                    0f
+                },
+            ).at(x, y)
+            .size(width.dp, height.dp)
             .graphicsLayer {
                 scaleX = lift
                 scaleY = lift
                 this.alpha = alpha
-            }
-            .onPoint(visible && controller.opened == null, leave = controller::unhover) { controller.hover(index) }
+            }.onPoint(visible && controller.opened == null, leave = controller::unhover) { controller.hover(index) }
             .clickable(interactionSource = null, indication = null, enabled = visible) { controller.open(who) },
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -305,7 +353,10 @@ private fun GridCard(controller: CollectionController, who: Member, phone: Boole
 
 /** Ce que fait la carte désignée. */
 @Composable
-private fun Note(controller: CollectionController, top: Float) {
+private fun Note(
+    controller: CollectionController,
+    top: Float,
+) {
     val who = controller.focused
     Box(Modifier.at(150f, top).width(940.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.paper().padding(horizontal = 22.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -317,21 +368,30 @@ private fun Note(controller: CollectionController, top: Float) {
 
 /** La carte ouverte en grand : on la tourne en la faisant glisser, on la grossit à la molette ou en écartant deux doigts. [details] : ce qu'on en dit, à côté. */
 @Composable
-internal fun Viewer(controller: CollectionController, who: Member, margin: Offset, handheld: Handheld?, details: @Composable () -> Unit) {
+internal fun Viewer(
+    controller: CollectionController,
+    who: Member,
+    margin: Offset,
+    handheld: Handheld?,
+    details: @Composable () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val motion = remember { arrayOfNulls<Job>(1) }
+
     fun stop() = motion[0]?.cancel()
+
     fun straighten() {
         stop()
-        motion[0] = scope.launch {
-            val spin = controller.spin
-            val zoom = controller.zoom
-            val pan = controller.pan
-            animate(0f, 1f, animationSpec = tween(520, easing = FastOutSlowInEasing)) { t, _ ->
-                controller.spin = spin.toward(Spin.Straight, t)
-                controller.moveTo(zoom + (1 - zoom) * t, pan * (1 - t))
+        motion[0] =
+            scope.launch {
+                val spin = controller.spin
+                val zoom = controller.zoom
+                val pan = controller.pan
+                animate(0f, 1f, animationSpec = tween(520, easing = FastOutSlowInEasing)) { t, _ ->
+                    controller.spin = spin.toward(Spin.Straight, t)
+                    controller.moveTo(zoom + (1 - zoom) * t, pan * (1 - t))
+                }
             }
-        }
     }
     LaunchedEffect(controller.straighten) { straighten() }
     val appear = remember { Animatable(0f) }
@@ -342,15 +402,16 @@ internal fun Viewer(controller: CollectionController, who: Member, margin: Offse
 
     Box(
         // Le voile va jusqu'aux bords de la fenêtre : posé avant la couche, qui ne dessine que dans ses limites.
-        Modifier.fillMaxSize().zIndex(10f)
+        Modifier
+            .fillMaxSize()
+            .zIndex(10f)
             .drawBehind { overWindow(bleed) { drawRect(VEIL, size = it, alpha = appear.value) } }
             .graphicsLayer { alpha = appear.value }
             .onPointer(PointerEventType.Scroll) { event ->
                 val change = event.changes.first()
                 // Au-dessus du panneau qui défile, la molette ne grossit pas la carte.
                 if (!change.isConsumed) controller.zoomBy(exp(-change.scrollDelta.y * 0.12f), change.position / density - center)
-            }
-            .pointerInput(controller) {
+            }.pointerInput(controller) {
                 var lastTap = 0L
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -384,17 +445,18 @@ internal fun Viewer(controller: CollectionController, who: Member, margin: Offse
                         val delta = (point - last) / density
                         val dt = ((change.uptimeMillis - lastTime) / 1000f).coerceAtLeast(1e-3f)
                         if (moved && delta != Offset.Zero) {
-                            val axis = if (event.keyboardModifiers.isShiftPressed) {
-                                // À plat : la carte pivote autour de son centre, comme une aiguille.
-                                val c = (center + controller.pan) * density
-                                val before = atan2(last.y - c.y, last.x - c.x)
-                                val after = atan2(point.y - c.y, point.x - c.x)
-                                floatArrayOf(0f, 0f, wrap(after - before))
-                            } else {
-                                // Une boule sous la main : la carte suit le doigt.
-                                val k = PI.toFloat() / VIEW_WIDTH
-                                floatArrayOf(-delta.y * k, delta.x * k, 0f)
-                            }
+                            val axis =
+                                if (event.keyboardModifiers.isShiftPressed) {
+                                    // À plat : la carte pivote autour de son centre, comme une aiguille.
+                                    val c = (center + controller.pan) * density
+                                    val before = atan2(last.y - c.y, last.x - c.x)
+                                    val after = atan2(point.y - c.y, point.x - c.x)
+                                    floatArrayOf(0f, 0f, wrap(after - before))
+                                } else {
+                                    // Une boule sous la main : la carte suit le doigt.
+                                    val k = PI.toFloat() / VIEW_WIDTH
+                                    floatArrayOf(-delta.y * k, delta.x * k, 0f)
+                                }
                             val angle = hypot(hypot(axis[0], axis[1]), axis[2])
                             controller.spin = controller.spin.turned(axis[0], axis[1], axis[2], angle)
                             velocity = FloatArray(3) { velocity[it] * 0.4f + axis[it] / dt * 0.6f }
@@ -407,27 +469,32 @@ internal fun Viewer(controller: CollectionController, who: Member, margin: Offse
                     if (!moved) {
                         val card = (down.position / density - center - controller.pan)
                         val outside = kotlin.math.abs(card.x) > VIEW_WIDTH * controller.zoom / 2 || kotlin.math.abs(card.y) > VIEW_HEIGHT * controller.zoom / 2
-                        if (outside) controller.close()
-                        else if (down.uptimeMillis - lastTap < 350) controller.straighten().also { lastTap = 0L }
-                        else lastTap = down.uptimeMillis
+                        if (outside) {
+                            controller.close()
+                        } else if (down.uptimeMillis - lastTap < 350) {
+                            controller.straighten().also { lastTap = 0L }
+                        } else {
+                            lastTap = down.uptimeMillis
+                        }
                     } else if (currentEvent.changes.first().uptimeMillis - lastTime < 80) {
                         // Lâchée en mouvement, elle continue de tourner sur son élan.
-                        motion[0] = scope.launch {
-                            var spin = velocity
-                            var before = -1L
-                            while (isActive) {
-                                val now = androidx.compose.runtime.withFrameNanos { it }
-                                if (before > 0) {
-                                    val dt = (now - before) / 1e9f
-                                    val speed = hypot(hypot(spin[0], spin[1]), spin[2])
-                                    if (speed < 0.25f) break
-                                    controller.spin = controller.spin.turned(spin[0], spin[1], spin[2], speed * dt)
-                                    val decay = exp(-2.6f * dt)
-                                    spin = FloatArray(3) { spin[it] * decay }
+                        motion[0] =
+                            scope.launch {
+                                var spin = velocity
+                                var before = -1L
+                                while (isActive) {
+                                    val now = androidx.compose.runtime.withFrameNanos { it }
+                                    if (before > 0) {
+                                        val dt = (now - before) / 1e9f
+                                        val speed = hypot(hypot(spin[0], spin[1]), spin[2])
+                                        if (speed < 0.25f) break
+                                        controller.spin = controller.spin.turned(spin[0], spin[1], spin[2], speed * dt)
+                                        val decay = exp(-2.6f * dt)
+                                        spin = FloatArray(3) { spin[it] * decay }
+                                    }
+                                    before = now
                                 }
-                                before = now
                             }
-                        }
                     }
                 }
             },
@@ -443,15 +510,23 @@ internal fun Viewer(controller: CollectionController, who: Member, margin: Offse
     }
 }
 
-private fun wrap(angle: Float): Float = when {
-    angle > PI -> angle - 2 * PI.toFloat()
-    angle < -PI -> angle + 2 * PI.toFloat()
-    else -> angle
-}
+private fun wrap(angle: Float): Float =
+    when {
+        angle > PI -> angle - 2 * PI.toFloat()
+        angle < -PI -> angle + 2 * PI.toFloat()
+        else -> angle
+    }
 
 /** Le panneau à côté de la carte : son titre, son nom, puis [facts], et [foot] en bas. Sur téléphone, il prend toute la largeur qui reste. */
 @Composable
-internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, close: () -> Unit, foot: (@Composable ColumnScope.() -> Unit)? = null, facts: @Composable ColumnScope.() -> Unit) = Legible(handheld) {
+internal fun CardPanel(
+    who: Member,
+    margin: Offset,
+    handheld: Handheld?,
+    close: () -> Unit,
+    foot: (@Composable ColumnScope.() -> Unit)? = null,
+    facts: @Composable ColumnScope.() -> Unit,
+) = Legible(handheld) {
     val left = if (handheld == null) 770f else 670f
     val width = if (handheld == null) 420f else (MIN_WIDTH + margin.x - left - 24).coerceAtMost(720f)
     // Centré en hauteur sur la carte, et guère plus haut qu'elle.
@@ -461,12 +536,14 @@ internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, close: 
             PaddingValues(start = 34.dp, end = 34.dp, top = 32.dp, bottom = if (handheld == null || foot == null) 32.dp else 20.dp),
             18.dp,
             state = key(who) { rememberScrollState() },
-            head = { PaneHead(close) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Say(CollectionWords.title(who), 30, color = Ink.Line)
-                    Say(CollectionWords.name(who), 18, color = Ink.Line.copy(alpha = .65f))
+            head = {
+                PaneHead(close) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Say(CollectionWords.title(who), 30, color = Ink.Line)
+                        Say(CollectionWords.name(who), 18, color = Ink.Line.copy(alpha = .65f))
+                    }
                 }
-            } },
+            },
             foot = foot,
             body = facts,
         )
@@ -475,14 +552,22 @@ internal fun CardPanel(who: Member, margin: Offset, handheld: Handheld?, close: 
 
 /** Dans la collection : son histoire, ce qu'elle sait faire, et les autres cartes. */
 @Composable
-private fun Details(controller: CollectionController, who: Member, margin: Offset, handheld: Handheld?) = CardPanel(who, margin, handheld, controller::close, { Browse(controller, handheld) }) {
+private fun Details(
+    controller: CollectionController,
+    who: Member,
+    margin: Offset,
+    handheld: Handheld?,
+) = CardPanel(who, margin, handheld, controller::close, { Browse(controller, handheld) }) {
     Say(CollectionWords.story(who), 19, color = Ink.Line)
     Fact(CollectionWords.SOLITAIRE, who, listOf(Words.skill(who.age)))
     Fact(CollectionWords.BATTLE, who, listOf(Words.fightingSkill(who.age)))
 }
 
 @Composable
-private fun Browse(controller: CollectionController, handheld: Handheld?) = Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
+private fun Browse(
+    controller: CollectionController,
+    handheld: Handheld?,
+) = Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         InkButton(CollectionWords.PREVIOUS, Modifier.weight(1f)) { controller.move(-1, 0) }
         InkButton(CollectionWords.NEXT, Modifier.weight(1f)) { controller.move(1, 0) }
@@ -495,7 +580,14 @@ private fun Browse(controller: CollectionController, handheld: Handheld?) = Colu
  * La carte, en perspective : sa face tant qu'elle regarde le joueur, son dos sinon.
  * Un plan qui tourne puis s'éloigne revient à une homographie, que le dessin applique telle quelle.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.card(who: Member, center: Offset, spin: Spin, zoom: Float, pan: Offset, appear: Float) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.card(
+    who: Member,
+    center: Offset,
+    spin: Spin,
+    zoom: Float,
+    pan: Offset,
+    appear: Float,
+) {
     val unit = density
     val height = VIEW_HEIGHT * zoom * (0.9f + 0.1f * appear) * unit
     val width = height * VIEW_WIDTH / VIEW_HEIGHT
@@ -503,14 +595,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.card(who: Member, c
     val distance = 3.4f * height
     val front = m[8] > 0
     // Compose range ses matrices 4 × 4 colonne par colonne : la ligne du bas porte la perspective.
-    val perspective = Matrix().apply {
-        values[Matrix.ScaleX] = m[0]
-        values[Matrix.SkewX] = m[1]
-        values[Matrix.SkewY] = m[3]
-        values[Matrix.ScaleY] = m[4]
-        values[Matrix.Perspective0] = -m[6] / distance
-        values[Matrix.Perspective1] = -m[7] / distance
-    }
+    val perspective =
+        Matrix().apply {
+            values[Matrix.ScaleX] = m[0]
+            values[Matrix.SkewX] = m[1]
+            values[Matrix.SkewY] = m[3]
+            values[Matrix.ScaleY] = m[4]
+            values[Matrix.Perspective0] = -m[6] / distance
+            values[Matrix.Perspective1] = -m[7] / distance
+        }
     val at = (center + pan) * unit
     drawIntoCanvas {
         val canvas = it
@@ -531,17 +624,24 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.card(who: Member, c
 }
 
 private val shadows = HashMap<Float, Paint>()
-private fun shadow(unit: Float) = shadows.getOrPut(unit) {
-    Paint().apply { color = Color(0x8C000000) }.blurred(16 * unit)
-}
+
+private fun shadow(unit: Float) =
+    shadows.getOrPut(unit) {
+        Paint().apply { color = Color(0x8C000000) }.blurred(16 * unit)
+    }
+
 private val PAINT = Paint()
 
 /** Les cartes en grand (art/exporter.sh les rend trois fois plus fines que celles de la table). */
 object CollectionArt {
     private val cache = Memo<String, ImageBitmap>()
+
     fun face(who: Member) = image("${who.family.ordinal}-${who.age}")
+
     val back get() = image("dos")
-    private fun image(name: String) = cache.get(name) {
-        artwork("/collection/$name.webp")
-    }
+
+    private fun image(name: String) =
+        cache.get(name) {
+            artwork("/collection/$name.webp")
+        }
 }

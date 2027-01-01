@@ -1,12 +1,12 @@
 package solitaire.app.journey
 
 import androidx.compose.ui.geometry.Offset
-import solitaire.app.journey.Pen.Companion.INK
-import solitaire.engine.families.Place
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import solitaire.app.journey.Pen.Companion.INK
+import solitaire.engine.families.Place
 
 /*
  * Le changement à vue : au temps de Louis XIV, on changeait les décors sous les yeux du public, à la machine.
@@ -16,13 +16,19 @@ import kotlin.math.sin
  */
 
 /** Où en est [progress] entre [from] et [to], de 0 à 1. */
-internal fun during(progress: Float, from: Float, to: Float) = ((progress - from) / (to - from)).coerceIn(0f, 1f)
+internal fun during(
+    progress: Float,
+    from: Float,
+    to: Float,
+) = ((progress - from) / (to - from)).coerceIn(0f, 1f)
 
 /**
  * La partition des machines. [t] va de 0, l'ancien décor en place, à 1, le nouveau. À [EMPTY], la scène est nue : c'est
  * là que l'aventure change d'acte. Rien d'autre ne distingue les deux moitiés.
  */
-internal class Machinery(private val t: Float) {
+internal class Machinery(
+    private val t: Float,
+) {
     private val striking = t < EMPTY
     val running = t > 0f && t < 1f
 
@@ -30,7 +36,10 @@ internal class Machinery(private val t: Float) {
     val dark = if (!running) 0f else smooth(during(t, 0f, .07f)) * (1 - smooth(during(t, .93f, 1f)))
 
     /** Longueur de tapis rouge qui reste sur la passerelle numéro [index], sur [count] : la dernière se rembobine d'abord. */
-    fun carpet(index: Int, count: Int): Float = if (!running) 1f else (1 - (during(t, .01f, .10f) * count - (count - 1 - index))).coerceIn(0f, 1f)
+    fun carpet(
+        index: Int,
+        count: Int,
+    ): Float = if (!running) 1f else (1 - (during(t, .01f, .10f) * count - (count - 1 - index))).coerceIn(0f, 1f)
 
     /** Part de la passerelle encore posée, ou déjà posée. */
     fun bridge(bridge: Bridge): Float {
@@ -55,14 +64,22 @@ internal class Machinery(private val t: Float) {
     }
 
     /** La toile du fond : 0 en place, 1 dans les cintres. Elle rebondit un peu en touchant le plancher. */
-    val fly = when {
-        !running -> 0f
-        striking -> smooth(during(t, .25f, .45f))
-        else -> 1 - smooth(during(t, .52f, .68f)) + .012f * abs(sin(2 * PI.toFloat() * during(t, .665f, .72f))) * (1 - during(t, .665f, .72f))
-    }
+    val fly =
+        when {
+            !running -> 0f
+            striking -> smooth(during(t, .25f, .45f))
+            else -> 1 - smooth(during(t, .52f, .68f)) + .012f * abs(sin(2 * PI.toFloat() * during(t, .665f, .72f))) * (1 - during(t, .665f, .72f))
+        }
 
     /** Le plancher peint : la part encore cachée par le rouleau. */
-    val bare = if (!running) 0f else if (striking) smooth(during(t, .33f, .49f)) else 1 - smooth(during(t, .51f, .64f))
+    val bare =
+        if (!running) {
+            0f
+        } else if (striking) {
+            smooth(during(t, .33f, .49f))
+        } else {
+            1 - smooth(during(t, .51f, .64f))
+        }
 
     /** Le chemin de la caméra, du trône à l'avant-scène. */
     val retreat = smooth(during(t, .04f, .7f))
@@ -71,17 +88,20 @@ internal class Machinery(private val t: Float) {
     val rider: Spot3 get() {
         val u = smooth(during(t, .115f, .78f))
         val v = 1 - u
+
         fun mix(pick: (Spot3) -> Float) = v * v * v * pick(START) + 3 * v * v * u * pick(OVER) + 3 * v * u * u * pick(ASIDE) + u * u * u * pick(END)
         val hop = .38f * (sin(PI.toFloat() * during(t, .085f, .115f)) + sin(PI.toFloat() * during(t, .80f, .84f)))
         return Spot3(mix { it.x }, mix { it.y } + hop, mix { it.z })
     }
 
     /** Où est le nuage : il descend le chercher, le porte, puis remonte seul. */
-    val cloud: Spot3 get() = when {
-        t < .115f -> START.copy(y = START.y + 6.5f * (1 - smooth(during(t, 0f, .085f))))
-        t < .84f -> rider.let { if (t > .80f) END else it }
-        else -> END.copy(y = 9f * during(t, .84f, .97f).let { it * it })
-    }
+    val cloud: Spot3 get() =
+        when {
+            t < .115f -> START.copy(y = START.y + 6.5f * (1 - smooth(during(t, 0f, .085f))))
+            t < .84f -> rider.let { if (t > .80f) END else it }
+            else -> END.copy(y = 9f * during(t, .84f, .97f).let { it * it })
+        }
+
     /** Il a mis pied à terre, ou n'est pas encore monté : le nuage passe derrière lui. */
     val aboard = t in 0.10f..0.80f
     val sway = 3.2f * sin(t * 34) * smooth(during(t, .115f, .2f)) * (1 - smooth(during(t, .66f, .8f)))
@@ -91,7 +111,9 @@ internal class Machinery(private val t: Float) {
         private const val SINK = .11f
         private val DECKS = Place.entries.sortedBy { it.site.z }
         private val BRIDGES by lazy { Bridge.all.sortedBy { it.depth } }
+
         private fun sinks(rank: Int) = .165f + .02f * rank
+
         private fun rises(rank: Int) = .605f + .021f * (DECKS.size - 1 - rank)
 
         private val START = Garden.standAt(Place.Throne)
@@ -105,7 +127,10 @@ internal class Machinery(private val t: Float) {
 }
 
 /** La même vue, mais tout ce qu'on y dessine est monté de [dy]. */
-internal inline fun Pen.raised(dy: Float, draw: () -> Unit) {
+internal inline fun Pen.raised(
+    dy: Float,
+    draw: () -> Unit,
+) {
     val before = camera
     camera = Camera(before.eyeX, before.eyeY - dy, before.eyeZ, before.pitch, before.focal, before.centerX, before.centerY)
     draw()
@@ -113,7 +138,10 @@ internal inline fun Pen.raised(dy: Float, draw: () -> Unit) {
 }
 
 /** Derrière la toile : le mur du théâtre, ses cordages, et les machinistes qui courent dans leurs roues. */
-internal fun Pen.backstage(turn: Float, fly: Float) {
+internal fun Pen.backstage(
+    turn: Float,
+    fly: Float,
+) {
     val z = BACK + .05f
     wall(-6.6f, 6.6f, 0f, 9f, z, 0xFF6B566E.toInt(), 3f)
     for (row in 0 until 16) {
@@ -148,9 +176,11 @@ private fun Pen.treadwheel(turn: Float) {
     dot(0f, 0f, 143f, INK)
     dot(0f, 0f, 139f, 0xFF3B2B3E.toInt())
     for (i in 0 until 16) at(0f, 0f, turn = turn + i * 22.5f) { line(svg("M0,-141 V-165"), 4f) }
-    for (i in 0 until 4) at(0f, 0f, turn = turn + i * 45f) {
-        line(svg("M0,-138 V138"), 13f)
-        line(svg("M0,-138 V138"), 8f, Tint.WOOD_LIGHT)
+    for (i in 0 until 4) {
+        at(0f, 0f, turn = turn + i * 45f) {
+            line(svg("M0,-138 V138"), 13f)
+            line(svg("M0,-138 V138"), 8f, Tint.WOOD_LIGHT)
+        }
     }
     coin(0f, 0f, 20f, Tint.GOLD_DARK, 4f)
     // Il court sans avancer, comme tout le monde au théâtre.
@@ -159,11 +189,17 @@ private fun Pen.treadwheel(turn: Float) {
         canvas.scale(if (turn < 0) -1.15f else 1.15f, 1.15f)
         for (s in listOf(-1f, 1f)) {
             val x = 25 * stride * s
-            polygonOf(0f to -44f, x * .7f + 5 to -22f, x to -3f).let { leg -> line(leg, 17f); line(leg, 11f, 0xFFF1E5CF.toInt()) }
+            polygonOf(0f to -44f, x * .7f + 5 to -22f, x to -3f).let { leg ->
+                line(leg, 17f)
+                line(leg, 11f, 0xFFF1E5CF.toInt())
+            }
         }
         shape(svg("M-17,-40 Q-20,-84 4,-88 Q24,-84 20,-40Z"), 0xFF3F6A8C.toInt(), 4f)
         val hand = Offset(24 - 12 * stride, -62 + 6 * stride)
-        polygonOf(4f to -76f, hand.x to hand.y).let { arm -> line(arm, 14f); line(arm, 8f, 0xFF3F6A8C.toInt()) }
+        polygonOf(4f to -76f, hand.x to hand.y).let { arm ->
+            line(arm, 14f)
+            line(arm, 8f, 0xFF3F6A8C.toInt())
+        }
         coin(8f, -104f, 18f, Tint.SKIN, 4f)
         dot(15f, -106f, 2.6f, INK)
         line(svg("M12,-96 Q17,-92 21,-97"), 3f)
@@ -172,7 +208,13 @@ private fun Pen.treadwheel(turn: Float) {
 }
 
 /** La trappe d'une estrade, vue de dessus : ses deux vantaux s'écartent sur le noir des dessous. */
-internal fun Pen.trapdoor(deck: List<Spot3>, x: Float, radius: Float, open: Float, lid: Int) {
+internal fun Pen.trapdoor(
+    deck: List<Spot3>,
+    x: Float,
+    radius: Float,
+    open: Float,
+    lid: Int,
+) {
     face(deck, lid, 2.4f)
     if (open <= 0f) return
     val frame = outline(deck)
@@ -184,14 +226,21 @@ internal fun Pen.trapdoor(deck: List<Spot3>, x: Float, radius: Float, open: Floa
 }
 
 /** Le plancher peint, à moitié enroulé : le rouleau avance en grossissant. */
-internal fun Pen.roll(z: Float, share: Float) {
+internal fun Pen.roll(
+    z: Float,
+    share: Float,
+) {
     val r = .07f + .19f * share
     rod(listOf(Spot3(-7f, r, z), Spot3(7f, r, z)), 2 * r, 0xFFD8C39B.toInt())
     for (s in listOf(-1f, 1f)) at(Spot3(s * 7f, r, z)).let { coin(it.x, it.y, camera.scale(r, z) * r * .9f, 0xFFB79C6B.toInt(), 2.4f) }
 }
 
 /** Le nuage de machinerie, une « gloire » de bois peint pendue à deux cordes. [front] : ce qui passe devant les pieds. */
-internal fun Pen.cloud(p: Spot3, sway: Float, front: Boolean) = standing(p, .92f) {
+internal fun Pen.cloud(
+    p: Spot3,
+    sway: Float,
+    front: Boolean,
+) = standing(p, .92f) {
     canvas.translate(0f, -700f)
     canvas.rotate(sway)
     canvas.translate(0f, 700f)
@@ -212,10 +261,16 @@ internal fun Pen.cloud(p: Spot3, sway: Float, front: Boolean) = standing(p, .92f
 }
 
 /** Ce que le Valet avait dans ses manches, quand la trappe s'ouvre sous lui : tout remonte. [t] de 0 à 1. */
-internal fun Pen.sleeves(foot: Spot3, t: Float) {
+internal fun Pen.sleeves(
+    foot: Spot3,
+    t: Float,
+) {
     if (t <= 0f || t >= 1f) return
     standing(foot) {
-        repeat(5) { val u = during(t, 0f, .5f); glow((it - 2) * 40f * (1 + u), -20 - 50 * u, 60f + 60 * u, 34f + 40 * u, PUFF, .7f * (1 - u)) }
+        repeat(5) {
+            val u = during(t, 0f, .5f)
+            glow((it - 2) * 40f * (1 + u), -20 - 50 * u, 60f + 60 * u, 34f + 40 * u, PUFF, .7f * (1 - u))
+        }
         repeat(11) { i ->
             val u = during(t, i * .022f, .74f + i * .022f)
             if (u <= 0f || u >= 1f) return@repeat
@@ -228,17 +283,37 @@ internal fun Pen.sleeves(foot: Spot3, t: Float) {
                 val alpha = 1 - during(u, .82f, 1f)
                 fill(CARD, if (i % 3 == 0) 0xFF8F2F3C.toInt() else Tint.CREAM, alpha)
                 line(CARD, 3f, alpha = alpha)
-                dot(0f, 0f, 5.5f, if (i % 3 == 0) Tint.GOLD else if (i % 2 == 0) Tint.RED else INK, alpha)
+                dot(
+                    0f,
+                    0f,
+                    5.5f,
+                    if (i % 3 == 0) {
+                        Tint.GOLD
+                    } else if (i % 2 == 0) {
+                        Tint.RED
+                    } else {
+                        INK
+                    },
+                    alpha,
+                )
             }
         }
     }
 }
 
 /** Le petit rideau de la loge : [closed] vaut 1 quand il cache celle qui y est assise. */
-internal fun Pen.veil(x: Float, y: Float, z: Float, half: Float, height: Float, closed: Float) {
+internal fun Pen.veil(
+    x: Float,
+    y: Float,
+    z: Float,
+    half: Float,
+    height: Float,
+    closed: Float,
+) {
     if (closed <= 0f) return
     for (side in listOf(-1f, 1f)) {
         val edge = half * (1 - closed)
+
         fun across(k: Float) = x + side * (edge + (half + .05f - edge) * k)
         face(listOf(Spot3(across(0f), y, z), Spot3(across(1f), y, z), Spot3(across(1f), y + height, z), Spot3(across(0f), y + height, z)), 0xFFA92F29.toInt(), 2.6f)
         for (k in listOf(.2f, .45f, .7f, .92f)) {

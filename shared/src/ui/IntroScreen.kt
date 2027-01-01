@@ -18,6 +18,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import solitaire.app.GameController
@@ -33,12 +39,6 @@ import solitaire.app.journey.stage
 import solitaire.app.journey.svg
 import solitaire.app.kit.LocalBleed
 import solitaire.engine.families.Member
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Une carte du château, et sa taille. */
 private const val CARD_W = 90f
@@ -74,11 +74,19 @@ private const val BRAID = 0xFFE6A92F.toInt()
 private const val EDGE_BACK = 0xFF8F2F3C.toInt()
 
 /** Une carte du château : où elle se pose, penchée ou à plat, à quel étage, et quel portrait elle montre. */
-private class Slot(val x: Float, val y: Float, val turn: Float, val flat: Boolean, val level: Int, val order: Int) {
+private class Slot(
+    val x: Float,
+    val y: Float,
+    val turn: Float,
+    val flat: Boolean,
+    val level: Int,
+    val order: Int,
+) {
     val face = (order * 7) % 24
 
     // Chaque carte tombe à sa façon, mais toujours pareil d'une fois sur l'autre.
     private val seed = sin(order * 12.9898f + 1f) * 43758.547f
+
     fun noise(k: Int) = ((seed * (k + 1)) % 1f + 1f) % 1f
 }
 
@@ -183,7 +191,14 @@ private fun Pen.halo(time: Float) {
     glow(620f, 150f, 420f, 200f, HALO, .9f * exp(-t * 1.6f))
 }
 
-private fun Pen.house(time: Float, slots: List<Slot>, faces: List<ImageBitmap>, back: ImageBitmap, floor: Float, margin: Offset) {
+private fun Pen.house(
+    time: Float,
+    slots: List<Slot>,
+    faces: List<ImageBitmap>,
+    back: ImageBitmap,
+    floor: Float,
+    margin: Offset,
+) {
     // Le rond de lumière sur le château, qui se fond dans la salle éclairée.
     val spot = smooth(time / .4f) * (1 - smooth((time - TITLE) / .9f))
     glow(620f, floor - 190, 440f, 320f, SPOT, .8f * spot)
@@ -222,10 +237,18 @@ private fun Pen.house(time: Float, slots: List<Slot>, faces: List<ImageBitmap>, 
     if (time in REACH..(LEAVE + .4f)) hand(time, slots[PULLED], margin)
 }
 
-private class Fall(val x: Float, val y: Float, val turn: Float)
+private class Fall(
+    val x: Float,
+    val y: Float,
+    val turn: Float,
+)
 
 /** Une carte qui tombe : la gravité, un peu de dérive vers l'extérieur, et elle finit couchée sur la rampe. */
-private fun fall(slot: Slot, t: Float, floor: Float): Fall {
+private fun fall(
+    slot: Slot,
+    t: Float,
+    floor: Float,
+): Fall {
     val outward = if (slot.x < 620) -1f else 1f
     val drift = outward * (40f + 120f * slot.noise(4) + abs(slot.x - 620f) * .3f)
     val spin = (slot.noise(5) - .5f) * 520f
@@ -241,7 +264,15 @@ private fun fall(slot: Slot, t: Float, floor: Float): Fall {
     return Fall(drift * landed, ground + bounce, turn + (rest - turn) * smooth(since / .25f))
 }
 
-private fun Pen.card(slot: Slot, x: Float, y: Float, turn: Float, face: ImageBitmap, back: ImageBitmap, alpha: Float) {
+private fun Pen.card(
+    slot: Slot,
+    x: Float,
+    y: Float,
+    turn: Float,
+    face: ImageBitmap,
+    back: ImageBitmap,
+    alpha: Float,
+) {
     at(x, y, turn = turn) {
         if (slot.flat && abs(turn) < 1f) {
             // Posée à plat, on ne voit que sa tranche.
@@ -254,7 +285,11 @@ private fun Pen.card(slot: Slot, x: Float, y: Float, turn: Float, face: ImageBit
 }
 
 /** La main gantée du Valet entre par la droite, pince la carte, et repart avec. */
-private fun Pen.hand(time: Float, pulled: Slot, margin: Offset) {
+private fun Pen.hand(
+    time: Float,
+    pulled: Slot,
+    margin: Offset,
+) {
     val grip = Offset(pulled.x + CARD_W * .32f, pulled.y + CARD_H * .18f)
     val come = 1 - smooth((time - REACH) / (PULL - REACH))
     val away = smooth((time - PULL) / (LEAVE - PULL)) * 150f + smooth((time - LEAVE) / .4f) * (700f + margin.x)

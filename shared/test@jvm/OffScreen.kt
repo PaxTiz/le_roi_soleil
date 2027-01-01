@@ -35,7 +35,12 @@ private const val FRAME = 16_666_667L
  *   `Thread.sleep`.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
-internal class OffScreen(width: Int, height: Int, density: Density = Density(1f), content: @Composable () -> Unit) : AutoCloseable {
+internal class OffScreen(
+    width: Int,
+    height: Int,
+    density: Density = Density(1f),
+    content: @Composable () -> Unit,
+) : AutoCloseable {
     private val clock = TestCoroutineScheduler()
     private val scene = ImageComposeScene(width, height, density, UnconfinedTestDispatcher(clock), content)
     private val canvas = (SURFACE.get(scene) as Surface).canvas
@@ -70,10 +75,18 @@ internal class OffScreen(width: Int, height: Int, density: Density = Density(1f)
         file.writeBytes(picture().encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
-    fun send(type: PointerEventType, at: Offset, pointer: PointerType = PointerType.Mouse, scroll: Offset = Offset.Zero, shift: Boolean = false) =
-        scene.sendPointerEvent(type, at, scrollDelta = scroll, timeMillis = time / 1_000_000, type = pointer, keyboardModifiers = PointerKeyboardModifiers(isShiftPressed = shift))
+    fun send(
+        type: PointerEventType,
+        at: Offset,
+        pointer: PointerType = PointerType.Mouse,
+        scroll: Offset = Offset.Zero,
+        shift: Boolean = false,
+    ) = scene.sendPointerEvent(type, at, scrollDelta = scroll, timeMillis = time / 1_000_000, type = pointer, keyboardModifiers = PointerKeyboardModifiers(isShiftPressed = shift))
 
-    fun send(type: PointerEventType, pointers: List<ComposeScenePointer>) = scene.sendPointerEvent(type, pointers, timeMillis = time / 1_000_000)
+    fun send(
+        type: PointerEventType,
+        pointers: List<ComposeScenePointer>,
+    ) = scene.sendPointerEvent(type, pointers, timeMillis = time / 1_000_000)
 
     override fun close() = scene.close()
 
