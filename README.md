@@ -110,7 +110,8 @@ les deux jeux y sont indépendants. Ce qui dépend d'une plateforme y est décla
 `src@android/`. Le dessin est commun à l'ordinateur et à iOS, où Compose dessine avec Skia : `src@skia/Skia.kt`.
 `desktopApp/`, `iosApp/` et `androidApp/` ne font que lancer le jeu, chacun sur sa plateforme.
 Les tests, qui jouent dans l'interface rendue hors écran, sont dans `shared/test@jvm/`, ceux des règles dans
-`engine/test@jvm/`.
+`engine/test@jvm/`. `OffScreen.kt` y déroule les images sans les peindre, à une heure que le test avance lui-même : pas de
+`Thread.sleep`, et `picture()` ou `save()` pour regarder une image. La suite complète prend une à deux minutes.
 
 Le jeu des familles :
 

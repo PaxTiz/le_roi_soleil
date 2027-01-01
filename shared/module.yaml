@@ -14,10 +14,12 @@ dependencies:
   - $compose.ui: exported
 
 # Les tests jouent dans la vraie interface, rendue hors écran : il leur faut le moteur de rendu natif de Compose
-# (voir desktopApp/module.yaml pour sa version) et la boucle d'événements du bureau.
+# (voir desktopApp/module.yaml pour sa version), la boucle d'événements du bureau, et une horloge qu'ils avancent
+# eux-mêmes (test@jvm/OffScreen.kt).
 test-dependencies@jvm:
   - org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.156.1
   - $libs.kotlinx.coroutines.swing
+  - $libs.kotlinx.coroutines.test
 
 settings:
   compose:

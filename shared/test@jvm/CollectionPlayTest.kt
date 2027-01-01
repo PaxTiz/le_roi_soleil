@@ -1,19 +1,15 @@
 package solitaire.app
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.unit.Density
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -24,7 +20,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.collection.CollectionWords
 import solitaire.app.collection.Spin
 import solitaire.app.collection.TAB_WIDTH
@@ -44,19 +39,17 @@ class CollectionPlayTest {
     private val folder = Files.createTempDirectory("collection")
     private val app = GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
     private val collection get() = app.collection
-    private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) { App(app) }
-    private var time = 0L
+    private val scene = OffScreen((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) { App(app) }
 
-    private fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+    private fun wait(seconds: Float) = scene.wait(seconds)
 
     private fun shot(name: String) {
         val folder = shots ?: return
-        folder.createDirectories()
-        folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        scene.save(folder.resolve("$name.png"))
     }
 
     private fun send(type: PointerEventType, at: Offset, scroll: Offset = Offset.Zero, shift: Boolean = false) {
-        scene.sendPointerEvent(type, at * SCALE, scrollDelta = scroll, timeMillis = time / 1_000_000, keyboardModifiers = PointerKeyboardModifiers(isShiftPressed = shift))
+        scene.send(type, at * SCALE, scroll = scroll, shift = shift)
         wait(0.03f)
     }
 
@@ -141,7 +134,7 @@ class CollectionPlayTest {
         val center = Offset(VIEW_CENTER.x, VIEW_CENTER.y) * SCALE
         fun fingers(type: PointerEventType, reach: Float, angle: Float, pressed: Boolean = true) {
             val arm = Offset(cos(angle), sin(angle)) * reach * SCALE
-            scene.sendPointerEvent(type, listOf(center + arm, center - arm).mapIndexed { i, at -> ComposeScenePointer(PointerId(i.toLong()), at, pressed, PointerType.Touch) }, timeMillis = time / 1_000_000)
+            scene.send(type, listOf(center + arm, center - arm).mapIndexed { i, at -> ComposeScenePointer(PointerId(i.toLong()), at, pressed, PointerType.Touch) })
             wait(.02f)
         }
         fingers(PointerEventType.Press, 80f, 0f)

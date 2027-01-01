@@ -1,16 +1,13 @@
 package solitaire.app
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.ui.App
 import solitaire.app.ui.INTRO_LENGTH
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -20,22 +17,19 @@ class IntroTest {
 
     private inner class Launch : AutoCloseable {
         val app = GameController(SaveStore(PropertiesFile(Files.createTempDirectory("solitaire").resolve("save.properties"))), Sound(available = false), intro = true)
-        val scene = ImageComposeScene(1240, 780, Density(1f)) { App(app) }
-        var time = 0L
-            private set
-        val elapsed get() = time / 1e9f
+        val scene = OffScreen(1240, 780, Density(1f)) { App(app) }
+        val elapsed get() = scene.time / 1e9f
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         fun click() {
-            scene.sendPointerEvent(PointerEventType.Press, Offset(620f, 400f))
-            scene.sendPointerEvent(PointerEventType.Release, Offset(620f, 400f))
+            scene.send(PointerEventType.Press, Offset(620f, 400f))
+            scene.send(PointerEventType.Release, Offset(620f, 400f))
             wait(.05f)
         }
 
@@ -63,7 +57,7 @@ class IntroTest {
         Launch().use { on ->
             var frame = 0
             while (on.app.screen == Screen.Intro || on.elapsed < INTRO_LENGTH + 1.2f) {
-                folder.resolve("%03d.png".format(frame++)).writeBytes(on.scene.render(on.time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                on.scene.save(folder.resolve("%03d.png".format(frame++)))
                 on.wait(.05f)
             }
         }

@@ -2,14 +2,12 @@ package solitaire.app
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Color
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.families.FamilyStore
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
@@ -34,7 +32,6 @@ import solitaire.engine.families.Stop
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,13 +67,12 @@ class JourneyPlayTest {
         private val sides = WindowInsets(
             (notch.left * SCALE).roundToInt(), (notch.top * SCALE).roundToInt(), (notch.right * SCALE).roundToInt(), (notch.bottom * SCALE).roundToInt(),
         )
-        private val scene = ImageComposeScene(
+        private val scene = OffScreen(
             ((width + notch.left + notch.right) * SCALE).roundToInt(), ((height + notch.top + notch.bottom) * SCALE).roundToInt(), Density(1f),
         ) {
             // Les mimiques au repos tombent au hasard : coupées ici, où l'on vérifie que rien ne bouge au repos.
             CompositionLocalProvider(LocalLively provides false) { App(app, sides) }
         }
-        private var time = 0L
 
         init {
             wait(0.05f)
@@ -88,7 +84,7 @@ class JourneyPlayTest {
             wait(0.05f)
         }
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         /** Laisse le numéro en cours se terminer, en photographiant ce qu'on lui demande au passage. */
         fun perform(vararg moments: Pair<String, () -> Boolean>) {
@@ -105,12 +101,11 @@ class JourneyPlayTest {
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         private fun send(type: PointerEventType, at: Offset) {
-            scene.sendPointerEvent(type, at * SCALE, timeMillis = time / 1_000_000)
+            scene.send(type, at * SCALE)
             wait(0.04f)
         }
 
@@ -122,7 +117,7 @@ class JourneyPlayTest {
 
         /** Les bords de la fenêtre, là où l'interface ne va pas : le décor doit les couvrir, sans un pixel vide. */
         fun bare(): List<String> {
-            val bitmap = Bitmap.makeFromImage(scene.render(time))
+            val bitmap = Bitmap.makeFromImage(scene.picture())
             val (w, h) = bitmap.width to bitmap.height
             val edges = (0 until h step 7).flatMap { listOf(0 to it, w - 1 to it) } + (0 until w step 7).flatMap { listOf(it to 0, it to h - 1) }
             return edges.filter { (x, y) -> Color.getA(bitmap.getColor(x, y)) < 255 }.map { "${it.first},${it.second}" }
@@ -135,7 +130,7 @@ class JourneyPlayTest {
             assertTrue(bare.isEmpty(), "$what : bords vides en ${bare.take(5)}")
         }
 
-        val idle get() = !scene.hasInvalidations()
+        val idle get() = scene.idle
 
         /** Termine la table en cours, en jouant bien ou en accusant toujours à tort. */
         fun finishTable(win: Boolean) {
@@ -261,7 +256,7 @@ class JourneyPlayTest {
             assertEquals(FamilyGame.FIRST_SKILLS, on.play.table.game.skills)
             on.finishTable(win = true)
             assertEquals(Journey.REWARD, store.load().journey?.coins)
-            Thread.sleep(1900); on.wait(1.2f); on.shot("j12-gagnee")
+            on.wait(3.1f); on.shot("j12-gagnee")
             on.play.table.confirm()
             on.perform("j13-remontee" to { on.play.show.dive < .5f }, "j14-drapeau" to { on.play.show.plant > .3f })
             on.shot("j15-retour")

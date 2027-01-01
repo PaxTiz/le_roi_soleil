@@ -1,11 +1,9 @@
 package solitaire.app
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.families.CARD_WIDTH
 import solitaire.app.families.FamilyController
 import solitaire.app.families.FamilyLayout
@@ -26,8 +24,6 @@ import solitaire.engine.families.Spot
 import solitaire.engine.families.TableRules
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,11 +45,10 @@ class FamilyPlayTest {
             GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
         }
         val table: FamilyController get() = app.families
-        private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {
+        private val scene = OffScreen((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {
             // Les mimiques au repos tombent au hasard : coupées ici, où l'on vérifie que rien ne bouge au repos.
             CompositionLocalProvider(LocalLively provides false) { App(app) }
         }
-        private var time = 0L
 
         init {
             wait(0.05f)
@@ -65,15 +60,13 @@ class FamilyPlayTest {
             wait(0.05f)
         }
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
-        /** Les pauses de la mise en scène suivent l'horloge réelle, pas celle des images. */
         fun until(what: String, condition: () -> Boolean) {
-            val limit = System.nanoTime() + 15_000_000_000
+            val limit = scene.time + 15_000_000_000
             while (!condition()) {
-                check(System.nanoTime() < limit) { "toujours pas : $what" }
+                check(scene.time < limit) { "toujours pas : $what" }
                 wait(0.02f)
-                Thread.sleep(10)
             }
         }
 
@@ -81,12 +74,11 @@ class FamilyPlayTest {
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         private fun send(type: PointerEventType, at: Offset) {
-            scene.sendPointerEvent(type, at * SCALE, timeMillis = time / 1_000_000)
+            scene.send(type, at * SCALE)
             wait(0.04f)
         }
 
@@ -104,7 +96,7 @@ class FamilyPlayTest {
             send(PointerEventType.Release, to)
         }
 
-        val idle get() = !scene.hasInvalidations()
+        val idle get() = scene.idle
 
         fun hover(at: Offset) = send(PointerEventType.Move, at)
 
@@ -155,8 +147,8 @@ class FamilyPlayTest {
             play.wait(1.5f); play.shot("v01-reprendre")
             play.choose("Reprendre la table")
             assertEquals(1, play.table.state.waste.size)
-            // La distribution se termine d'abord, en temps réel, et le Valet finit d'écrire sa phrase.
-            repeat(12) { play.wait(0.3f); Thread.sleep(150) }
+            // La distribution se termine d'abord, et le Valet finit d'écrire sa phrase.
+            play.wait(5.4f)
             assertTrue(play.idle, "au repos, la table ne doit rien redessiner")
         }
     }
@@ -289,8 +281,7 @@ class FamilyPlayTest {
             assertTrue(play.table.state.won)
             assertEquals(1, store.load().won)
             assertNull(store.load().seed, "une table finie ne se reprend pas")
-            Thread.sleep(1900)
-            play.wait(1.5f); play.shot("f3-demasque")
+            play.wait(3.4f); play.shot("f3-demasque")
         }
         // Défaite : on accuse à tort jusqu'à perdre.
         val captive = played { s -> s.state.battle != null && s.state.fighters.size >= 3 }
@@ -311,8 +302,7 @@ class FamilyPlayTest {
             }
             assertTrue(play.table.state.lost)
             assertEquals(1, store.load().lost)
-            Thread.sleep(900)
-            play.wait(0.3f); play.shot("f5-perdu")
+            play.wait(1.2f); play.shot("f5-perdu")
         }
     }
 }

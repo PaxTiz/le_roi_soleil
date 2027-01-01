@@ -1,7 +1,6 @@
 package solitaire.app
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -13,14 +12,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.art.CARD_W
 import solitaire.app.board.ClassicTable
 import solitaire.app.collection.slot
@@ -62,14 +58,13 @@ class TouchTest {
 
     private inner class Finger(width: Int, height: Int, private val scale: Float) : AutoCloseable {
         val app = GameController(SaveStore(file("save.properties")), Sound(available = false))
-        private val scene = ImageComposeScene(width, height, Density(1f)) { App(app) }
-        private var time = 0L
+        private val scene = OffScreen(width, height, Density(1f)) { App(app) }
 
         init {
             wait(1f)
         }
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         fun choose(label: String) {
             app.selectMenu(app.menu.indexOfFirst { it.label == label }.also { check(it >= 0) { "$label absent de ${app.menu.map { m -> m.label }}" } })
@@ -78,7 +73,7 @@ class TouchTest {
         }
 
         private fun send(type: PointerEventType, at: Offset) {
-            scene.sendPointerEvent(type, at * scale, timeMillis = time / 1_000_000, type = PointerType.Touch)
+            scene.send(type, at * scale, PointerType.Touch)
             wait(.04f)
         }
 
@@ -96,9 +91,7 @@ class TouchTest {
         /** Garde le doigt posé en [at], regarde, puis le lève, ou le glisse d'abord jusqu'à [to]. */
         fun hold(at: Offset, name: String, to: Offset? = null, meanwhile: () -> Unit) {
             send(PointerEventType.Press, at)
-            // Le délai de l'appui long suit l'horloge réelle, pas celle des images.
-            Thread.sleep(700)
-            wait(.3f); shot(name)
+            wait(1f); shot(name)
             meanwhile()
             if (to != null) for (i in 1..8) send(PointerEventType.Move, at + (to - at) * (i / 8f))
             send(PointerEventType.Release, to ?: at)
@@ -106,8 +99,7 @@ class TouchTest {
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         override fun close() = scene.close()
@@ -117,17 +109,16 @@ class TouchTest {
     private inner class PhoneScreen(width: Float, height: Float, private val side: Float, private val floor: Float) : AutoCloseable {
         private val px = 2f
         val app = GameController(SaveStore(file("save.properties")), Sound(available = false))
-        private val scene = ImageComposeScene((width * px).toInt(), (height * px).toInt(), Density(px)) {
+        private val scene = OffScreen((width * px).toInt(), (height * px).toInt(), Density(px)) {
             App(app, WindowInsets((side * px).toInt(), 0, (side * px).toInt(), (floor * px).toInt()), DisplayShape(emptyList(), 0f))
         }
-        private var time = 0L
         val name = if (side > 0) "ilot" else "se"
 
         init {
             wait(1f)
         }
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         fun choose(label: String) {
             app.selectMenu(app.menu.indexOfFirst { it.label == label }.also { check(it >= 0) { label } })
@@ -143,7 +134,7 @@ class TouchTest {
         }
 
         private fun send(type: PointerEventType, at: Offset) {
-            scene.sendPointerEvent(type, at, timeMillis = time / 1_000_000, type = PointerType.Touch)
+            scene.send(type, at, PointerType.Touch)
             wait(.04f)
         }
 
@@ -154,8 +145,7 @@ class TouchTest {
 
         fun hold(at: Offset, name: String, meanwhile: () -> Unit) {
             send(PointerEventType.Press, at)
-            Thread.sleep(700)
-            wait(.3f); shot(name)
+            wait(1f); shot(name)
             meanwhile()
             send(PointerEventType.Release, at)
         }
@@ -168,7 +158,7 @@ class TouchTest {
         fun swipe(points: Float, width: Float, height: Float) {
             val from = Offset(width / 2, height * .7f) * px
             fun send(type: PointerEventType, at: Offset) {
-                scene.sendPointerEvent(type, at, timeMillis = time / 1_000_000, type = PointerType.Touch)
+                scene.send(type, at, PointerType.Touch)
                 wait(.04f)
             }
             send(PointerEventType.Press, from)
@@ -185,12 +175,12 @@ class TouchTest {
             assertTrue(rail.height / px >= 43.5f, "« $label » : ${rail.height / px} points de haut")
             fun at(step: Int) = Offset(rail.left + rail.width * (from + (to - from) * step / 10), rail.center.y + down * px * step / 10)
             fun send(type: PointerEventType, step: Int) {
-                scene.sendPointerEvent(type, at(step), timeMillis = time / 1_000_000, type = PointerType.Touch)
+                scene.send(type, at(step), PointerType.Touch)
                 wait(.04f)
             }
             send(PointerEventType.Press, 0)
             // Un doigt se pose souvent un instant avant de glisser : plus longtemps ici qu'un appui long.
-            Thread.sleep(700); wait(.1f)
+            wait(.8f)
             if (from != to || down != 0f) for (step in 1..10) send(PointerEventType.Move, step)
             send(PointerEventType.Release, 10)
         }
@@ -200,7 +190,7 @@ class TouchTest {
             val at = find(label)
             assertTrue(at.height / px >= 43.5f, "« $label » : ${at.height / px} points de haut")
             for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
-                scene.sendPointerEvent(type, at.center, timeMillis = time / 1_000_000, type = PointerType.Touch)
+                scene.send(type, at.center, PointerType.Touch)
                 wait(.04f)
             }
         }
@@ -216,8 +206,7 @@ class TouchTest {
 
         fun shot(step: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("tel-$name-$step.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("tel-$name-$step.png"))
         }
 
         override fun close() = scene.close()
@@ -276,7 +265,7 @@ class TouchTest {
             on.wait(2f); on.shot("dame-demande")
             guard = 0
             while (!table.state.over && guard++ < 400) advisor.suggest(table.state).let { if (it is Action.Ask) table.ask(it.card) else table.perform(it ?: Action.Draw) }
-            on.wait(.2f); Thread.sleep(2000); on.wait(.5f); on.shot("fin")
+            on.wait(2.7f); on.shot("fin")
             on.app.openMenu(); on.wait(.5f)
             on.choose("La collection"); on.wait(.5f)
             on.app.collection.open(Member.of(13)!!); on.wait(1f); on.shot("collection")
@@ -304,7 +293,7 @@ class TouchTest {
                 assertTrue(table.accused != null, "« Menteur ! » se touche au doigt")
                 on.wait(.3f); on.shot("$step-menteur")
                 on.press("Se battre")
-                repeat(5) { Thread.sleep(900); on.wait(.3f) }
+                on.wait(6f)
                 on.wait(.5f); on.shot("$step-verdict")
                 on.press("Continuer"); on.wait(.5f)
                 assertFalse(table.inBattle)

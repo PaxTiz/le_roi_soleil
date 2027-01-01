@@ -1,6 +1,5 @@
 package solitaire.app
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import solitaire.app.families.Typing
 import solitaire.app.families.rememberTyping
@@ -13,9 +12,8 @@ class SpeechTest {
     fun `la réplique s'écrit au fil des images, puis un clic la termine`() {
         var typing: Typing? = null
         val text = "Tiens, un pigeon. Euh, un ami !"
-        val scene = ImageComposeScene(200, 100, Density(1f)) { typing = rememberTyping(text, voice = null) }
-        var time = 0L
-        fun run(ms: Int) = repeat(ms / 16) { scene.render(time); time += 16_000_000 }
+        val scene = OffScreen(200, 100, Density(1f)) { typing = rememberTyping(text, voice = null) }
+        fun run(ms: Int) = repeat(ms / 16) { scene.pass(16_000_000) }
         run(16)
         assertEquals(0, typing!!.shown)
         run(150)
