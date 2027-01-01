@@ -32,7 +32,16 @@ class Handheld(point: Float, most: Float = 1.4f) {
 /** Le téléphone sur lequel on joue, s'il y a lieu : les contrôles prennent d'eux-mêmes sa taille. */
 val LocalHandheld = staticCompositionLocalOf<Handheld?> { null }
 
-/** Des textes lisibles sur téléphone ; ailleurs, les mêmes qu'avant. */
+/** De combien le joueur a fait grossir l'interface, selon l'appareil : voir `Settings.grown`. */
+val LocalGrowth = staticCompositionLocalOf<(Handheld?) -> Float> { { 1f } }
+
+/** Des textes lisibles sur téléphone, et à la taille que le joueur a choisie. */
 @Composable
-fun Legible(handheld: Handheld?, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, handheld?.text ?: 1f), LocalHandheld provides handheld, content = content)
+fun Legible(handheld: Handheld?, content: @Composable () -> Unit) {
+    val text = (handheld?.text ?: 1f) * LocalGrowth.current(handheld)
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, text), LocalHandheld provides handheld, content = content)
+}
+
+/** De combien les textes grossissent ici : ce qui les porte s'élargit d'autant. */
+@Composable
+fun grown(): Float = LocalDensity.current.fontScale

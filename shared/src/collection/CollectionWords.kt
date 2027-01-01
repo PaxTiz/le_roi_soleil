@@ -1,6 +1,8 @@
 package solitaire.app.collection
 
 import solitaire.app.families.Words
+import solitaire.app.settings.Command
+import solitaire.app.settings.Keys
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 
@@ -10,8 +12,10 @@ import solitaire.engine.families.Member
  */
 object CollectionWords {
     const val TITLE = "La collection"
-    const val KEYS = "Flèches pour choisir, Entrée pour ouvrir, Tab pour changer d'onglet, Échap pour revenir"
+    fun help(keys: Keys) =
+        "${keys.arrows} pour choisir, ${keys.label(Command.Confirm)} pour ouvrir, ${keys.label(Command.NextTab)} pour changer d'onglet, ${keys.label(Command.Back)} pour revenir"
     const val HANDLING = "Glisser : tourner. Maj + glisser : pivoter. Molette : zoomer. Double-clic : remettre droite."
+    const val HANDLING_TOUCH = "Glisse pour la tourner, pince pour l'agrandir."
     const val SOLITAIRE = "Au solitaire"
     const val BATTLE = "En bataille"
     const val PREVIOUS = "Précédente"

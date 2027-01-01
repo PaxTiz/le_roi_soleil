@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import solitaire.app.Sound
 import solitaire.app.Voice
 import solitaire.app.kit.Ink
+import solitaire.app.kit.LocalMotion
 import solitaire.app.kit.Say
 
 /** Le son du jeu, pour les voix des personnages. Absent dans les aperçus : ils parlent alors en silence. */
@@ -62,11 +63,12 @@ class Typing(val text: String) {
 fun rememberTyping(text: String, voice: Voice?): Typing {
     val typing = remember(text) { Typing(text) }
     val sound = LocalSound.current
+    val motion = LocalMotion.current
     LaunchedEffect(typing) {
         val start = withFrameNanos { it }
         var letters = 0
         while (!typing.done) {
-            val elapsed = (withFrameNanos { it } - start) / 1_000_000
+            val elapsed = (withFrameNanos { it } - start) / 1_000_000 * motion.speed
             var next = typing.shown
             while (next < typing.text.length && typing.schedule[next] <= elapsed) next++
             if (next <= typing.shown) continue

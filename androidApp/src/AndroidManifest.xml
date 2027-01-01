@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
     <!-- Sous l'icône, le nom est raccourci : entier, le téléphone le couperait.
          Le jeu se joue couché. Il garde son activité quand l'écran tourne ou change de taille. -->
     <application

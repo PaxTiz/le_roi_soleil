@@ -11,6 +11,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
@@ -56,6 +61,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -83,6 +93,7 @@ import solitaire.app.kit.InkButton
 import solitaire.app.kit.Legible
 import solitaire.app.kit.LocalBleed
 import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.LocalMotion
 import solitaire.app.kit.Pane
 import solitaire.app.kit.PaneHead
 import solitaire.app.kit.Say
@@ -93,12 +104,10 @@ import solitaire.app.kit.overWindow
 import solitaire.app.kit.paper
 import solitaire.app.onPoint
 import solitaire.app.onPointer
+import solitaire.app.settings.Command
+import solitaire.app.settings.LocalKeys
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
-import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.exp
-import kotlin.math.hypot
 
 /** Une carte de la grille : sa place et sa taille, dans l'unité de l'écran. */
 internal class Slot(val x: Float, val y: Float, val height: Float) {
@@ -177,11 +186,11 @@ fun CollectionScreen(controller: CollectionController) {
                 Grid(controller, phone = false)
                 Note(controller, if (controller.tab == 0) 690f else 560f)
                 if (controller.opened == null) {
-                    if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.KEYS, 18) }
+                    if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) { Say(CollectionWords.help(LocalKeys.current), 18) }
                     BackButton(Modifier.at(24f, 722f - lift)) { controller.back() }
                 }
             }
-            controller.opened?.let { who -> Viewer(controller, who, margin) { Details(controller, who, margin, handheld) } }
+            controller.opened?.let { who -> Viewer(controller, who, margin, handheld) { Details(controller, who, margin, handheld) } }
         }
     }
 }
@@ -227,7 +236,7 @@ private fun Grid(controller: CollectionController, phone: Boolean) {
         val first = slot(Member(family, 1), 0, phone)
         // Sur téléphone, en haut de la rangée : au milieu, « Retour » cacherait le troisième dès l'ouverture.
         Box(Modifier.at(first.x - 196, first.y + if (phone) 8f else first.height / 2 - 22).width(180.dp), contentAlignment = Alignment.CenterEnd) {
-            Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = 14.dp, vertical = 5.dp), Ink.Line)
+            Say(CollectionWords.family(family), if (phone) 18 else 22, Modifier.paper(family.color.blend()).padding(horizontal = 14.dp, vertical = 5.dp), Ink.Line, fit = true)
         }
     }
     for (who in Member.all) key(who) { GridCard(controller, who, phone) }
@@ -262,7 +271,7 @@ private fun GridCard(controller: CollectionController, who: Member, phone: Boole
     val index = controller.shown.indexOf(who)
     val visible = index >= 0
     val target = slot(who, if (visible) controller.tab else 0, phone)
-    val feel = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+    val feel = LocalMotion.current.glide(spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
     val x by animateFloatAsState(target.x, feel)
     val y by animateFloatAsState(target.y, feel)
     val height by animateFloatAsState(target.height, feel)
@@ -306,9 +315,9 @@ private fun Note(controller: CollectionController, top: Float) {
     }
 }
 
-/** La carte ouverte en grand : on la tourne en la faisant glisser, on la grossit à la molette. [details] : ce qu'on en dit, à côté. */
+/** La carte ouverte en grand : on la tourne en la faisant glisser, on la grossit à la molette ou en écartant deux doigts. [details] : ce qu'on en dit, à côté. */
 @Composable
-internal fun Viewer(controller: CollectionController, who: Member, margin: Offset, details: @Composable () -> Unit) {
+internal fun Viewer(controller: CollectionController, who: Member, margin: Offset, handheld: Handheld?, details: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val motion = remember { arrayOfNulls<Job>(1) }
     fun stop() = motion[0]?.cancel()
@@ -354,6 +363,23 @@ internal fun Viewer(controller: CollectionController, who: Member, margin: Offse
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         val point = change.position
+                        if (event.changes.count { it.pressed } > 1) {
+                            // À deux doigts : on l'écarte pour l'agrandir, on la fait pivoter, on la déplace.
+                            val middle = event.calculateCentroid(useCurrent = false)
+                            if (middle.isSpecified) {
+                                controller.zoomBy(event.calculateZoom(), middle / density - center)
+                                controller.moveTo(controller.zoom, controller.pan + event.calculatePan() / density)
+                                val turn = event.calculateRotation() * PI.toFloat() / 180
+                                controller.spin = controller.spin.turned(0f, 0f, turn, abs(turn))
+                            }
+                            moved = true
+                            velocity = floatArrayOf(0f, 0f, 0f)
+                            last = point
+                            lastTime = change.uptimeMillis
+                            event.changes.forEach { it.consume() }
+                            if (!change.pressed) break
+                            continue
+                        }
                         if (!moved && (point - down.position).getDistance() > 4f) moved = true
                         val delta = (point - last) / density
                         val dt = ((change.uptimeMillis - lastTime) / 1000f).coerceAtLeast(1e-3f)
@@ -408,9 +434,9 @@ internal fun Viewer(controller: CollectionController, who: Member, margin: Offse
     ) {
         Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
             details()
-            // Elle nomme la molette et Maj : au doigt, les gestes viendront avec le toucher (docs/MOBILE.md).
-            if (LocalKeyboard.current) Box(Modifier.at(40f, 751f).width(740.dp), contentAlignment = Alignment.Center) {
-                Say(CollectionWords.HANDLING, 17, color = Ink.Paper.copy(alpha = .8f))
+            val phone = handheld != null
+            Box(Modifier.at(40f, if (phone) 744f - bleed.lift(0f, density) else 751f).width((if (phone) 620 else 740).dp), contentAlignment = Alignment.Center) {
+                Legible(handheld) { Say(if (LocalKeyboard.current) CollectionWords.HANDLING else CollectionWords.HANDLING_TOUCH, 17, color = Ink.Paper.copy(alpha = .8f), fit = true) }
             }
         }
         Canvas(Modifier.fillMaxSize()) { card(who, center, controller.spin, controller.zoom, controller.pan, appear.value) }
@@ -462,7 +488,7 @@ private fun Browse(controller: CollectionController, handheld: Handheld?) = Colu
         InkButton(CollectionWords.NEXT, Modifier.weight(1f)) { controller.move(1, 0) }
     }
     // Toucher deux fois la carte la redresse : sur téléphone, pas besoin d'un bouton.
-    if (handheld == null) InkButton(CollectionWords.STRAIGHTEN, Modifier.fillMaxWidth(), "R") { controller.straighten() }
+    if (handheld == null) InkButton(CollectionWords.STRAIGHTEN, Modifier.fillMaxWidth(), Command.Straighten) { controller.straighten() }
 }
 
 /**

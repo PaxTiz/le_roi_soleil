@@ -17,16 +17,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas as Sheet
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.Canvas as Sheet
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import solitaire.app.kit.LocalMotion
 
 /** La Dame : art/dame.py. Sa Fontange monte haut, son visage est donc plus bas dans le cadre que celui du Valet. */
 internal val LadyLayers = PuppetLayers("dame", Offset(468f, 524f), 2.12f)
@@ -51,6 +52,9 @@ class LadyMotion internal constructor() {
     internal val flutter = Animatable(0f)
     internal val pop = Animatable(1f)
     internal val shake = Animatable(0f)
+
+    /** Sa colère ne la secoue pas : voir `Motion.calm`. */
+    internal var steady = false
     internal val laugh = Animatable(0f)
     internal val steam = Animatable(0f)
     internal var mouthOpen by mutableStateOf(false)
@@ -74,6 +78,7 @@ suspend fun LadyMotion.play(gesture: Gesture) = when (gesture) {
 @Composable
 fun rememberLadyMotion(mood: Mood, talking: Boolean): LadyMotion {
     val motion = remember { LadyMotion() }
+    motion.steady = LocalMotion.current.calm
     val lively = LocalLively.current
     if (lively) LaunchedEffect(mood) { motion.idle(mood) }
     var shown by remember { mutableStateOf(mood) }
@@ -186,7 +191,7 @@ private suspend fun LadyMotion.react(mood: Mood) = coroutineScope {
     }
     when (mood) {
         Mood.Angry -> {
-            launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
+            if (!steady) launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
             launch { steam.snapTo(0f); steam.animateTo(3f, tween(2400, easing = LinearEasing)); steam.snapTo(0f) }
         }
         Mood.Laughing -> {

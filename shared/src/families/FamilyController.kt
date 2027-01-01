@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import kotlin.random.Random
 import solitaire.app.Sfx
 import solitaire.app.Sound
 import solitaire.app.collection.CollectionController
@@ -26,7 +27,6 @@ import solitaire.engine.families.Spot
 import solitaire.engine.families.TableRules
 import solitaire.engine.families.TableState
 import solitaire.engine.families.TableState.Companion.LANES
-import kotlin.random.Random
 
 /** Cartes tenues à la souris. */
 class Held(val cards: List<Member>, val offset: Offset, val targets: List<Spot>)
@@ -145,6 +145,16 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
     fun abandon() {
         session = null
         save = save.copy(seed = null, actions = "", lost = save.lost + 1)
+        store.store(save)
+    }
+
+    /** Oublie tout : la table en cours, les comptes et les règles déjà lues. */
+    fun forget() {
+        session = null
+        save = SavedTable()
+        state = FamilyGame(0).deal()
+        canUndo = false
+        rulesOpen = false
         store.store(save)
     }
 
@@ -333,7 +343,7 @@ class FamilyController(private val store: FamilyStore, private val sound: Sound,
             Action.Draw -> tip = Tip(emptySet(), null, stock = true)
             is Action.Move -> {
                 tip = Tip((game.group(state, action.who) ?: listOf(action.who)).toSet(), action.to)
-                if (game.needsPass(state, action)) notice = "Clique sur ton passe-droit, puis range cette carte en haut."
+                if (game.needsPass(state, action)) notice = "Active ton passe-droit, puis range cette carte en haut."
             }
             is Action.Skill -> {
                 tip = Tip(setOf(action.who), action.to)

@@ -51,7 +51,7 @@ object Words {
     const val UNUSED = "Elle ne sert pas à cette table."
 
     const val PASS_READY = "Passe-droit : fais glisser une carte où tu veux, même si c'est interdit."
-    const val PASS_WON = "Tu gagnes un passe-droit. Clique dessus, à gauche, quand tu veux t'en servir."
+    const val PASS_WON = "Tu gagnes un passe-droit. Active-le quand tu veux t'en servir."
     const val SEALED = "Cachet rouge : carte posée hors règle, par un passe-droit ou une compétence."
     const val STUCK = "La carte du dessus est posée hors règle : ces cartes ne bougent pas ensemble."
 
@@ -81,7 +81,7 @@ object Words {
         "L'étiquette sous une colonne montre la carte attendue. Une colonne vide attend un 6.",
         "Range chaque famille en haut, du plus jeune (1) au plus vieux (6).",
         "Toutes les ${if (game.patience == 2) "deux" else "trois"} cartes piochées, le Valet te provoque en bataille.",
-        "Une bataille gagnée donne un passe-droit : clique dessus, puis pose une carte où tu veux.",
+        "Une bataille gagnée donne un passe-droit : active-le, puis pose une carte où tu veux.",
         "Une bataille perdue lui donne un otage. Au deuxième, la table est perdue.",
         "L'éclair apparaît quand la compétence d'une carte peut servir. Elle s'endort ensuite jusqu'au tour du Valet.",
         "Quand il reste moins de trois cartes cachées, il ne peut plus mentir : tu as gagné.",
@@ -134,7 +134,7 @@ object LadyWords {
     const val FULL_HAND = "Six cartes en main. J'ai de grandes mains, que voulez-vous."
     const val EMPTIED = "Je n'ai plus rien en main, ni rien à dire. C'est bien la première fois."
     const val LOST = "Huit cartes ! La famille est au complet. Vous pouvez disposer."
-    const val PICK = "Dans la famille…, je voudrais… Clique sur la carte à lui demander."
+    const val PICK = "Dans la famille…, je voudrais… Choisis la carte à lui demander."
 
     fun rules(game: FamilyGame) = listOfNotNull(
         "Pose chaque carte sur l'âge juste au-dessus, en alternant les cadres. Une colonne vide attend un 6.",

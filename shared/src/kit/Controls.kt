@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +25,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,13 +54,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import solitaire.app.onPoint
+import solitaire.app.settings.Command
+import solitaire.app.settings.LocalKeys
 import solitaire.app.ui.TextFont
 
 // Dans cette interface, un `dp` est une unité de la table : l'écran règle lui-même la densité.
 
-/** [shown] : nombre de lettres déjà écrites. Les autres gardent leur place, invisibles : le texte ne bouge pas en s'écrivant. */
+/**
+ * [shown] : nombre de lettres déjà écrites. Les autres gardent leur place, invisibles : le texte ne bouge pas en s'écrivant.
+ * [fit] : sur une seule ligne, un peu plus petit s'il le faut pour y tenir.
+ */
 @Composable
-fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Paper, align: TextAlign = TextAlign.Start, shown: Int = text.length) {
+fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Ink.Paper, align: TextAlign = TextAlign.Start, shown: Int = text.length, fit: Boolean = false) {
     val unbroken = text.unbroken()
     BasicText(
         if (shown >= text.length) AnnotatedString(unbroken) else buildAnnotatedString {
@@ -69,6 +74,9 @@ fun Say(text: String, size: Int, modifier: Modifier = Modifier, color: Color = I
         },
         modifier,
         style = TextStyle(color = color, fontFamily = TextFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = (size * 1.28f).sp, textAlign = align),
+        maxLines = if (fit) 1 else Int.MAX_VALUE,
+        softWrap = !fit,
+        autoSize = if (fit) TextAutoSize.StepBased((size * .6f).sp, size.sp, .5.sp) else null,
     )
 }
 
@@ -113,16 +121,20 @@ private fun reach(size: ButtonSize): Dp = (LocalHandheld.current?.button ?: size
 @Composable
 private fun slack(): Dp = (LocalHandheld.current?.slack ?: 0f).dp
 
-/** Un bouton. [primary] : l'action principale, en jaune ; une seule par écran. Sa hauteur vient de [size], pas de [modifier]. */
+/**
+ * Un bouton. [primary] : l'action principale, en jaune ; une seule par écran. [shortcut] : la commande qui fait la même chose au
+ * clavier ; sa touche s'affiche. Sa hauteur vient de [size], pas de [modifier].
+ */
 @Composable
 fun InkButton(
     label: String,
     modifier: Modifier = Modifier,
-    shortcut: String? = null,
+    shortcut: Command? = null,
     primary: Boolean = false,
     enabled: Boolean = true,
     size: ButtonSize = ButtonSize.Medium,
     fill: Color? = null,
+    ink: Color = Ink.Line,
     onClick: () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -140,20 +152,19 @@ fun InkButton(
             drawRoundRect(Ink.Line.copy(alpha = alpha), Offset(0f, sink.dp.toPx()), body, radius, style = Stroke(3.dp.toPx()))
         },
     ) {
-        val shortcut = shortcut.takeIf { LocalKeyboard.current }
-        Row(Modifier.fillMaxSize().padding(horizontal = if (shortcut == null) 5.dp else 14.dp).padding(bottom = 4.dp).offset(y = sink.dp), verticalAlignment = Alignment.CenterVertically) {
-            val color = Ink.Line.copy(alpha = alpha)
-            if (shortcut == null) Spacer(Modifier.weight(1f))
-            Say(label, size.text, color = color)
-            Spacer(Modifier.weight(1f))
-            if (shortcut != null) Say(shortcut, size.text - 2, color = color.copy(alpha = alpha * 0.6f))
+        val key = shortcut?.takeIf { LocalKeyboard.current }?.let(LocalKeys.current::label)
+        Row(Modifier.fillMaxSize().padding(horizontal = if (key == null) 5.dp else 14.dp).padding(bottom = 4.dp).offset(y = sink.dp), verticalAlignment = Alignment.CenterVertically) {
+            val color = ink.copy(alpha = alpha)
+            // La touche d'abord : le nom prend la place qui reste, et rétrécit un peu s'il n'y tient pas.
+            Say(label, size.text, Modifier.weight(1f), color, if (key == null) TextAlign.Center else TextAlign.Start, fit = true)
+            if (key != null) Say(key, size.text - 2, Modifier.padding(start = 8.dp), color.copy(alpha = alpha * 0.6f))
         }
     }
 }
 
 /** Quitte un écran entier, toujours en bas à gauche. Un panneau, lui, se referme par sa [Cross]. */
 @Composable
-fun BackButton(modifier: Modifier = Modifier, onClick: () -> Unit) = InkButton("Retour", modifier.width(150.dp), "Échap", onClick = onClick)
+fun BackButton(modifier: Modifier = Modifier, onClick: () -> Unit) = InkButton("Retour", modifier.width(150.dp), Command.Back, onClick = onClick)
 
 /** La croix qui referme un panneau, toujours en haut à droite. */
 @Composable
@@ -207,7 +218,7 @@ fun Tabs(labels: List<String>, chosen: Int, modifier: Modifier = Modifier, width
                 Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
             ) {
                 badge(index)?.invoke()
-                Say(label, 18, color = if (open) Ink.Paper else Ink.Line)
+                Say(label, 18, color = if (open) Ink.Paper else Ink.Line, fit = width != null)
             }
         }
     }

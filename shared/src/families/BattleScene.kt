@@ -40,7 +40,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlinx.coroutines.delay
 import solitaire.app.Voice
 import solitaire.app.journey.stage
@@ -52,21 +56,20 @@ import solitaire.app.kit.InkButton
 import solitaire.app.kit.LocalBleed
 import solitaire.app.kit.LocalHandheld
 import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.LocalMotion
 import solitaire.app.kit.Say
 import solitaire.app.kit.at
 import solitaire.app.kit.bleeding
 import solitaire.app.kit.panel
 import solitaire.app.kit.paper
 import solitaire.app.onPoint
+import solitaire.app.settings.Command
 import solitaire.engine.families.Battle
 import solitaire.engine.families.Family
 import solitaire.engine.families.GRANDPARENT
 import solitaire.engine.families.Member
 import solitaire.engine.families.Outcome
 import solitaire.engine.families.TableState.Companion.LANES
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
 
 private const val EDGE = 296f
 private const val W = 118f
@@ -90,11 +93,12 @@ private class Lanes(private val width: Float, handheld: Handheld?) {
 fun BattleScene(controller: FamilyController, width: Float, height: Float) {
     val verdict = controller.verdict
     val battle = verdict?.battle ?: controller.state.battle ?: return
+    val motion = LocalMotion.current
     val arrival = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(motion.ms(420), easing = FastOutSlowInEasing)) }
     LaunchedEffect(verdict) {
         if (verdict != null) repeat(LANES + 1) {
-            delay(if (it == 0) 350 else 850)
+            delay(motion.ms(if (it == 0) 350 else 850).toLong())
             controller.unveilNext()
         }
     }
@@ -104,7 +108,7 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
 
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = arrival.value }.clickable(interactionSource = null, indication = null) {}) {
         Wall()
-        val valetY = EDGE - 300 + (1 - arrival.value) * 180
+        val valetY = EDGE - 300 + if (motion.calm) 0f else (1 - arrival.value) * 180
         val typing = rememberTyping(if (controller.unveiled > LANES) controller.speech else "${Words.claims(battle.claims)} ${controller.speech}", Voice.Valet)
         Valet(controller.mood, 246f, 300f, Modifier.at(center - 123, valetY), talking = !typing.done)
         val bleed = LocalBleed.current
@@ -124,7 +128,7 @@ fun BattleScene(controller: FamilyController, width: Float, height: Float) {
             Box(Modifier.at(lanes.middle(lane) - W / 2, 536f).size(W.dp, H.dp).drawBehind {
                 drawRoundRect(Ink.Line.copy(alpha = 0.35f), cornerRadius = CornerRadius(8.dp.toPx()))
             }, contentAlignment = Alignment.Center) {
-                if (mine == null) Say("Ta carte ${lane + 1}", 16, color = Ink.Paper.copy(alpha = 0.7f)) else {
+                if (mine == null) Say("Ta carte ${lane + 1}", 16, color = Ink.Paper.copy(alpha = 0.7f), fit = true) else {
                     // Un proche a pu prendre la place du bébé.
                     val fighter = verdict?.takeIf { controller.unveiled > lane }?.ended?.lanes?.get(lane)?.mine ?: mine
                     Fighter(controller, mine, fighter, 0f, 0f) { pointed = it }
@@ -190,7 +194,7 @@ private fun Known(controller: FamilyController, width: Float) {
     val cell = if (LocalHandheld.current == null) 38 else 45
     val wide = 6 * cell + 5 * 5 + 24
     Column(Modifier.at(width - wide - 36, if (LocalHandheld.current == null) 40f else 30f).width(wide.dp).background(Ink.Line.copy(alpha = 0.9f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Say("En couleur : ce que tu vois", 15)
+        Say("En couleur : ce que tu vois", 15, fit = true)
         for (family in Family.entries) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             for (who in Member.all.filter { it.family == family }) {
                 val seen = who !in hidden
@@ -207,7 +211,7 @@ private fun Known(controller: FamilyController, width: Float) {
 @Composable
 private fun ValetCard(controller: FamilyController, battle: Battle, lane: Int, x: Float) {
     val open = controller.unveiled > lane || lane in battle.peeked
-    val flip by animateFloatAsState(if (open) 1f else 0f, tween(300))
+    val flip by animateFloatAsState(if (open) 1f else 0f, tween(LocalMotion.current.ms(300)))
     val choosing = controller.peeker != null
     Box(Modifier.at(x, 322f).size(W.dp, H.dp).clickable(interactionSource = null, indication = null) { controller.touchValetCard(lane) }) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { scaleX = abs(cos(flip * PI.toFloat())).coerceAtLeast(0.03f) }) {
@@ -239,7 +243,7 @@ private fun Claim(controller: FamilyController, battle: Battle, lane: Int, x: Fl
         // La hauteur, elle, est comptée : ses textes grossissent un peu moins que les autres.
         val small = LocalHandheld.current != null
         Say(claim.age.toString(), if (small) 23 else 28)
-        Say(Words.age(claim.age), if (small) 16 else 19)
+        Say(Words.age(claim.age), if (small) 16 else 19, Modifier.weight(1f).padding(horizontal = 6.dp), align = TextAlign.Center, fit = true)
         Canvas(Modifier.size(32.dp)) { stage(Offset(16f, 15f)) { it.at(0f, 0f, .6f) { it.symbol(claim.family, Ink.Paper.toArgb()) } } }
     }
     val (text, fill) = when (outcome) {
@@ -281,7 +285,7 @@ private fun Advice(controller: FamilyController, pointed: Member?, lanes: Lanes)
     val text = when {
         controller.verdict != null -> return
         subject != null -> Words.fightingSkill(subject.age)
-        !controller.readyToFight -> "${if (LocalKeyboard.current) "Clique sur" else "Touche"} trois de tes cartes, en bas, pour les placer dans l'ordre."
+        !controller.readyToFight -> "Choisis trois de tes cartes, en bas : elles se placent dans l'ordre."
         else -> "Si une annonce te paraît fausse, crie « Menteur ! ». Juste : manche gagnée. Raté : manche perdue."
     }
     Column(Modifier.at(24f, 336f).width(lanes.side.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -298,7 +302,7 @@ private fun Decision(controller: FamilyController, lanes: Lanes) {
     Column(Modifier.at(lanes.right, 336f).width(lanes.side.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (ended == null) {
             Box(Modifier.height(200.dp))
-            InkButton("Se battre", Modifier.fillMaxWidth(), "Entrée", primary = true, enabled = controller.readyToFight, size = ButtonSize.Large) { controller.fight() }
+            InkButton("Se battre", Modifier.fillMaxWidth(), Command.Confirm, primary = true, enabled = controller.readyToFight, size = ButtonSize.Large) { controller.fight() }
         } else if (controller.unveiled > LANES) {
             Column(Modifier.fillMaxWidth().panel(14).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val title = when (ended.outcome) { Outcome.Win -> "Gagné !"; Outcome.Tie -> "Égalité"; Outcome.Loss -> "Perdu" }
@@ -310,7 +314,7 @@ private fun Decision(controller: FamilyController, lanes: Lanes) {
                 Say(title, 30, color = Ink.Line)
                 Say(effect, 18, color = Ink.Line)
             }
-            InkButton("Continuer", Modifier.fillMaxWidth(), "Entrée", primary = true, size = ButtonSize.Large) { controller.closeVerdict() }
+            InkButton("Continuer", Modifier.fillMaxWidth(), Command.Confirm, primary = true, size = ButtonSize.Large) { controller.closeVerdict() }
         }
     }
 }

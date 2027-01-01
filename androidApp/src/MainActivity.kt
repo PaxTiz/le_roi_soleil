@@ -3,6 +3,7 @@ package solitaire.android
 import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
@@ -29,7 +30,10 @@ class MainActivity : ComponentActivity() {
         // Les boutons de volume règlent le jeu, même quand rien ne joue à cet instant.
         volumeControlStream = AudioManager.STREAM_MUSIC
         setContent {
-            App(remember { GameController(SaveStore(), Sound(), intro = true) })
+            val controller = remember { GameController(SaveStore(), Sound(), intro = true) }
+            // Le geste de retour remonte d'un cran ; au menu, il quitte le jeu.
+            BackHandler(!controller.atRoot) { controller.goBack() }
+            App(controller)
         }
     }
 }

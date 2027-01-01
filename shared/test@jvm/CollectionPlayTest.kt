@@ -1,14 +1,33 @@
 package solitaire.app
 
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.unit.Density
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.writeBytes
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.collection.CollectionWords
-import solitaire.app.collection.TAB_WIDTH
 import solitaire.app.collection.Spin
+import solitaire.app.collection.TAB_WIDTH
 import solitaire.app.collection.VIEW_CENTER
 import solitaire.app.collection.slot
 import solitaire.app.families.MIN_HEIGHT
@@ -16,16 +35,6 @@ import solitaire.app.families.MIN_WIDTH
 import solitaire.app.ui.App
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
-import java.nio.file.Files
-import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
-import kotlin.math.abs
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 private val shots = System.getenv("SOLITAIRE_SHOTS")?.let(Path::of)
 private val SCALE = if (shots != null) 1.6f else 0.6f
@@ -119,5 +128,29 @@ class CollectionPlayTest {
         collection.back()
         assertEquals(Screen.Menu, app.screen)
         assertEquals(3, app.menuIndex, "la carte de la collection reste choisie")
+    }
+
+    /** Deux doigts s'écartent et tournent : la carte grossit et pivote à plat, sans se retourner ni se refermer. */
+    @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
+    @Test
+    fun `two fingers zoom and turn the open card`() {
+        val collection = app.collection
+        app.selectMenu(3); app.activateMenu()
+        collection.open(Member(Family.Pirate, 1))
+        wait(1.5f)
+        val center = Offset(VIEW_CENTER.x, VIEW_CENTER.y) * SCALE
+        fun fingers(type: PointerEventType, reach: Float, angle: Float, pressed: Boolean = true) {
+            val arm = Offset(cos(angle), sin(angle)) * reach * SCALE
+            scene.sendPointerEvent(type, listOf(center + arm, center - arm).mapIndexed { i, at -> ComposeScenePointer(PointerId(i.toLong()), at, pressed, PointerType.Touch) }, timeMillis = time / 1_000_000)
+            wait(.02f)
+        }
+        fingers(PointerEventType.Press, 80f, 0f)
+        for (i in 1..20) fingers(PointerEventType.Move, 80f + 4 * i, i * .03f)
+        fingers(PointerEventType.Release, 160f, .6f, pressed = false)
+        assertEquals(2f, collection.zoom, .15f, "la carte suit l'écart des doigts")
+        val turned = collection.spin.matrix()
+        assertEquals(.6f, atan2(turned[3], turned[0]), .1f, "et leur rotation")
+        assertTrue(turned[8] > .99f, "elle reste à plat")
+        assertNotNull(collection.opened)
     }
 }

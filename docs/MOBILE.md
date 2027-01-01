@@ -1,8 +1,7 @@
 # Adapter le jeu au mobile
 
-Ce qu'il faut changer pour qu'on joue au téléphone et à la tablette aussi bien qu'à l'ordinateur. État au 30 décembre
-2026 : le jeu se joue sur un iPhone 15, fluide presque partout. L'appui long y remplace le survol ; rien n'est encore
-adapté à la taille de l'écran.
+Ce qu'il faut changer pour qu'on joue au téléphone et à la tablette aussi bien qu'à l'ordinateur. État au 1er
+janvier 2027 : tout ce qui suit est fait, sauf [ce qu'il reste](#ce-quil-reste), qui demande surtout de vrais appareils.
 
 Ce document détaille le chantier 1 de la [feuille de route](FEUILLE-DE-ROUTE.md#1-préparer-le-mobile). Comme elle, tout
 y est proposé tant que ce n'est pas marqué « décidé ».
@@ -18,7 +17,7 @@ y est proposé tant que ce n'est pas marqué « décidé ».
 - **Aucun raccourci clavier affiché** sur mobile : ni les touches dans les boutons (« Entrée », « Échap », « R »,
   « A »), ni les lignes d'aide qui les nomment. Fait : `GameController(keyboard = …)` répond à « l'appareil a-t-il un
   clavier ? », oui seulement sur l'ordinateur. `LocalKeyboard` le transmet : `InkButton` tait alors sa touche, les
-  lignes d'aide du menu et de la collection disparaissent, et la carte du son ne parle plus de la touche S.
+  lignes d'aide du menu et de la collection disparaissent, et les réglages n'ont pas d'onglet « Commandes ».
 - **L'appui long remplace le survol**, le même sur tous les écrans. Fait : voir
   [le toucher](#le-survol-nexiste-pas).
 
@@ -131,35 +130,30 @@ et si elle le peut maintenant. Elle reste ouverte jusqu'à ce qu'on touche à c�
 ### Les gestes
 
 - **Glisser une carte** : le doigt la cache. La carte prise doit se placer au-dessus du doigt.
-- **La collection** se règle aujourd'hui à la souris et au clavier. Glisser fait tourner la carte, comme au doigt. Les
-  autres gestes sont à remplacer :
+- **La collection** : fait. Glisser fait tourner la carte, à la souris comme au doigt. Les autres gestes :
 
-  | Aujourd'hui | Sur mobile |
+  | À la souris et au clavier | Au doigt |
   |---|---|
   | Maj + glisser : pivoter | Tourner à deux doigts |
   | Molette, `+` et `−` : zoomer | Pincer |
-  | Double-clic : remettre droite | Toucher deux fois (le code compte déjà les appuis, à vérifier au doigt) |
+  | Double-clic : remettre droite | Toucher deux fois |
   | `Tab`, `1` à `5` : changer d'onglet | Toucher l'onglet |
 
-- **Revenir en arrière** : Échap n'existe pas. Chaque écran doit avoir son bouton de retour visible, ce qui est déjà le
-  cas presque partout (« Menu », « Retour »). Android a en plus son geste de retour, à brancher sur le même chemin.
-- **Les commandes qu'on n'a qu'au clavier** : changer le son à tout moment (touche S, que les réglages annoncent),
-  piocher au solitaire avec Espace. Le son a sa carte dans les réglages ; la pioche se touche déjà.
+- **Revenir en arrière** : chaque écran a son bouton de retour (« Menu », « Retour »). Le geste de retour d'Android suit le
+  même chemin que la touche Échap, et ne quitte le jeu que depuis le menu.
+- **La marge des tables** passe à droite si le joueur le demande : [les réglages](REGLAGES.md#jeu).
 
 ## 4. Les textes
 
-Les textes qui nomment la souris ou le clavier, à réécrire ou à choisir selon l'appareil :
+Les textes qui nomment la souris ou le clavier ont été réécrits, ou se choisissent selon l'appareil :
 
 - **Lignes d'aide**, cachées sans clavier (fait) :
   - « Flèches pour choisir, Entrée pour jouer » et « Flèches pour choisir, Entrée pour valider, Échap pour revenir »
     (`MenuScreen.kt`) ;
   - « Flèches pour choisir, Entrée pour ouvrir, Tab pour changer d'onglet, Échap pour revenir » et « Glisser : tourner.
-    Maj + glisser : pivoter. Molette : zoomer. Double-clic : remettre droite. » (`CollectionWords.kt`). La seconde
-    reviendra au doigt, avec les gestes de la collection ;
-  - « Touche S, à tout moment. » (`GameController.kt`), remplacée par ce que le son coupe.
-- **« Clique… »**, sept fois, à remplacer par « Touche… » ou un mot qui vaut pour les deux : le passe-droit et la carte
-  à demander (`Words.kt`, `LadyScene.kt`, `FamilyController.kt`), les cartes à placer (`BattleScene.kt`), les estrades
-  (`JourneyWords.kt`, fait).
+    Maj + glisser : pivoter. Molette : zoomer. Double-clic : remettre droite. » (`CollectionWords.kt`). Au
+    doigt, la seconde devient « Glisse pour la tourner, pince pour l'agrandir. »
+- **« Clique… »** n'existe plus : « choisis », « active », qui valent pour la souris comme pour le doigt (fait).
 - **Les touches dans les boutons** (le paramètre `shortcut` d'`InkButton`) : « Entrée », « Échap », « R », « A ».
   Cachées sans clavier (fait).
 
@@ -192,7 +186,7 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   essayé.
 - **Mettre en pause** : quand l'application passe en arrière-plan, arrêter les animations et le son, puis reprendre au
   retour. Les sauvegardes, elles, sont déjà écrites après chaque coup : fermer l'application ne perd rien.
-- **L'énergie** : le fond animé du solitaire, les bougies et les marionnettes redessinent sans cesse, jusqu'à 120 images
+- **L'énergie** : le réglage « Économie d'énergie » immobilise les personnages au repos. Le fond animé du solitaire, les bougies et les marionnettes redessinent sans cesse, jusqu'à 120 images
   par seconde sur les écrans ProMotion (`CADisableMinimumFrameDurationOnPhone`). À mesurer sur un appareil ; au besoin,
   limiter à 60, ou ralentir quand rien ne bouge.
 - **La mémoire** : les images décodées restent en mémoire pour toute la partie, et celles de la collection sont trois
@@ -221,15 +215,14 @@ Un défilement doit se faire au doigt, à la molette et au clavier, et ne pas se
   arrière-plan.
 - **Installer sur un vrai iPhone** : le projet Xcode a son équipe de signature. Avec un compte Apple gratuit,
   l'application installée expire au bout de sept jours.
-- **L'icône et l'écran de lancement** : l'application n'a pas encore d'icône sur iOS ; `packaging/icon.icns` peut servir
-  de base. L'écran de lancement devrait avoir la couleur du rideau, pour ne pas flasher en blanc.
+- **L'icône** : faite, sur iOS comme sur Android. L'écran de lancement devrait avoir la couleur du rideau, pour ne pas
+  flasher en blanc.
 - **Les sauvegardes sur iOS** vont dans les réglages de l'application (`NSUserDefaults`) : à vérifier sur un appareil
   qu'elles survivent à une mise à jour.
-- **Les vibrations** : rien n'y oblige, mais une petite vibration à la pose d'une carte ou à une victoire se sent bien
-  au téléphone.
+- **Les vibrations** : fait, sur téléphone. Légère à la pose d'une carte, plus ferme pour un refus, forte à une victoire
+  (`Hardware.kt`). À sentir sur un vrai appareil : un simulateur ne vibre pas.
 - **Android** : le jeu s'y lance et s'y joue, vu dans l'émulateur d'un Pixel 9 (Android 16) : le menu, le classique,
-  l'aventure et une table. Il demande Android 10, pour le calque qui garde les décors peints. Restent son geste de
-  retour, qui quitte le jeu, ses encoches, le son, à écouter, et le fond animé du solitaire, uni avant Android 13. Pas encore
+  l'aventure et une table. Il demande Android 10, pour le calque qui garde les décors peints. Restent le son, à écouter, et le fond animé du solitaire, uni avant Android 13. Pas encore
   essayé sur un vrai téléphone, ni mesuré.
 
 ## Dans quel ordre
@@ -247,4 +240,11 @@ faire proprement, une seule fois, sur les deux systèmes.
 5. **Fait : la taille sur téléphone**, sur tous les écrans : la table, la bataille, la carte de l'aventure, le menu, la
    collection avec le détail d'une carte, et le solitaire classique. Ce dernier grandit par pixels entiers : sa scène est
    parfois plus petite qu'ailleurs, et ses textes grossissent donc davantage.
-6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.
+6. **Fait : les réglages**, les gestes de la collection, les vibrations et le geste de retour d'Android.
+
+## Ce qu'il reste
+
+- **Sur un vrai iPhone** : les vibrations, le pincement dans la collection, et les sauvegardes après une mise à jour.
+- **Sur un vrai téléphone Android** : tout, dont le son et les vibrations. Il n'a tourné que dans l'émulateur.
+- **Les mesures** : ce que « Économie d'énergie » fait gagner, et la mémoire prise par les images.
+- **La barre d'accueil d'iOS** : la masquer en jeu, et donner au jeu les gestes qui partent des bords.

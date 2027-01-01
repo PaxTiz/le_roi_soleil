@@ -19,7 +19,7 @@ import solitaire.engine.families.Rival
 internal fun StudyScene(controller: FamilyController, who: Member, layout: FamilyLayout) {
     val handheld = layout.margin.handheld
     val margin = Offset((layout.width - MIN_WIDTH) / 2, (layout.height - MIN_HEIGHT) / 2)
-    Viewer(controller.album, who, margin) {
+    Viewer(controller.album, who, margin, handheld) {
         CardPanel(who, margin, handheld, controller.album::close) {
             Fact("Où elle va", who, listOfNotNull(Words.destination(who), Words.SEALED.takeIf { who in layout.sealed }))
             Fact(CollectionWords.SOLITAIRE, who, listOfNotNull(Words.skill(who.age), readiness(controller, who)))

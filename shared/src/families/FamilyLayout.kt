@@ -40,25 +40,30 @@ class FamilyLayout(val state: TableState, val width: Float, val height: Float, v
     /** Le bas du tapis. */
     val felt = height - 6 - 12 - TableTop.RIM
 
+    /** Le bord gauche de la marge, et les deux bords du plateau. */
+    val rail = if (margin.right) width - margin.width else 0f
+    val left = if (margin.right) 8f else margin.width
+    val right = if (margin.right) width - margin.width else width - 8
+
     /** À gauche, le plateau d'argent : la pioche et la défausse. */
-    val stock = Offset(margin.width + 46, TOP)
+    val stock = Offset(left + 46, TOP)
     val waste = Offset(stock.x + CARD_WIDTH + 8, TOP)
 
     /** À droite, les niches taillées dans le bois. */
-    fun home(family: Family) = Offset(width - 24 - CARD_WIDTH - (Family.entries.size - 1 - family.ordinal) * (CARD_WIDTH + 14), TOP)
+    fun home(family: Family) = Offset(right - 16 - CARD_WIDTH - (Family.entries.size - 1 - family.ordinal) * (CARD_WIDTH + 14), TOP)
 
     private val step = ((width - margin.width - 112 - CARD_WIDTH) / (state.columns.size - 1)).coerceAtMost(if (margin.handheld == null) WIDEST_STEP else CLOSE_STEP)
-    private val first = (margin.width + width - 8 - CARD_WIDTH - step * (state.columns.size - 1)) / 2
+    private val first = (left + right - CARD_WIDTH - step * (state.columns.size - 1)) / 2
     fun column(index: Int) = Offset(first + index * step, tableau)
     val lanes = state.columns.indices.map { column(it).x }
-    fun hostage(index: Int) = Offset(margin.middle - 84 + index * 92f, margin.cage)
+    fun hostage(index: Int) = Offset(rail + margin.middle - 84 + index * 92f, margin.cage)
 
     /** La main de la Dame, en éventail dans la marge : plus elle a de cartes, plus elles se serrent. */
     fun inHand(index: Int, count: Int): Offset {
         val step = if (count <= 1) 0f else ((margin.width - 34 - CARD_WIDTH * HOSTAGE_SCALE) / (count - 1)).coerceAtMost(44f)
         val width = step * (count - 1) + CARD_WIDTH * HOSTAGE_SCALE
         val middle = (count - 1) / 2f
-        return Offset(margin.middle - width / 2 + index * step, margin.hand + 2.2f * (index - middle) * (index - middle))
+        return Offset(rail + margin.middle - width / 2 + index * step, margin.hand + 2.2f * (index - middle) * (index - middle))
     }
 
     private val steps: List<Pair<Float, Float>> = state.columns.map { column ->

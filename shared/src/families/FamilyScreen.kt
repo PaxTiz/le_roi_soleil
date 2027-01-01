@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -76,26 +79,26 @@ import solitaire.app.kit.InkButton
 import solitaire.app.kit.Legible
 import solitaire.app.kit.LocalBleed
 import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.LocalMotion
 import solitaire.app.kit.Pane
 import solitaire.app.kit.PaneHead
 import solitaire.app.kit.Say
 import solitaire.app.kit.Scrolling
-import solitaire.app.kit.SettingRows
-import solitaire.app.kit.Tabs
+import solitaire.app.kit.SettingsPane
 import solitaire.app.kit.Veil
 import solitaire.app.kit.at
 import solitaire.app.kit.atMost
+import solitaire.app.kit.grown
 import solitaire.app.kit.panel
 import solitaire.app.kit.paper
+import solitaire.app.settings.Command
+import solitaire.app.settings.LocalSettings
 import solitaire.engine.families.Action
 import solitaire.engine.families.BABY
 import solitaire.engine.families.Camp
 import solitaire.engine.families.Family
 import solitaire.engine.families.Member
 import solitaire.engine.families.Rival
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
 
 private const val DRAG_THRESHOLD = 5f
 
@@ -111,7 +114,7 @@ fun FamilyScreen(controller: FamilyController) {
         val reach = height - bleed.floor / scale
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Box(Modifier.fillMaxSize()) {
-                val margin = remember(width, scale, bleed.dp) { Margin.of(width, scale, bleed.dp) }
+                val margin = LocalRightSide.current.let { right -> remember(width, scale, bleed.dp, right) { Margin.of(width, scale, bleed.dp, right) } }
                 val handheld = margin.handheld
                 val layout = remember(controller.shown, width, height, margin) { FamilyLayout(controller.shown, width, height, margin) }
                 // Le plateau ne dépend que de la taille de la fenêtre : il ne se redessine pas à chaque coup.
@@ -282,6 +285,7 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
     val position = remember { Animatable(layout.stock, Offset.VectorConverter) }
     val flip = remember { Animatable(0f) }
     val size = remember { Animatable(1f) }
+    val motion = LocalMotion.current
     var dealt by remember { mutableIntStateOf(-1) }
     val won = layout.state.won
     val open = place.side != Side.Back
@@ -295,11 +299,11 @@ private fun CardView(controller: FamilyController, layout: FamilyLayout, who: Me
             dealt = controller.dealNumber
             position.snapTo(layout.stock)
             flip.snapTo(0f)
-            if (place.at != layout.stock) delay(120L + place.order * 22)
-        } else if (won) delay(who.age * 130L + who.family.ordinal * 45)
-        val move = tween<Offset>(260, easing = FastOutSlowInEasing)
-        launch { size.animateTo(place.scale, tween(260)) }
-        launch { flip.animateTo(if (open) 1f else 0f, tween(240)) }
+            if (place.at != layout.stock) delay(motion.ms(120 + place.order * 22).toLong())
+        } else if (won) delay(motion.ms(who.age * 130 + who.family.ordinal * 45).toLong())
+        val move = tween<Offset>(motion.ms(260), easing = FastOutSlowInEasing)
+        launch { size.animateTo(place.scale, tween(motion.ms(260))) }
+        launch { flip.animateTo(if (open) 1f else 0f, tween(motion.ms(240))) }
         position.animateTo(place.at, move)
     }
 
@@ -357,26 +361,27 @@ private fun ValetRail(controller: FamilyController, layout: FamilyLayout, height
     val state = controller.state
     val margin = layout.margin
     val phone = margin.handheld != null
-    Box(Modifier.width(margin.width.dp).height(height.dp)) {
+    Box(Modifier.at(layout.rail, 0f).width(margin.width.dp).height(height.dp)) {
         // Sa bouche bouge tant que sa réplique s'écrit.
         val typing = rememberTyping(controller.speech, Voice.Valet)
         // À chaque donne, il surgit derrière le bord de la table.
         val rise = remember { Animatable(0f) }
+        val motion = LocalMotion.current
         LaunchedEffect(controller.dealNumber) {
             rise.snapTo(0f)
-            rise.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
+            rise.animateTo(1f, motion.glide(spring(dampingRatio = 0.55f, stiffness = 260f)))
         }
         val k = margin.figure
         Box(Modifier.at(margin.niche + 32 * k, 0f).size((186 * k).dp, (256 * k).dp).clipToBounds()) {
             Valet(controller.mood, 186 * k, 226 * k, Modifier.at(0f, (34f + 240 * (1 - rise.value)) * k), talking = !typing.done)
         }
-        Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it, margin); TableTop.bars(it, layout) } }
+        Canvas(Modifier.fillMaxSize()) { stage(Offset(-layout.rail, 0f)) { TableTop.ledge(it, layout); TableTop.bars(it, layout) } }
         // Tant que la cage est vide, un écriteau dit à quoi elle sert.
         if (state.hostages.isEmpty()) Box(Modifier.at(14f, margin.cage + 32).width((margin.width - 28).dp), contentAlignment = Alignment.Center) { Say("Otages", 16, Modifier.paper(Ink.PaperSoft, 7).padding(horizontal = 11.dp, vertical = 3.dp), Ink.Line) }
         val cards = state.patience
         Say(
             if (state.over) "" else if (state.imposed) "Il passera son tour" else if (cards == 1) "Il joue à la prochaine carte" else "Il joue dans $cards cartes",
-            17, Modifier.at(14f, if (phone) 260f else 368f).width((margin.width - 28).dp), if (cards == 1 && !state.imposed) Ink.Gold else Ink.Paper, TextAlign.Center,
+            17, Modifier.at(14f, if (phone) 260f else 368f).width((margin.width - 28).dp), if (cards == 1 && !state.imposed) Ink.Gold else Ink.Paper, TextAlign.Center, fit = true,
         )
         Commands(controller, margin, passAt = 535f)
         Utterance(controller, typing, margin, at = 276f)
@@ -387,7 +392,9 @@ private fun ValetRail(controller: FamilyController, layout: FamilyLayout, height
 @Composable
 internal fun Utterance(controller: FamilyController, typing: Typing, margin: Margin, at: Float) {
     if (margin.handheld == null) {
-        Speech(typing, 16, Modifier.at(18f, at).width(214.dp).paper().padding(horizontal = 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
+        // En grand, la bulle prend toute la marge, et grossit un peu moins : dessous, le décompte doit rester lisible.
+        val large = grown() > 1f
+        Speech(typing, if (large) 15 else 16, Modifier.at(if (large) 12f else 18f, at).width(if (large) 226.dp else 214.dp).paper().padding(horizontal = if (large) 9.dp else 12.dp, vertical = 9.dp), Ink.Line, TextAlign.Center)
         return
     }
     var said by remember(typing) { mutableStateOf(false) }
@@ -437,15 +444,15 @@ internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, pas
         return
     }
     if (passes > 0) {
-        InkButton(pass, Modifier.at(22f, passAt).width(206.dp), if (armed) null else "P", fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
+        InkButton(pass, Modifier.at(22f, passAt).width(206.dp), Command.Pass.takeIf { !armed }, fill = if (armed) Color.White else Ink.Gold) { controller.togglePass() }
         Canvas(Modifier.at(10f, passAt - 12).size(30.dp)) { seal(center, 13.dp.toPx()) }
     }
     Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 24.dp).width(206.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         val button = Modifier.fillMaxWidth()
-        InkButton("Indice", button, "H") { controller.hint() }
-        InkButton("Annuler", button, "Z", enabled = controller.canUndo) { controller.undo() }
-        InkButton("Infos", button, "R") { controller.openRules() }
-        InkButton(exit, button, "Échap") { controller.back() }
+        InkButton("Indice", button, Command.Hint) { controller.hint() }
+        InkButton("Annuler", button, Command.Undo, enabled = controller.canUndo) { controller.undo() }
+        InkButton("Infos", button, Command.Infos) { controller.openRules() }
+        InkButton(exit, button, Command.Back) { controller.back() }
     }
 }
 
@@ -468,7 +475,7 @@ private fun InfoLine(controller: FamilyController, layout: FamilyLayout, width: 
         )
         else -> return
     }
-    Box(Modifier.at(layout.margin.width, height - 110).size((width - layout.margin.width).dp, 100.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.at(if (layout.margin.right) 0f else layout.margin.width, height - 110).size((width - layout.margin.width).dp, 100.dp), contentAlignment = Alignment.BottomCenter) {
         Column(Modifier.paper().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             for (line in lines) Say(line, 17, color = Ink.Line)
         }
@@ -497,16 +504,13 @@ private fun Discovery(controller: FamilyController, handheld: Handheld?) = Veil 
 /** Un seul panneau pour ce qui ne sert pas à chaque coup : les règles et les réglages. */
 @Composable
 private fun Infos(controller: FamilyController, handheld: Handheld?) {
-    var tab by remember { mutableIntStateOf(0) }
+    val settings = LocalSettings.current ?: return
     Veil(onClick = controller::closeRules) {
         // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
         Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) {
-            Pane(
-                Modifier.width(if (handheld == null) 940.dp else 1130.dp),
-                PaddingValues(start = 38.dp, end = 38.dp, top = if (handheld == null) 28.dp else 20.dp, bottom = if (handheld == null) 34.dp else 24.dp),
-                state = key(tab) { rememberScrollState() },
-                head = { PaneHead(controller::closeRules) { Tabs(listOf("Règles", "Réglages"), tab) { tab = it } } },
-            ) { if (tab == 0) for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line) else SettingRows() }
+            SettingsPane(settings, Modifier.width(if (handheld == null) 940.dp else 1130.dp), controller::closeRules) {
+                for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line)
+            }
         }
     }
 }

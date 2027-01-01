@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,11 +40,12 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import solitaire.app.CHRONO
@@ -65,6 +67,8 @@ import solitaire.app.collection.CollectionScreen
 import solitaire.app.displayShape
 import solitaire.app.families.FamilyArt
 import solitaire.app.families.FamilyScreen
+import solitaire.app.families.LocalLively
+import solitaire.app.families.LocalRightSide
 import solitaire.app.families.LocalSound
 import solitaire.app.families.paneling
 import solitaire.app.journey.JourneyScreen
@@ -75,18 +79,23 @@ import solitaire.app.kit.Ink
 import solitaire.app.kit.InkButton
 import solitaire.app.kit.Legible
 import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalGrowth
 import solitaire.app.kit.LocalHandheld
 import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.LocalMotion
 import solitaire.app.kit.LocalPaneScroll
-import solitaire.app.kit.LocalSettings
 import solitaire.app.kit.Pane
 import solitaire.app.kit.PaneHead
 import solitaire.app.kit.Say
-import solitaire.app.kit.SettingRows
+import solitaire.app.kit.SettingsPane
 import solitaire.app.kit.Veil
 import solitaire.app.kit.at
 import solitaire.app.kit.atMost
+import solitaire.app.kit.grown
 import solitaire.app.kit.paper
+import solitaire.app.settings.Command
+import solitaire.app.settings.LocalKeys
+import solitaire.app.settings.LocalSettings
 import solitaire.app.tourAsked
 
 /**
@@ -95,7 +104,18 @@ import solitaire.app.tourAsked
  */
 @Composable
 fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawing, shape: DisplayShape = displayShape()) {
-    CompositionLocalProvider(LocalSound provides controller.sound, LocalSettings provides controller.settings, LocalKeyboard provides controller.keyboard, LocalPaneScroll provides controller.panes) {
+    val settings = controller.settings
+    CompositionLocalProvider(
+        LocalSound provides controller.sound,
+        LocalSettings provides settings,
+        LocalMotion provides settings.motion,
+        LocalKeys provides settings.keys,
+        LocalKeyboard provides controller.keyboard,
+        LocalPaneScroll provides controller.panes,
+        LocalGrowth provides settings::grown,
+        LocalRightSide provides settings.rightSide,
+        LocalLively provides (LocalLively.current && !settings.thrifty),
+    ) {
         Soundtrack(controller)
         if (!DEV) return@CompositionLocalProvider Game(controller, safe, shape)
         Box(Modifier.fillMaxSize()) {
@@ -105,12 +125,13 @@ fun App(controller: GameController, safe: WindowInsets = WindowInsets.safeDrawin
     }
 }
 
-/** La musique suit le jeu, et se tait quand il n'est plus à l'écran. */
+/** La musique suit le jeu, et se tait quand il n'est plus à l'écran ou, sur ordinateur, quand une autre fenêtre passe devant. */
 @Composable
 private fun Soundtrack(controller: GameController) {
     LaunchedEffect(controller) { snapshotFlow { controller.tune }.collect(controller.sound::play) }
-    LifecycleStartEffect(controller) {
-        controller.sound.wake()
+    val behind = controller.window != null && controller.settings.quietBehind && !LocalWindowInfo.current.isWindowFocused
+    LifecycleStartEffect(controller, behind) {
+        if (!behind) controller.sound.wake()
         onStopOrDispose { controller.sound.sleep() }
     }
 }
@@ -162,7 +183,8 @@ private fun CurrentScreen(controller: GameController) {
         val handheld = Handheld.of(wide, unit / ClassicTable.UNITS, LocalDensity.current.density, most = 1.75f)
         val rail = if (handheld == null) ClassicTable.RAIL
         else (230 * handheld.text / ClassicTable.UNITS).toInt().coerceIn(ClassicTable.RAIL, ClassicTable.RAIL + art.width - ClassicTable.EXTRA_WIDTH - BoardLayout.MIN_WIDTH)
-        val felt = ClassicTable.felt(art, rail)
+        val right = LocalRightSide.current
+        val felt = ClassicTable.felt(art, rail, right)
 
         // Pas dans un effet : la table doit être prête avant d'être dessinée.
         remember(controller, unit, width, height) { controller.resize(felt.width, felt.height) }
@@ -171,12 +193,12 @@ private fun CurrentScreen(controller: GameController) {
         val windowButtons = with(LocalDensity.current) { 38.dp.toPx() } / unit * ClassicTable.UNITS
         // Tout se mesure en unités de table, comme chez les familles ; les cartes, elles, restent en pixels d'art.
         CompositionLocalProvider(LocalPixel provides unit, LocalDensity provides Density(unit / ClassicTable.UNITS, 1f)) {
-            Canvas(Modifier.fillMaxSize().paneling(LocalBleed.current).graphicsLayer()) { frame(art, rail) }
+            Canvas(Modifier.fillMaxSize().paneling(LocalBleed.current).graphicsLayer()) { frame(art, rail, right) }
             val feltPlace = Modifier.offset(px(felt.left), px(felt.top)).size(px(felt.width), px(felt.height))
             Backdrop(controller.stage, unit, 0, feltPlace.clip(RoundedCornerShape(ClassicTable.FELT_CORNER.dp)))
-            Canvas(Modifier.fillMaxSize().graphicsLayer()) { trim(art, rail) }
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) { trim(art, rail, right) }
             AnimationLoop(controller.stage)
-            Legible(handheld) { Rail(controller, rail * ClassicTable.UNITS, art.height * ClassicTable.UNITS, if (handheld == null) maxOf(26f, windowButtons) else 20f) }
+            Legible(handheld) { Rail(controller, if (right) (art.width - rail) * ClassicTable.UNITS else 0f, rail * ClassicTable.UNITS, art.height * ClassicTable.UNITS, if (handheld == null) maxOf(26f, windowButtons) else 20f) }
             Box(feltPlace) {
                 BoardView(controller, unit, Modifier.fillMaxSize())
                 if (controller.noHint) Legible(handheld) { NoHintBanner(Modifier.align(Alignment.BottomCenter)) }
@@ -186,14 +208,14 @@ private fun CurrentScreen(controller: GameController) {
     }
 }
 
-/** Le mur, à gauche : la partie en cours, et les commandes. */
+/** Le mur : la partie en cours, et les commandes. */
 @Composable
-private fun Rail(controller: GameController, width: Float, height: Float, top: Float) {
+private fun Rail(controller: GameController, left: Float, width: Float, height: Float, top: Float) {
     val scope = rememberCoroutineScope()
     val idle = !controller.finishing
     val handheld = LocalHandheld.current
     Column(
-        Modifier.at(22f, top).width((width - 44).dp).height((height - top - if (handheld == null) 24 else 9).dp),
+        Modifier.at(left + 22, top).width((width - 44).dp).height((height - top - if (handheld == null) 24 else 9).dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -203,7 +225,7 @@ private fun Rail(controller: GameController, width: Float, height: Float, top: F
         ScoreCard(controller)
         Spacer(Modifier.weight(1f))
         val button = Modifier.fillMaxWidth()
-        val finish = @Composable { if (controller.finishPlan != null && idle) InkButton("Finir", button, "F", primary = true) { scope.launch { controller.finish() } } }
+        val finish = @Composable { if (controller.finishPlan != null && idle) InkButton("Finir", button, Command.Finish, primary = true) { scope.launch { controller.finish() } } }
         if (handheld != null) {
             Column(verticalArrangement = Arrangement.spacedBy(handheld.stack.dp)) {
                 finish()
@@ -220,11 +242,11 @@ private fun Rail(controller: GameController, width: Float, height: Float, top: F
             return@Column
         }
         finish()
-        InkButton("Indice", button, "H", enabled = idle) { controller.hint() }
-        InkButton("Annuler", button, "Z", enabled = controller.canUndo && idle) { controller.undo() }
-        InkButton("Nouvelle", button, "N", enabled = idle) { controller.openNewGame() }
-        InkButton("Réglages", button, "R", enabled = idle) { controller.openSettings() }
-        InkButton("Menu", button, "Échap", enabled = idle) { controller.openMenu() }
+        InkButton("Indice", button, Command.Hint, enabled = idle) { controller.hint() }
+        InkButton("Annuler", button, Command.Undo, enabled = controller.canUndo && idle) { controller.undo() }
+        InkButton("Nouvelle", button, Command.NewGame, enabled = idle) { controller.openNewGame() }
+        InkButton("Réglages", button, Command.Infos, enabled = idle) { controller.openSettings() }
+        InkButton("Menu", button, Command.Back, enabled = idle) { controller.openMenu() }
     }
 }
 
@@ -291,13 +313,10 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
         if (!ready) return
     }
     // Un panneau grandit avec son texte.
-    val width = (520 * (LocalHandheld.current?.text ?: 1f)).dp
+    val width = (520 * grown()).dp
     if (dialog == Dialog.Settings) return Veil(onClick = controller::closeDialog) {
-        Pane(
-            Modifier.width(width * 1.2f).atMost(.84f),
-            PaddingValues(start = 34.dp, end = 34.dp, top = 24.dp, bottom = 24.dp),
-            head = { PaneHead(controller::closeDialog) { Say("Réglages", 32, color = Ink.Line) } },
-        ) { SettingRows() }
+        // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
+        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(controller.settings, Modifier.width(maxOf(width * 1.2f, 740.dp)), controller::closeDialog) }
     }
     // Laisse voir les cartes rebondir derrière l'écran de victoire.
     Veil(alpha = if (victory) 0.15f else 0.6f, onClick = controller::closeDialog) {

@@ -13,6 +13,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.writeBytes
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.art.CARD_W
 import solitaire.app.board.ClassicTable
@@ -45,13 +52,6 @@ import solitaire.engine.families.Place
 import solitaire.engine.families.Rival
 import solitaire.engine.families.Spot
 import solitaire.engine.families.TableRules
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 private val shots = System.getenv("SOLITAIRE_SHOTS")?.let(Path::of)?.resolve("doigt")
 
@@ -234,14 +234,14 @@ class TouchTest {
             on.press("J'ai compris")
             assertFalse(table.rulesOpen)
             on.press("Infos"); on.wait(.2f); on.shot("infos")
-            on.press("Réglages"); on.wait(.2f); on.shot("reglages")
-            on.slide("Volume", .5f, .3f); on.shot("volume")
-            assertEquals(30f, on.app.level.toFloat(), 2f, "le curseur suit le doigt")
-            on.slide("Volume", .7f, .7f)
-            assertEquals(70f, on.app.level.toFloat(), 2f, "toucher le rail y amène le curseur")
-            val chosen = on.app.level
-            on.slide("Volume", .3f, .3f, down = 60f)
-            assertEquals(chosen, on.app.level, "un doigt qui descend fait défiler, il ne règle rien")
+            on.press("Son"); on.wait(.2f); on.shot("reglages")
+            on.slide("Volume général", .5f, .3f); on.shot("volume")
+            assertEquals(30f, on.app.settings.general.level.toFloat(), 2f, "le curseur suit le doigt")
+            on.slide("Volume général", .7f, .7f)
+            assertEquals(70f, on.app.settings.general.level.toFloat(), 2f, "toucher le rail y amène le curseur")
+            val chosen = on.app.settings.general.level
+            on.slide("Volume général", .3f, .3f, down = 60f)
+            assertEquals(chosen, on.app.settings.general.level, "un doigt qui descend fait défiler, il ne règle rien")
             on.press("Fermer")
             assertFalse(table.rulesOpen)
             on.wait(2.5f); on.shot("valet")
@@ -495,11 +495,11 @@ class TouchTest {
                 for ((card, screen, option) in listOf(
                     Triple("L'aventure", Screen.Adventure, "Reprendre l'aventure"),
                     Triple("Le classique", Screen.Classic, "Pioche 3"),
-                    Triple("Réglages", Screen.Settings, "Volume"),
+                    Triple("Réglages", Screen.Settings, null),
                 )) {
                     on.press(card); on.wait(1f)
                     assertEquals(screen, on.app.screen)
-                    assertTrue(on.app.menu.any { it.label == option })
+                    if (option != null) assertTrue(on.app.menu.any { it.label == option })
                     on.shot("menu-${screen.name}")
                     on.press("Retour"); on.wait(1f)
                     assertEquals(Screen.Menu, on.app.screen)
@@ -559,8 +559,8 @@ class TouchTest {
                 on.press("Pioche 3"); on.wait(2.5f); on.shot("classique")
                 on.press("Indice"); on.wait(.2f)
                 on.press("Réglages"); on.wait(.3f); on.shot("classique-reglages")
-                on.slide("Volume", .8f, .3f)
-                assertTrue(on.app.level in 25..35, "le son est à ${on.app.level}")
+                on.slide("Volume général", .8f, .3f)
+                assertTrue(on.app.settings.general.level in 25..35, "le son est à ${on.app.settings.general.level}")
                 on.press("Fermer")
                 assertNull(on.app.dialog)
                 on.press("Menu")

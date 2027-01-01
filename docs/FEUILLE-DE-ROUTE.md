@@ -1,6 +1,6 @@
 # Feuille de route
 
-Ce qu'il reste à faire, dans quel ordre, et pourquoi. État au 30 décembre 2026.
+Ce qu'il reste à faire, dans quel ordre, et pourquoi. État au 1er janvier 2027.
 
 Les règles et les décisions du jeu restent dans [CONCEPTION.md](CONCEPTION.md). Ici, **tout est proposé** tant que ce
 n'est pas marqué « décidé ». Quand un chantier se termine, ses décisions passent dans la conception et il se réduit à
@@ -11,9 +11,8 @@ une ligne ici.
 **Jouable** : l'aventure en deux actes, avec une carte tirée au hasard et un caprice par boss ; les deux adversaires à une
 table seule ; la collection ; le solitaire classique. Les tests passent.
 
-**Prochaine étape** : [préparer le mobile](#1-préparer-le-mobile). Le jeu se lance sur un iPhone et sur Android ; ce
-qu'il reste à adapter est détaillé dans [MOBILE.md](MOBILE.md) : les corrections mobiles, faites une seule fois pour les
-deux systèmes.
+**Prochaine étape** : [la boucle du jeu](#2-la-boucle-du-jeu). Le mobile est préparé, et les [réglages](REGLAGES.md) sont
+faits : ce qu'il reste à essayer sur de vrais appareils est dans [MOBILE.md](MOBILE.md#ce-quil-reste).
 
 **À juger en jouant** :
 
@@ -124,7 +123,8 @@ taille de l'écran**.
 6. **Fait** : remplacer le survol. Garder le doigt posé montre l'aide, et le lever ne joue alors rien ; toucher joue,
    glisser déplace. Le même geste sur tous les écrans (`Pointer.kt`) ; la souris garde son survol.
 7. **Fait** : l'interface à la taille du téléphone, sur tous les écrans. Les contrôles sont les mêmes partout et vivent
-   dans `shared/src/kit/`. La carte de l'aventure n'ouvre pas encore les réglages en pleine partie. Les réglages à ajouter, et leurs contrôles : [REGLAGES.md](REGLAGES.md).
+   dans `shared/src/kit/`. Les réglages s'ouvrent de partout,
+   carte de l'aventure comprise : [REGLAGES.md](REGLAGES.md).
 
 Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
 

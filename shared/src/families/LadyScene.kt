@@ -55,11 +55,11 @@ internal fun LadyRail(controller: FamilyController, layout: FamilyLayout, height
     val state = controller.state
     val margin = layout.margin
     val phone = margin.handheld != null
-    Box(Modifier.width(margin.width.dp).height(height.dp)) {
+    Box(Modifier.at(layout.rail, 0f).width(margin.width.dp).height(height.dp)) {
         val typing = rememberTyping(controller.speech, Voice.Lady)
         val k = margin.figure
         Lady(controller.mood, 184 * k, 224 * k, Modifier.at(margin.niche + 33 * k, 26 * k), talking = !typing.done)
-        Canvas(Modifier.fillMaxSize()) { stage(Offset.Zero) { TableTop.ledge(it, margin) } }
+        Canvas(Modifier.fillMaxSize()) { stage(Offset(-layout.rail, 0f)) { TableTop.ledge(it, layout) } }
         val cards = state.patience
         Say(
             when {
@@ -69,7 +69,7 @@ internal fun LadyRail(controller: FamilyController, layout: FamilyLayout, height
                 cards == 1 -> "Elle joue à la prochaine carte"
                 else -> "Elle joue dans $cards cartes"
             },
-            17, Modifier.at(14f, if (phone) 260f else 392f).width((margin.width - 28).dp), if (cards == 1 || state.asking) Ink.Gold else Ink.Paper, TextAlign.Center,
+            17, Modifier.at(14f, if (phone) 260f else 392f).width((margin.width - 28).dp), if (cards == 1 || state.asking) Ink.Gold else Ink.Paper, TextAlign.Center, fit = true,
         )
         // Le compte de sa main : à huit, elle a gagné.
         val full = TableState.FULL_HAND
@@ -102,7 +102,7 @@ internal fun AskScene(controller: FamilyController, layout: FamilyLayout, width:
     val state = controller.state
     val notes = state.notebook
     Box(
-        Modifier.at(rail, 0f).size((width - rail).dp, height.dp).graphicsLayer { alpha = arrival.value }
+        Modifier.at(if (layout.margin.right) 0f else rail, 0f).size((width - rail).dp, height.dp).graphicsLayer { alpha = arrival.value }
             .background(Ink.Line.copy(alpha = 0.55f)).clickable(interactionSource = null, indication = null) {},
         contentAlignment = Alignment.Center,
     ) {
@@ -113,7 +113,7 @@ internal fun AskScene(controller: FamilyController, layout: FamilyLayout, width:
             if (size == 1f) 9.dp else 12.dp,
             head = { Say("Dans la famille…, je voudrais…", 30, color = Ink.Line) },
         ) {
-            Say("Clique sur la carte à lui demander. Si elle l'a, elle te la donne et tu redemandes.", 17, color = Ink.Line.copy(alpha = 0.8f))
+            Say("Choisis la carte à lui demander. Si elle l'a, elle te la donne et tu redemandes.", 17, color = Ink.Line.copy(alpha = 0.8f))
             for (family in Family.entries) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
                 Column(Modifier.width(label.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Say(Words.family(family).replaceFirstChar(Char::uppercase), 20, color = family.color)

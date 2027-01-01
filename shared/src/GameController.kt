@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import solitaire.app.art.Palette
 import solitaire.app.board.BoardLayout
@@ -20,6 +21,8 @@ import solitaire.app.kit.PaneScroll
 import solitaire.app.kit.Setting
 import solitaire.app.music.Theme
 import solitaire.app.music.Tune
+import solitaire.app.settings.Command
+import solitaire.app.settings.Settings
 import solitaire.engine.Card
 import solitaire.engine.Event
 import solitaire.engine.Game
@@ -31,7 +34,6 @@ import solitaire.engine.ScoredEvent
 import solitaire.engine.Session
 import solitaire.engine.families.Act
 import solitaire.engine.families.Rival
-import kotlin.random.Random
 
 /** [Menu] montre les six cartes ; les quatre écrans suivants, ce que propose l'une d'elles. */
 enum class Screen { Intro, Menu, Rival, Adventure, Table, Classic, Settings, Game, Families, Journey, Collection }
@@ -41,44 +43,15 @@ enum class Dialog { NewGame, Settings, Victory }
 /** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. [cards] : les cartes qui l'illustrent, si elle en a. */
 class MenuItem(val label: String, val note: String = "", val cards: Int = 0, val action: () -> Unit)
 
-/** Un volume, de 1 à 100, qu'on peut couper sans l'oublier. */
-private class Fader(volume: Int, on: Boolean) {
-    var volume by mutableStateOf(volume)
-        private set
-    var on by mutableStateOf(on)
-        private set
-
-    /** Là où en est le curseur, tant qu'on ne l'a pas lâché. */
-    private var sliding: Int? by mutableStateOf(null)
-
-    /** Ce que montre le curseur : zéro quand c'est coupé. */
-    val level: Int get() = sliding ?: if (on) volume else 0
-
-    fun slide(to: Int) {
-        sliding = to
-    }
-
-    /** Le curseur est lâché. À zéro, c'est coupé, et l'ancien volume reste gardé. Faux s'il n'avait pas bougé. */
-    fun settle(): Boolean {
-        val chosen = sliding ?: return false
-        sliding = null
-        on = chosen > 0
-        if (on) volume = chosen
-        return true
-    }
-
-    fun toggle() {
-        on = !on
-    }
-}
-
 /** Cartes saisies par le joueur. */
 class Grab(val pile: Pile, val cards: List<Card>)
 
-/** Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde. */
 /**
+ * Relie les gestes du joueur au moteur, puis le résultat à la scène, aux sons et à la sauvegarde.
+ *
  * [quit] : quitter le jeu, là où une application se quitte d'elle-même ; ailleurs, le menu n'a pas de carte « Quitter ».
  * [keyboard] : l'appareil a un clavier ; sans lui, aucun raccourci n'est affiché. [intro] : commencer par l'écran de lancement.
+ * [window] : sa fenêtre, là où il en a une.
  */
 class GameController(
     private val saves: SaveStore,
@@ -86,7 +59,12 @@ class GameController(
     private val quit: (() -> Unit)? = null,
     val keyboard: Boolean = false,
     intro: Boolean = false,
+    val window: GameWindow? = null,
 ) {
+    // Avant tout le reste : les volumes rangés autrefois dans la sauvegarde du classique en sortent ici.
+    val settings = Settings(
+        saves.sibling("reglages.properties"), saves.sibling("save.properties"), sound, window, keyboard, atMenu = { screen == Screen.Settings }, erase = ::forget,
+    )
     private var save = saves.load()
     private val restored = save.restore()
     private var session = restored ?: Session(gameFor(save.drawCount), Random.nextLong())
@@ -98,7 +76,7 @@ class GameController(
     val families = FamilyController(FamilyStore(saves.sibling("valet.properties")), sound) { open(Screen.Menu, Screen.Table) }
 
     /** L'aventure : la carte et ses étapes. */
-    val journey = JourneyController(JourneyStore(saves.sibling("aventure.properties")), FamilyStore(saves.sibling("aventure-table.properties")), sound) { open(Screen.Menu, Screen.Adventure) }
+    val journey = JourneyController(JourneyStore(saves.sibling("aventure.properties")), FamilyStore(saves.sibling("aventure-table.properties")), sound, settings.motion) { open(Screen.Menu, Screen.Adventure) }
 
     /** Toutes les cartes du jeu, à regarder de près. */
     val collection = CollectionController(sound) { open(Screen.Menu, Screen.Collection) }
@@ -115,22 +93,13 @@ class GameController(
         private set
     var newRecord by mutableStateOf(false)
         private set
-    var screen by mutableStateOf(if (intro) Screen.Intro else Screen.Menu)
+    var screen: Screen by mutableStateOf(if (intro && !settings.motion.calm) Screen.Intro else Screen.Menu)
         private set
     var dialog: Dialog? by mutableStateOf(null)
         private set
 
     /** Les panneaux ouverts, à faire défiler au clavier. */
     val panes = PaneScroll()
-
-    /** Le volume général, puis celui de la musique et celui des bruitages, qui s'y ajoutent. */
-    private val general = Fader(save.volume, save.sound)
-    private val music = Fader(save.music, save.musicOn)
-    private val effects = Fader(save.effects, save.effectsOn)
-    val soundOn: Boolean get() = general.on
-
-    /** Ce que montre le curseur du volume général : zéro quand le son est coupé. */
-    val level: Int get() = general.level
 
     /** La musique du moment : celle de l'adversaire quand on est à sa table, celle de la cour partout ailleurs. */
     val tune: Tune?
@@ -152,20 +121,6 @@ class GameController(
     val canResume: Boolean get() = started && !game.rules.isWon(state)
     private val game: Game get() = session.game
     private val interactive get() = screen == Screen.Game && dialog == null && !finishing && !session.isWon && stage.dragged.isEmpty()
-
-    init {
-        applySound()
-    }
-
-    /** Tous les réglages, au menu comme en pleine partie. */
-    val settings: List<Setting> = listOf(
-        slider("Volume", "Tout le théâtre d'un coup." + if (keyboard) " S\u00A0:\u00A0couper le son." else "", general),
-        slider("Musique", "L'orchestre, caché sous la scène. Il entend tout.", music),
-        slider("Bruitages", "Les cartes, les voix et le cor de chasse.", effects),
-    )
-
-    private fun slider(label: String, note: String, fader: Fader) =
-        Setting.Slider(label, note, { fader.level }, { fader.slide(it); applySound() }, { if (fader.settle()) soundChanged() }, { fader.toggle(); soundChanged() })
 
     // --- Menus ---
 
@@ -207,8 +162,7 @@ class GameController(
             Screen.Classic -> listOfNotNull(
                 MenuItem("Reprendre", "Score : ${state.score}.", action = ::resume).takeIf { canResume },
             ) + deals
-            Screen.Settings -> settings.map { MenuItem(it.label, it.note, action = it.press) }
-            Screen.Intro, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
+            Screen.Intro, Screen.Settings, Screen.Game, Screen.Families, Screen.Journey, Screen.Collection -> emptyList()
         }
     var menuIndex by mutableStateOf(0)
         private set
@@ -317,8 +271,17 @@ class GameController(
         if (screen == Screen.Intro) screen = Screen.Menu
     }
 
+    /** Au menu, rien n'est ouvert : revenir en arrière, c'est quitter le jeu. */
+    val atRoot: Boolean get() = screen == Screen.Menu
+
+    /** Le geste de retour du système fait comme la touche qui revient en arrière. */
+    fun goBack() {
+        press(Command.Back)
+    }
+
     /** Échap : ferme ce qui est ouvert, sinon remonte d'un cran. */
     fun back() = when {
+        settings.shown && settings.back() -> Unit
         dialog == Dialog.NewGame || dialog == Dialog.Settings -> closeDialog()
         screen == Screen.Rival -> {
             screen = Screen.Table
@@ -393,7 +356,7 @@ class GameController(
     }
 
     private fun refuse(cards: List<Card>) {
-        stage.refuse(cards)
+        if (!settings.motion.calm) stage.refuse(cards)
         sound.play(Sfx.Refused)
     }
 
@@ -431,7 +394,7 @@ class GameController(
         try {
             for (move in plan) {
                 play(move)
-                delay(if (move == Move.Draw) 30 else 85)
+                delay(settings.motion.ms(if (move == Move.Draw) 30 else 85).toLong())
             }
         } finally {
             finishing = false
@@ -466,28 +429,14 @@ class GameController(
         if (dialog != Dialog.Victory) dialog = null
     }
 
-    fun toggleSound() {
-        general.toggle()
-        soundChanged()
-    }
-
-    /** Le curseur est lâché : on entend aussitôt le volume choisi. */
-    private fun soundChanged() {
-        applySound()
-        sound.play(Sfx.Click)
-        persist()
-    }
-
-    /** La musique suit le curseur pendant qu'il glisse. */
-    private fun applySound() = sound.level(effects = general.level * effects.level / 10_000f, music = general.level * music.level / 10_000f)
-
-    /** Au clavier, règle d'un cran le curseur désigné dans les réglages. Faux s'il n'y a rien à régler. */
-    fun nudge(step: Int): Boolean {
-        val slider = settings.getOrNull(menuIndex) as? Setting.Slider
-        if (screen != Screen.Settings || slider == null) return false
-        slider.slide((slider.value + step * 5).coerceIn(0, 100))
-        slider.settle()
-        return true
+    /** « Remettre à zéro » : tout ce que le joueur a fait, mais pas ses réglages. */
+    private fun forget() {
+        families.forget()
+        journey.forget()
+        record = 0
+        started = false
+        session = Session(gameFor(1), Random.nextLong())
+        refresh()
     }
 
     // --- Après chaque coup ---
@@ -534,13 +483,14 @@ class GameController(
         newRecord = state.score > record
         if (newRecord) record = state.score
         persist()
-        stage.celebrate()
+        // Des cartes qui rebondissent sur tout l'écran : pas pour qui veut du calme.
+        if (!settings.motion.calm) stage.celebrate()
         sound.play(Sfx.Victory)
         dialog = Dialog.Victory
     }
 
     private fun persist() {
-        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record, general.on, general.volume, music.on, music.volume, effects.on, effects.volume)
+        save = SavedGame(session.seed.takeIf { started }, drawCount, session.encodeMoves(), record)
         saves.store(save)
     }
 }

@@ -18,24 +18,25 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas as Sheet
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Paint
-import solitaire.app.Memo
-import solitaire.app.artwork
-import solitaire.app.drawArtwork
-import solitaire.app.resource
-import androidx.compose.ui.graphics.Canvas as Sheet
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import solitaire.app.Memo
+import solitaire.app.artwork
+import solitaire.app.drawArtwork
+import solitaire.app.kit.LocalMotion
+import solitaire.app.resource
 
 /**
  * Les mimiques au repos. Les tests qui vérifient que rien ne se redessine au repos les coupent ; les réactions
@@ -98,6 +99,9 @@ class ValetMotion internal constructor() {
     internal val shuffle = Animatable(0f)
     internal val pop = Animatable(1f)
     internal val shake = Animatable(0f)
+
+    /** Sa colère ne le secoue pas : voir `Motion.calm`. */
+    internal var steady = false
     internal val laugh = Animatable(0f)
     internal val steam = Animatable(0f)
     internal var mouthOpen by mutableStateOf(false)
@@ -125,6 +129,7 @@ suspend fun ValetMotion.play(gesture: Gesture) = when (gesture) {
 @Composable
 fun rememberValetMotion(mood: Mood, talking: Boolean): ValetMotion {
     val motion = remember { ValetMotion() }
+    motion.steady = LocalMotion.current.calm
     val lively = LocalLively.current
     if (lively) LaunchedEffect(mood) { motion.idle(mood) }
     var shown by remember { mutableStateOf(mood) }
@@ -240,7 +245,7 @@ private suspend fun Motion.react(mood: Mood) = coroutineScope {
     }
     when (mood) {
         Mood.Angry -> {
-            launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
+            if (!steady) launch { shake.snapTo(1f); shake.animateTo(0f, tween(700)) }
             launch { steam.snapTo(0f); steam.animateTo(3f, tween(2400, easing = LinearEasing)); steam.snapTo(0f) }
         }
         Mood.Laughing -> launch { laugh.snapTo(1f); laugh.animateTo(0f, tween(1800, easing = LinearEasing)) }

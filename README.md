@@ -16,7 +16,7 @@ L'application contient deux jeux :
 Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CONCEPTION.md), ce qu'il reste à faire dans
 [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md), le catalogue des mini-jeux dans
 [docs/MINI-JEUX.md](docs/MINI-JEUX.md), ce qu'il faut adapter au téléphone et à la tablette dans
-[docs/MOBILE.md](docs/MOBILE.md), et les réglages à ajouter dans [docs/REGLAGES.md](docs/REGLAGES.md).
+[docs/MOBILE.md](docs/MOBILE.md), et les réglages dans [docs/REGLAGES.md](docs/REGLAGES.md).
 
 ```sh
 ./kotlin run -m desktopApp   # jouer
@@ -39,12 +39,14 @@ adb install -r build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.ap
 adb shell am start -n local.solitaire/solitaire.android.MainActivity
 ```
 
-Le geste de retour quitte le jeu.
+Le geste de retour remonte d'un cran ; au menu, il quitte le jeu.
 
 Ne pas utiliser `kotlin package -f executable-jar` ni `kotlin run -v release` : avec le Toolchain 0.13,
 le jar produit perd une bibliothèque de Compose et plante (détails dans `packaging/macos.sh`).
 
 ## Commandes
+
+Les touches sont celles d'origine : chacune se change dans les réglages, onglet « Commandes ».
 
 | Geste | Effet |
 |---|---|
@@ -52,10 +54,12 @@ le jar produit perd une bibliothèque de Compose et plante (détails dans `packa
 | Clic sur une carte | Jouer le meilleur coup pour cette carte |
 | Clic sur la pioche, `Espace` | Piocher |
 | `Z` ou `Cmd+Z` | Annuler |
-| `H` ou `I` | Indice |
+| `H` | Indice |
 | `Échap` | Menu (la partie se reprend ensuite) |
 | `S` | Couper ou remettre le son |
-| `Flèches`, `Entrée` | Naviguer dans les menus |
+| `Flèches`, `Entrée` | Naviguer dans les menus et les réglages |
+| `Tab` | Passer à l'onglet suivant |
+| `R` | Réglages, pendant une partie |
 
 L'aventure :
 
@@ -67,6 +71,7 @@ L'aventure :
 | Clic pendant une animation | L'accélérer |
 | Bouton « Passer » | Sauter une cinématique : le lever de rideau, l'entracte |
 | `A`, deux fois | Abandonner la table commencée, contre une bougie |
+| `R` | Réglages |
 
 À table, contre le Valet ou la Dame :
 
@@ -77,7 +82,7 @@ L'aventure :
 | `P` ou clic sur le passe-droit | L'activer, puis glisser une carte où l'on veut |
 | `Entrée` ou `Espace` | Piocher, se battre ou continuer |
 | Clic sur une carte de la grille | Contre la Dame : lui demander cette carte |
-| `R` | Règles |
+| `R` | Règles et réglages |
 
 Au doigt, garder le doigt posé remplace le survol, sur tous les écrans : l'aide s'affiche, et lever le doigt ne joue rien.
 
@@ -92,7 +97,8 @@ La collection (carte « La collection » du menu) :
 | Glisser la carte ouverte | La tourner dans tous les sens (le dos est derrière) |
 | `Maj` + glisser | La faire pivoter à plat |
 | Molette, `+` et `-` | Zoomer |
-| Double-clic, `R` | La remettre droite |
+| Au téléphone, deux doigts | Zoomer et faire pivoter |
+| Double-clic, `D` | La remettre droite |
 | `←` `→` | Carte précédente ou suivante |
 
 ## Organisation
@@ -110,6 +116,7 @@ Le jeu des familles :
 
 - `engine/src/families/` : règles, bataille, 7 familles, indices et sauvegarde rejouable.
 - `shared/src/kit/` : les contrôles communs à tous les écrans : boutons, onglets, choix, réglages, panneaux.
+- `shared/src/settings/` : les réglages, les touches du clavier et la page « À propos ».
 - `shared/src/families/` : la table, la bataille (`BattleScene.kt`) et les 7 familles (`LadyScene.kt`). Le plateau est dessiné par `TableTop.kt`. Tous les textes sont dans `Words.kt`.
 - `engine/src/families/Journey.kt` : les règles de l'aventure, les cartes tirées au hasard et les caprices des boss.
 - `shared/src/music/` : la musique. `Orchestra.kt` joue les thèmes en boucle, et les presse pendant les combats, `Tape.kt` lit les fichiers.

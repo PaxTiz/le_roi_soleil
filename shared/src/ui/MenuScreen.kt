@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlin.math.PI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import solitaire.app.CARDS
@@ -66,15 +67,17 @@ import solitaire.app.kit.Legible
 import solitaire.app.kit.LocalBleed
 import solitaire.app.kit.LocalHandheld
 import solitaire.app.kit.LocalKeyboard
+import solitaire.app.kit.LocalMotion
 import solitaire.app.kit.Pane
 import solitaire.app.kit.PaneHead
 import solitaire.app.kit.Say
-import solitaire.app.kit.SettingRows
+import solitaire.app.kit.SettingsPane
 import solitaire.app.kit.at
 import solitaire.app.kit.paper
 import solitaire.app.onPoint
+import solitaire.app.settings.Command
+import solitaire.app.settings.LocalKeys
 import solitaire.engine.families.Rival
-import kotlin.math.PI
 
 /** Le nom du jeu, pour la fenêtre. Au menu, il est dessiné sur la bannière (`art/identite.py`). */
 const val GAME_NAME = "The Shady Court"
@@ -149,7 +152,13 @@ fun MenuScreen(controller: GameController) {
                     }
                 } else Legible(handheld) { Options(controller, lift, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label) }
                 if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
-                    Say(if (opened < 0) "Flèches pour choisir, Entrée pour jouer" else "Flèches pour choisir, Entrée pour valider, Échap pour revenir", 18)
+                    val keys = LocalKeys.current
+                    val (ok, back) = keys.label(Command.Confirm) to keys.label(Command.Back)
+                    Say(
+                        if (opened < 0) "${keys.arrows} pour choisir, $ok pour jouer"
+                        else if (controller.screen == Screen.Settings) "${keys.arrows} pour régler, ${keys.label(Command.NextTab)} pour changer d'onglet, $back pour revenir"
+                        else "${keys.arrows} pour choisir, $ok pour valider, $back pour revenir", 18,
+                    )
                 }
             }
         }
@@ -159,7 +168,7 @@ fun MenuScreen(controller: GameController) {
 @Composable
 private fun MenuCard(controller: GameController, item: MenuItem, index: Int, pose: Pose, chosen: Boolean) {
     // Les cartes arrivent l'une après l'autre : les dernières sont un peu plus molles.
-    val feel = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35)
+    val feel = LocalMotion.current.glide(spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35))
     val x by animateFloatAsState(pose.x, feel)
     val y by animateFloatAsState(pose.y, feel)
     val turn by animateFloatAsState(pose.turn, feel)
@@ -209,7 +218,7 @@ private fun Rivals(controller: GameController, grown: Float) {
             chosen -> Pose(620f + (index - middle) * 250 * grown, 392f, 0f, 1.14f * grown)
             else -> Pose(620f + (index - middle) * 250 * grown, 408f, (index - middle) * 3f, grown)
         }
-        val feel = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35)
+        val feel = LocalMotion.current.glide(spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow - index * 35))
         val x by animateFloatAsState(pose.x, feel)
         val y by animateFloatAsState(pose.y, feel)
         val turn by animateFloatAsState(pose.turn, feel)
@@ -269,17 +278,23 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
 /** Ce que propose la carte choisie. */
 @Composable
 private fun Options(controller: GameController, lift: Float, title: String) {
-    val width = if (LocalHandheld.current != null) 680 else if (controller.screen == Screen.Settings) 600 else 490
+    val room = MIN_HEIGHT - 270 - lift
+    // Les onglets demandent plus de largeur : le panneau commence au ras de la carte. Au-dessus de la ligne d'aide, s'il y en a une.
+    if (controller.screen == Screen.Settings) return SettingsPane(
+        controller.settings,
+        // Au téléphone, un peu plus haut : les quatre volumes y tiennent sans défiler.
+        if (LocalHandheld.current != null) Modifier.at(500f, 212f).width(720.dp).heightIn(max = (room + 38).dp)
+        else Modifier.at(500f, 250f).width(720.dp).heightIn(max = (if (LocalKeyboard.current) room - 18 else room).dp),
+    )
+    val width = if (LocalHandheld.current != null) 680 else 490
     Pane(
-        Modifier.at(540f, 250f).width(width.dp).heightIn(max = (MIN_HEIGHT - 270 - lift).dp),
+        Modifier.at(540f, 250f).width(width.dp).heightIn(max = room.dp),
         PaddingValues(30.dp),
         12.dp,
         state = key(title) { rememberScrollState() },
         head = { PaneHead { Say(title, 32, color = Ink.Line) } },
     ) {
-        // Un seul réglage n'a pas besoin d'être désigné.
-        if (controller.screen == Screen.Settings) SettingRows(if (controller.menu.size > 1) controller.menuIndex else -1, controller::selectMenu)
-        else controller.menu.forEachIndexed { index, item ->
+        controller.menu.forEachIndexed { index, item ->
             val art: (@Composable () -> Unit)? = if (item.cards > 0) ({ Deck(item.cards) }) else null
             Choice(item.label, item.note, chosen = index == controller.menuIndex, art = art, onHover = { controller.selectMenu(index) }, onClick = item.action)
         }

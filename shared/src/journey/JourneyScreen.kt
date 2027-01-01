@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -57,6 +59,7 @@ import solitaire.app.families.FamilyLayout
 import solitaire.app.families.FamilyScreen
 import solitaire.app.families.LadyLayers
 import solitaire.app.families.LocalLively
+import solitaire.app.families.LocalRightSide
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
 import solitaire.app.families.Margin
@@ -81,18 +84,23 @@ import solitaire.app.kit.Ink
 import solitaire.app.kit.InkButton
 import solitaire.app.kit.Legible
 import solitaire.app.kit.LocalBleed
+import solitaire.app.kit.LocalGrowth
 import solitaire.app.kit.LocalHandheld
 import solitaire.app.kit.LocalKeyboard
 import solitaire.app.kit.Pane
 import solitaire.app.kit.PaneHead
 import solitaire.app.kit.Say
+import solitaire.app.kit.SettingsPane
+import solitaire.app.kit.Veil
 import solitaire.app.kit.at
+import solitaire.app.kit.grown
 import solitaire.app.kit.overWindow
 import solitaire.app.kit.paper
 import solitaire.app.onPointer
+import solitaire.app.settings.Command
+import solitaire.app.settings.LocalSettings
 import solitaire.engine.families.Act
 import solitaire.engine.families.Place
-import kotlin.random.Random
 
 /** L'aventure : les jardins, la table quand on y est assis, et le rideau devant les deux. */
 @Composable
@@ -144,16 +152,18 @@ fun JourneyScreen(controller: JourneyController) {
                 repeat(2) { stamp.animateTo(1f, tween(320, easing = LinearEasing)); stamp.snapTo(0f) }
             }
         }
+        val growth = LocalGrowth.current(handheld)
         val size = Offset(MIN_WIDTH + 2 * margin.x, MIN_HEIGHT + 2 * margin.y)
-        val tabletop by produceState<ImageBitmap?>(null, scale, size) {
-            val layout = FamilyLayout(controller.table.shown, size.x, size.y, Margin.of(size.x, scale, bleed.dp))
+        val right = LocalRightSide.current
+        val tabletop by produceState<ImageBitmap?>(null, scale, size, right) {
+            val layout = FamilyLayout(controller.table.shown, size.x, size.y, Margin.of(size.x, scale, bleed.dp, right))
             value = withContext(Dispatchers.Default) { TableTop.image(layout, scale) }
         }
         fun placeAt(point: Offset, among: List<Place>): Place? {
             val at = point / scale - margin
             val camera = Garden.camera(show)
             // L'étiquette d'une étape vaut l'étape : « Jouer » se presse comme un bouton.
-            val grown = handheld?.text ?: 1f
+            val grown = (handheld?.text ?: 1f) * growth
             return controller.reachable.firstOrNull { it in among && Rect(labelOf(camera, it) - Offset(85f, 34f) * grown, Size(170f, 34f) * grown).contains(at) }
                 ?: among.filter { Garden.outline(camera, it).surrounds(at.x, at.y) }.minByOrNull { it.row }
         }
@@ -203,13 +213,14 @@ fun JourneyScreen(controller: JourneyController) {
             controller.bill?.let { Announcement(controller, it) }
             if (show.peek > .6f && show.curtain > 0f && !controller.seated) controller.says?.let {
                 val face = FrontStage.peekFace
-                val grown = handheld?.text ?: 1f
+                val grown = (handheld?.text ?: 1f) * growth
                 Legible(handheld) { Speech(typing, 20, Modifier.at(margin.x + face.x - 165 * grown, margin.y + face.y - 210 - 80 * grown).width((330 * grown).dp).paper().padding(horizontal = 16.dp, vertical = 10.dp), Ink.Line, TextAlign.Center) }
             }
             if (!controller.seated) Legible(handheld) {
                 Purse(controller, margin, foot)
                 Prompt(controller, margin, promptLift)
                 controller.board?.let { Panel(controller, it, margin, foot) }
+                if (controller.settingsOpen) Preferences(controller, handheld)
             }
             if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { overWindow(bleed) { drawRect(Ink.Line.copy(alpha = show.fade), size = it) } }
             // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
@@ -245,7 +256,7 @@ private fun labelOf(camera: Camera, place: Place): Offset {
 private fun Overlay(controller: JourneyController, margin: Offset, typing: Typing) {
     val show = controller.show
     // Les bulles et les étiquettes grandissent avec leur texte.
-    val grown = LocalHandheld.current?.text ?: 1f
+    val grown = grown()
     if (controller.waiting) {
         val camera = Garden.camera(show)
         for (place in controller.reachable) {
@@ -280,12 +291,22 @@ private fun Prompt(controller: JourneyController, margin: Offset, lift: Float) {
     }
 }
 
-/** Les pièces, et les passe-droits gardés pour la prochaine table. */
+/** Les réglages, par-dessus la scène. */
+@Composable
+private fun Preferences(controller: JourneyController, handheld: Handheld?) {
+    val settings = LocalSettings.current ?: return
+    Veil(onClick = controller::toggleSettings) {
+        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(settings, Modifier.width(if (handheld == null) 740.dp else 1000.dp), controller::toggleSettings) }
+    }
+}
+
+/** Les pièces, et les passe-droits gardés pour la prochaine table. Devant eux, les réglages : en bas, l'aide n'y laisse pas de place. */
 @Composable
 private fun Purse(controller: JourneyController, margin: Offset, foot: Float) {
     val show = controller.show
     if (show.dive > 0f || show.curtain > 0f || show.staging) return
-    Row(Modifier.fillMaxWidth().padding(top = (24 + margin.y).dp, end = 22.dp), Arrangement.spacedBy(10.dp, Alignment.End)) {
+    Row(Modifier.fillMaxWidth().padding(top = (24 + margin.y).dp, end = 22.dp), Arrangement.spacedBy(10.dp, Alignment.End), Alignment.CenterVertically) {
+        if (controller.cue == null) InkButton("Réglages", Modifier.width(if (LocalHandheld.current == null) 150.dp else 170.dp), Command.Infos) { controller.toggleSettings() }
         if (show.passes > 0) Counter(show.passes) { seal(center, 13.dp.toPx()) }
         Counter(show.coins) {
             drawCircle(Ink.Line, 14.dp.toPx())
@@ -294,7 +315,7 @@ private fun Purse(controller: JourneyController, margin: Offset, foot: Float) {
     }
     if (controller.cue == null) BackButton(Modifier.at(14f, foot)) { controller.back() }
     if (controller.canGiveUp) Row(Modifier.fillMaxWidth().padding(top = foot.dp, end = 14.dp), Arrangement.End) {
-        InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.width(if (LocalHandheld.current == null) 200.dp else 250.dp), "A", fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
+        InkButton(if (controller.givingUp) "Sûr ? −1 bougie" else "Abandonner", Modifier.width(if (LocalHandheld.current == null) 200.dp else 250.dp), Command.GiveUp, fill = if (controller.givingUp) Ink.Gold else null) { controller.giveUp() }
     }
 }
 

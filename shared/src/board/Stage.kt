@@ -10,19 +10,20 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.flow.first
-import solitaire.app.art.CARD_H
-import solitaire.app.art.CARD_W
-import solitaire.app.art.Palette
-import solitaire.engine.Card
-import solitaire.engine.Move
-import solitaire.engine.Pile
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.flow.first
+import solitaire.app.art.CARD_H
+import solitaire.app.art.CARD_W
+import solitaire.app.art.Palette
+import solitaire.app.kit.LocalMotion
+import solitaire.engine.Card
+import solitaire.engine.Move
+import solitaire.engine.Pile
 
 class CardSprite(var card: Card, var position: Offset) {
     var target = position
@@ -296,13 +297,14 @@ class Stage {
 /** Fait avancer [stage] à chaque image, et dort quand plus rien ne bouge. */
 @Composable
 fun AnimationLoop(stage: Stage) {
+    val motion = LocalMotion.current
     LaunchedEffect(stage) {
         while (true) {
             snapshotFlow { stage.awake }.first { it }
             var last = withFrameNanos { it }
             while (stage.awake) {
                 withFrameNanos { now ->
-                    stage.update(((now - last) / 1e9f).coerceAtMost(0.05f))
+                    stage.update(((now - last) / 1e9f).coerceAtMost(0.05f) * motion.speed)
                     last = now
                 }
             }

@@ -1,8 +1,8 @@
 package solitaire.app
 
+import kotlin.random.Random
 import solitaire.app.music.Music
 import solitaire.app.music.Tune
-import kotlin.random.Random
 
 /** Échantillons par seconde, sur 16 bits signés, petit-boutistes, en mono. */
 internal const val RATE = 44_100f
@@ -15,14 +15,15 @@ internal expect class Speaker() {
 
 /**
  * Un bruitage : des enregistrements de vraies cartes, de bois et d'instruments. [takes] versions de [file], pour ne pas se
- * répéter. [weight] : quand un seul geste en demande plusieurs, on n'entend que celui qui en dit le plus.
+ * répéter. [weight] : quand un seul geste en demande plusieurs, on n'entend que celui qui en dit le plus. [pulse] : ce qu'il
+ * fait sentir au téléphone, même quand le son est coupé.
  */
-enum class Sfx(val file: String, val takes: Int = 1, internal val weight: Int = 1) {
+enum class Sfx(val file: String, val takes: Int = 1, internal val weight: Int = 1, internal val pulse: Pulse? = null) {
     Click("clic", 3),
     Draw("pioche", 5),
     Recycle("retourne", 2),
-    Place("pose", 4),
-    Refused("refus", weight = 5),
+    Place("pose", 4, pulse = Pulse.Light),
+    Refused("refus", weight = 5, pulse = Pulse.Firm),
     Undo("annule", 3),
     Hint("indice", 2, weight = 3),
 
@@ -31,7 +32,7 @@ enum class Sfx(val file: String, val takes: Int = 1, internal val weight: Int = 
     Step("pas", 5),
     Blow("souffle", 2),
     Fall("chute"),
-    Thud("choc"),
+    Thud("choc", pulse = Pulse.Heavy),
 
     /** Les trois coups du théâtre : un toutes les 420 millisecondes. */
     Knocks("trois_coups"),
@@ -42,7 +43,7 @@ enum class Sfx(val file: String, val takes: Int = 1, internal val weight: Int = 
     /** Un treuil qui tourne, cran par cran. */
     Winch("treuil", 2),
     Deal("distribue", 2, weight = 2),
-    Victory("victoire", weight = 6),
+    Victory("victoire", weight = 6, pulse = Pulse.Heavy),
 }
 
 /** La voix d'un personnage quand il parle : des syllabes sans mots. */
@@ -61,13 +62,19 @@ enum class Voice(val file: String) {
 class Sound(available: Boolean = true) {
     private var enabled = true
     private var effects = 1f
+    private var voices = 1f
+
+    /** Les gestes importants se sentent aussi dans la main. */
+    var vibrates = false
+
     private val speaker = if (available) Speaker() else null
     private val music = if (available) Music() else null
 
     /** Règle les volumes, tels que les curseurs les montrent, de 0 à 1. */
-    fun level(effects: Float, music: Float) {
+    fun level(effects: Float, music: Float, voices: Float) {
         // L'oreille entend mal les petits écarts quand c'est fort : au carré, la moitié du curseur sonne à peu près moitié moins fort.
         this.effects = effects * effects
+        this.voices = voices * voices
         this.music?.loud = music * music
     }
 
@@ -84,19 +91,27 @@ class Sound(available: Boolean = true) {
     private val last = HashMap<String, Int>()
 
     fun play(sfx: Sfx) = ask(sfx.weight) {
+        sfx.pulse?.let(::pulse)
         if (sfx == Sfx.Victory) music?.hush(2.2f)
-        play(sfx.file, another(sfx.file, sfx.takes))
+        play(sfx.file, another(sfx.file, sfx.takes), effects)
     }
 
     /** Plus la carte est haute, plus la note est aiguë : on entend la fondation monter. */
-    fun playFoundation(rank: Int) = ask(FOUNDATION) { play("fondation", (rank - 1).coerceIn(0, RANKS - 1)) }
+    fun playFoundation(rank: Int) = ask(FOUNDATION) {
+        pulse(Pulse.Light)
+        play("fondation", (rank - 1).coerceIn(0, RANKS - 1), effects)
+    }
+
+    private fun pulse(pulse: Pulse) {
+        if (vibrates) Hardware.vibrate(pulse)
+    }
 
     /** La [count]e syllabe d'une réplique. Il en marmonne quelques-unes, de plus en plus bas ; la suite s'écrit en silence. */
     fun babble(voice: Voice, count: Int) {
         val strength = VOICE * ((MUMBLED - count) / (MUMBLED / 2f)).coerceAtMost(1f)
-        if (strength <= 0f) return
+        if (strength <= 0f || voices == 0f) return
         music?.hush(.4f)
-        play(voice.file, another(voice.file, SYLLABLES), strength)
+        play(voice.file, another(voice.file, SYLLABLES), voices * strength)
     }
 
     /** Le son le plus parlant que demande le geste en cours, tant que [together] les rassemble. */
@@ -134,10 +149,10 @@ class Sound(available: Boolean = true) {
         return take
     }
 
-    private fun play(file: String, take: Int, strength: Float = 1f) {
-        if (!enabled || effects == 0f) return
+    private fun play(file: String, take: Int, volume: Float) {
+        if (!enabled || volume == 0f) return
         // Pas de sortie audio : le jeu reste jouable en silence.
-        speaker?.play("$file-$take", effects * strength, { samples(file, take) }) { enabled = false }
+        speaker?.play("$file-$take", volume, { samples(file, take) }) { enabled = false }
     }
 
     companion object {
