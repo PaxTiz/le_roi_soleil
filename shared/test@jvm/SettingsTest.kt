@@ -118,11 +118,12 @@ class SettingsTest {
     fun `each device only shows what it can do`() {
         Play().use { on ->
             on.choose("Réglages"); on.wait(1f)
-            assertEquals(listOf("Son", "Affichage", "Jeu", "Général", "Commandes"), on.settings.labels)
-            assertEquals(listOf("Volume général", "Musique", "Bruitages", "Voix"), on.labels)
+            assertEquals(listOf("Affichage", "Son", "Commandes", "Autre"), on.settings.labels)
+            on.tab("Son")
+            assertEquals(listOf("Volume général", "Musique", "Bruitages", "Voix", "Couper la musique en arrière-plan"), on.labels)
             for (tab in on.settings.labels) { on.tab(tab); on.shot("menu-$tab") }
             on.tab("Affichage")
-            assertEquals(listOf("Mode fenêtré", "Taille de la fenêtre", "Échelle de l'interface", "Mouvements réduits", "Économie d'énergie"), on.labels)
+            assertEquals(listOf("Mode fenêtré", "Taille de la fenêtre", "Échelle de l'interface", "Vitesse des animations", "Mouvements réduits", "Économie d'énergie"), on.labels)
             on.click("Mode fenêtré")
             assertTrue(on.window!!.full)
             assertFalse("Taille de la fenêtre" in on.labels, "en plein écran, elle n'a pas de taille")
@@ -131,24 +132,24 @@ class SettingsTest {
             assertEquals(1440, on.window.width)
             on.click("Plus grande")
             assertEquals(1440, on.window.width, "la suivante ne tient pas sur l'écran")
-            on.tab("Jeu")
-            assertEquals(listOf("Vitesse des animations"), on.labels)
-            on.tab("Général"); on.click("À propos"); on.wait(.1f); on.shot("menu-a-propos")
-            on.click("Licence de Lexend"); on.wait(.1f); on.shot("menu-licence")
-            on.app.back(); on.app.back()
+            on.window.width = 1436
+            on.click("Plus petite")
+            assertEquals(1240, on.window.width, "quelques pixels d'écart ne changent pas la suivante")
+            on.tab("Autre"); on.click("Licence de Lexend"); on.wait(.1f); on.shot("menu-licence")
+            on.app.back()
             assertNull(on.settings.page)
             assertEquals(Screen.Settings, on.app.screen, "revenir ferme les pages avant l'écran")
         }
         Play(874f, 402f, null, 62f, 21f).use { on ->
             on.choose("Réglages"); on.wait(1f)
-            assertEquals(listOf("Son", "Affichage", "Jeu", "Général"), on.settings.labels)
+            assertEquals(listOf("Affichage", "Son", "Autre"), on.settings.labels)
             for (tab in on.settings.labels) { on.tab(tab); on.shot("tel-$tab") }
             on.tab("Affichage")
-            assertEquals(listOf("Échelle de l'interface", "Mouvements réduits", "Économie d'énergie"), on.labels)
-            on.tab("Jeu")
-            assertEquals(listOf("Vitesse des animations", "Côté des commandes"), on.labels)
-            on.tab("Général")
-            assertEquals(listOf("Remettre à zéro", "À propos"), on.labels)
+            assertEquals(listOf("Échelle de l'interface", "Côté des commandes", "Vitesse des animations", "Mouvements réduits", "Économie d'énergie"), on.labels)
+            on.tab("Autre")
+            assertEquals("Remettre à zéro", on.labels.first())
+            on.tab("Son")
+            assertFalse("Couper la musique en arrière-plan" in on.labels, "sur mobile, elle se tait toujours")
         }
     }
 
@@ -162,7 +163,7 @@ class SettingsTest {
             assertEquals(35, store.load().volume, "le classique qui s'enregistre n'efface pas les volumes")
             on.app.openMenu(); on.choose("Réglages")
             on.tab("Affichage"); on.pick("Échelle de l'interface", "Grande"); on.row("Mouvements réduits").press(); on.row("Économie d'énergie").press()
-            on.tab("Jeu"); on.pick("Vitesse des animations", "Vive")
+            on.pick("Vitesse des animations", "Vive")
             val kept = store.load()
             assertEquals(listOf(Scale.Large, true, true, Speed.Fast), listOf(kept.scale, kept.calm, kept.thrifty, kept.speed))
         }
@@ -203,7 +204,7 @@ class SettingsTest {
             on.app.press("R"); on.wait(.1f); on.shot("classique-reglages")
             assertEquals(Dialog.Settings, on.app.dialog)
             on.tab("Commandes")
-            on.row("Revenir aux touches d'origine").press()
+            on.row("Touches d'origine").press()
             assertTrue(store.load().keys.isEmpty())
             on.app.press("R")
             assertNull(on.app.dialog)
@@ -217,17 +218,23 @@ class SettingsTest {
             on.app.families.closeRules(); on.wait(1f); on.shot("table")
             on.app.press(Command.Infos); on.wait(.1f); on.shot("table-regles")
             assertTrue(on.settings.reading)
-            on.app.press(Command.NextTab); on.app.press(Command.NextTab); on.wait(.1f); on.shot("table-affichage")
-            repeat(3) { on.app.press(Command.Down) }
+            on.app.press(Command.NextTab); on.wait(.1f); on.shot("table-affichage")
+            repeat(4) { on.app.press(Command.Down) }
             assertEquals("Mouvements réduits", on.settings.rows[on.settings.index].label)
             on.app.press(Command.Confirm)
             assertTrue(on.settings.motion.calm)
             on.app.press(Command.Left)
             assertFalse(on.settings.motion.calm)
-            on.app.press(Command.NextTab); on.app.press(Command.NextTab); on.app.press(Command.NextTab); on.wait(.1f)
+            on.app.press(Command.NextTab); on.app.press(Command.NextTab); on.wait(.1f)
             assertTrue(on.settings.rows.first() is Setting.Heading)
             on.app.press(Command.Down)
-            assertFalse(on.settings.rows[on.settings.index] is Setting.Heading, "un titre ne se désigne pas")
+            assertEquals("Haut", on.settings.rows[on.settings.index].label, "un titre ne se désigne pas")
+            on.app.press(Command.Right)
+            assertEquals("Piocher", on.settings.rows[on.settings.index].label, "à la même hauteur, dans l'autre colonne")
+            on.app.press(Command.Left)
+            assertEquals("Haut", on.settings.rows[on.settings.index].label)
+            on.shot("table-commandes")
+            on.app.press(Command.NextTab); on.wait(.1f); on.shot("table-autre")
             assertFalse("Remettre à zéro" in on.labels)
             on.app.press(Command.Back)
             assertFalse(on.app.families.rulesOpen)
@@ -240,8 +247,8 @@ class SettingsTest {
         SaveStore(file("save.properties")).store(SavedGame(3, record = 500))
         Play().use { on ->
             on.app.families.start(allSkills = true, rival = Rival.Lady)
-            on.choose("Réglages"); on.row("Volume général").nudge(-1)
-            on.tab("Général"); on.click("Remettre à zéro"); on.wait(.1f); on.shot("remise-a-zero")
+            on.choose("Réglages"); on.tab("Son"); on.row("Volume général").nudge(-1)
+            on.tab("Autre"); on.click("Remettre à zéro"); on.wait(.1f); on.shot("remise-a-zero")
             assertTrue(on.app.journey.canResume, "rien n'est effacé avant d'avoir confirmé")
             on.click("Tout effacer")
             assertNull(on.settings.page)
@@ -256,13 +263,13 @@ class SettingsTest {
         }
     }
 
-    /** Les textes grossis et la marge à droite, sur les écrans où l'on joue. */
+    /** Les textes grossis puis réduits, et la marge à droite, sur les écrans où l'on joue. */
     @Test
-    fun `large text and buttons on the right still fit`() {
+    fun `large and small text, and buttons on the right, still fit`() {
         store.store(SavedSettings(scale = Scale.Large, rightSide = true))
         fun visit(name: String, play: Play) = play.use { on ->
             on.shot("$name-menu")
-            on.choose("Réglages"); on.wait(1f); on.shot("$name-reglages"); on.tab("Affichage"); on.shot("$name-affichage"); on.app.back()
+            on.choose("Réglages"); on.wait(1f); on.shot("$name-affichage"); on.tab("Son"); on.shot("$name-son"); on.app.back()
             for (rival in Rival.entries) {
                 on.app.openMenu()
                 on.choose("Une table"); on.choose(if (rival == Rival.Lady) "La Dame" else "Le Valet"); on.choose("Table complète")
@@ -282,6 +289,9 @@ class SettingsTest {
         visit("ilot", Play(874f, 402f, null, 62f, 21f))
         visit("se", Play(667f, 375f, null))
         visit("ipad", Play(1376f, 1032f, null, floor = 20f))
+        store.store(SavedSettings(scale = Scale.Small))
+        visit("petit", Play())
+        visit("petit-se", Play(667f, 375f, null))
     }
 
     /** L'aventure, calme : on s'assoit et on se lève en fondu. Et ses réglages s'ouvrent sur la carte. */

@@ -220,7 +220,7 @@ fun JourneyScreen(controller: JourneyController) {
                 Purse(controller, margin, foot)
                 Prompt(controller, margin, promptLift)
                 controller.board?.let { Panel(controller, it, margin, foot) }
-                if (controller.settingsOpen) Preferences(controller, handheld)
+                if (controller.settingsOpen) Preferences(controller)
             }
             if (show.fade > 0f) Canvas(Modifier.fillMaxSize()) { overWindow(bleed) { drawRect(Ink.Line.copy(alpha = show.fade), size = it) } }
             // Pendant un numéro, un clic n'importe où l'accélère ; une cinématique, elle, ne se passe qu'avec son bouton.
@@ -293,10 +293,10 @@ private fun Prompt(controller: JourneyController, margin: Offset, lift: Float) {
 
 /** Les réglages, par-dessus la scène. */
 @Composable
-private fun Preferences(controller: JourneyController, handheld: Handheld?) {
+private fun Preferences(controller: JourneyController) {
     val settings = LocalSettings.current ?: return
     Veil(onClick = controller::toggleSettings) {
-        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(settings, Modifier.width(if (handheld == null) 740.dp else 1000.dp), controller::toggleSettings) }
+        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(settings, close = controller::toggleSettings) }
     }
 }
 

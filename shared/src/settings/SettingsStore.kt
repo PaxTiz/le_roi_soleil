@@ -5,8 +5,11 @@ import solitaire.app.SaveFile
 /** La vitesse des animations du jeu. */
 enum class Speed(val label: String, val factor: Float) { Slow("Posée", .7f), Normal("Normale", 1f), Fast("Vive", 1.6f) }
 
-/** De combien grossissent les textes, et ce qui les porte. Un téléphone les a déjà grossis : il lui reste moins de place. */
-enum class Scale(val label: String, val desktop: Float, val phone: Float) { Normal("Normale", 1f, 1f), Large("Grande", 1.2f, 1.12f) }
+/**
+ * De combien grossissent les textes, et ce qui les porte. Un téléphone les a déjà grossis : il lui reste moins de place. Petite,
+ * elle y passe sous les 11 points conseillés ; c'est le choix du joueur, et ce qui se touche garde sa taille.
+ */
+enum class Scale(val label: String, val desktop: Float, val phone: Float) { Small("Petite", .88f, .88f), Normal("Normale", 1f, 1f), Large("Grande", 1.2f, 1.12f) }
 
 /** [calm] : rien tant que le joueur n'a pas choisi, et le jeu suit alors le système. */
 data class SavedSettings(

@@ -133,7 +133,7 @@ fun FamilyScreen(controller: FamilyController) {
                 if (controller.inBattle) Legible(handheld) { BattleScene(controller, width, reach) }
                 if (controller.state.asking && !controller.state.over) AskScene(controller, layout, width, if (handheld == null) height else reach)
                 if (controller.state.over && !controller.inBattle) Legible(handheld) { TheEnd(controller, handheld) }
-                if (controller.rulesOpen) Legible(handheld) { if (controller.discovering) Discovery(controller, handheld) else Infos(controller, handheld) }
+                if (controller.rulesOpen) Legible(handheld) { if (controller.discovering) Discovery(controller, handheld) else Infos(controller) }
                 controller.album.opened?.let { StudyScene(controller, it, layout) }
             }
         }
@@ -503,13 +503,13 @@ private fun Discovery(controller: FamilyController, handheld: Handheld?) = Veil 
 
 /** Un seul panneau pour ce qui ne sert pas à chaque coup : les règles et les réglages. */
 @Composable
-private fun Infos(controller: FamilyController, handheld: Handheld?) {
+private fun Infos(controller: FamilyController) {
     val settings = LocalSettings.current ?: return
     Veil(onClick = controller::closeRules) {
         // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
         Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) {
-            SettingsPane(settings, Modifier.width(if (handheld == null) 940.dp else 1130.dp), controller::closeRules) {
-                for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line)
+            SettingsPane(settings, close = controller::closeRules) {
+                for (rule in rulesOf(controller)) Say(rule, 17, color = Ink.Line)
             }
         }
     }

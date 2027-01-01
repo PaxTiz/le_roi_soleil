@@ -316,7 +316,7 @@ private fun DialogLayer(controller: GameController, dialog: Dialog) {
     val width = (520 * grown()).dp
     if (dialog == Dialog.Settings) return Veil(onClick = controller::closeDialog) {
         // Pendu toujours à la même hauteur : les onglets et la croix ne bougent pas quand on passe de l'un à l'autre.
-        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(controller.settings, Modifier.width(maxOf(width * 1.2f, 740.dp)), controller::closeDialog) }
+        Box(Modifier.fillMaxHeight(.84f), contentAlignment = Alignment.TopCenter) { SettingsPane(controller.settings, close = controller::closeDialog) }
     }
     // Laisse voir les cartes rebondir derrière l'écran de victoire.
     Veil(alpha = if (victory) 0.15f else 0.6f, onClick = controller::closeDialog) {

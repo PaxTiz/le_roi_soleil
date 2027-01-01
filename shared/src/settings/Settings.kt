@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlin.math.abs
 import solitaire.app.GameWindow
 import solitaire.app.Hardware
 import solitaire.app.SaveFile
@@ -47,7 +48,7 @@ class Fader(volume: Int, on: Boolean) {
 }
 
 /** Les onglets des réglages. */
-enum class SettingsTab(val label: String) { Sound("Son"), Display("Affichage"), Game("Jeu"), General("Général"), Keys("Commandes") }
+enum class SettingsTab(val label: String) { Display("Affichage"), Sound("Son"), Keys("Commandes"), Other("Autre") }
 
 /**
  * Tous les réglages, au menu comme en pleine partie : leur valeur, leur sauvegarde, et ce que le panneau en montre.
@@ -97,8 +98,14 @@ class Settings(
     private var width = saved.width
     private var height = saved.height
 
-    /** La fenêtre telle qu'on l'a laissée : sa taille, et si elle couvrait l'écran. */
-    val size: Pair<Int, Int> get() = width to height
+    /** Les tailles de fenêtre qui tiennent sur cet écran. */
+    private val sizes get() = SIZES.filter { (wide, high) -> window == null || wide <= window.mostWidth && high <= window.mostHeight }.ifEmpty { SIZES.take(1) }
+
+    /** La fenêtre telle qu'on l'a laissée : sa taille, ou la plus proche de celles qu'on propose, et si elle couvrait l'écran. */
+    val size: Pair<Int, Int> get() = nearest(width)
+
+    /** À quelques pixels près : Windows, Linux et macOS ne comptent pas de même les bords d'une fenêtre. */
+    private fun nearest(width: Int) = sizes.minBy { abs(it.first - width) }
     var full = saved.full
         private set
 
@@ -140,6 +147,7 @@ class Settings(
     val labels: List<String> get() = listOf("Règles").filter { withRules } + tabs.map { it.label }
     val chosen: Int get() = tab
     val reading: Boolean get() = withRules && tab == 0
+    private val open: SettingsTab get() = tabs[(tab - if (withRules) 1 else 0).coerceAtLeast(0)]
 
     /** L'onglet et la page ouverts, pour que chacun garde son propre défilement. */
     val place: Any get() = tab to pages.size
@@ -191,17 +199,17 @@ class Settings(
     }
 
     val rows: List<Setting>
-        get() = page?.links ?: if (reading) emptyList() else when (tabs[tab - if (withRules) 1 else 0]) {
-            SettingsTab.Sound -> listOf(
-                slider("Volume général", general, if (Hardware.silentSwitch) "Le bouton silence du téléphone coupe aussi le jeu." else ""),
-                slider("Musique", music),
-                slider("Bruitages", effects),
-                slider("Voix", voices),
-            )
+        get() = if (reading || page != null) emptyList() else when (open) {
             SettingsTab.Display -> listOfNotNull(
                 window?.let { Setting.Switch("Mode fenêtré", read = { !it.full }) { fill(!it.full) } },
-                window?.takeIf { !it.full }?.let { Setting.Step("Taille de la fenêtre", { "${it.width}\u00A0×\u00A0${it.height}" }, ::resize) },
+                window?.takeIf { !it.full }?.let { Setting.Step("Taille de la fenêtre", { nearest(it.width).let { (wide, high) -> "$wide\u00A0×\u00A0$high" } }, ::resize) },
                 Setting.Pick("Échelle de l'interface", Scale.entries.map { it.label }, { scale.ordinal }) { scale = Scale.entries[it]; changed() },
+                Setting.Pick("Côté des commandes", listOf("À gauche", "À droite"), { if (rightSide) 1 else 0 }) { rightSide = it == 1; changed() }.takeIf { !keyboard },
+                Setting.Pick("Vitesse des animations", Speed.entries.map { it.label }, { speed.ordinal }) {
+                    speed = Speed.entries[it]
+                    motion.speed = speed.factor
+                    changed()
+                },
                 Setting.Switch("Mouvements réduits", "Des fondus à la place des secousses, des plongées et du rideau.", { motion.calm }) {
                     motion.calm = !motion.calm
                     calm = motion.calm
@@ -209,29 +217,29 @@ class Settings(
                 },
                 Setting.Switch("Économie d'énergie", "Les personnages restent immobiles quand rien ne se passe.", { thrifty }) { thrifty = !thrifty; changed() },
             )
-            SettingsTab.Game -> listOfNotNull(
-                Setting.Pick("Vitesse des animations", Speed.entries.map { it.label }, { speed.ordinal }) {
-                    speed = Speed.entries[it]
-                    motion.speed = speed.factor
-                    changed()
-                },
+            SettingsTab.Sound -> listOfNotNull(
+                slider("Volume général", general, if (Hardware.silentSwitch) "Le bouton silence du téléphone coupe aussi le jeu." else ""),
+                slider("Musique", music),
+                slider("Bruitages", effects),
+                slider("Voix", voices),
+                window?.let { Setting.Switch("Couper la musique en arrière-plan", read = { quietBehind }) { quietBehind = !quietBehind; changed() } },
                 Setting.Switch("Vibrations", read = { vibrations }) {
                     vibrations = !vibrations
                     sound.vibrates = vibrations
                     changed()
                 }.takeIf { Hardware.vibrates },
-                Setting.Pick("Côté des commandes", listOf("À gauche", "À droite"), { if (rightSide) 1 else 0 }) { rightSide = it == 1; changed() }.takeIf { !keyboard },
             )
-            SettingsTab.General -> listOfNotNull(
-                window?.let { Setting.Switch("Couper la musique en arrière-plan", read = { quietBehind }) { quietBehind = !quietBehind; changed() } },
-                Setting.Link("Remettre à zéro") { open(farewell()) }.takeIf { atMenu() },
-                Setting.Link("À propos") { open(About.page(::open)) },
-            )
-            SettingsTab.Keys -> Scope.entries.flatMap { scope ->
-                listOf(Setting.Heading(scope.label)) +
-                    Command.entries.filter { it.scope == scope }.map { Setting.KeyCap(it.label, { keys.label(it) }, { listening == it }) { listen(it) } }
-            } + listOfNotNull(Setting.Link("Revenir aux touches d'origine") { keys.reset(); index = 0; changed() }.takeIf { keys.changed.isNotEmpty() })
+            SettingsTab.Keys -> keyRows(Scope.Everywhere) +
+                listOfNotNull(Setting.Link("Touches d'origine") { keys.reset(); index = 0; changed() }.takeIf { keys.changed.isNotEmpty() }) +
+                keyRows(Scope.Table) + keyRows(Scope.Collection)
+            SettingsTab.Other -> listOfNotNull(Setting.Link("Remettre à zéro") { open(farewell()) }.takeIf { atMenu() }) + About.rows(::open)
         }
+
+    /** Où commence la seconde colonne : les touches en ont deux, pour se voir toutes ensemble. */
+    val fold: Int? get() = if (reading || page != null || open != SettingsTab.Keys) null else rows.indexOfLast { it.label == Scope.Table.label }
+
+    private fun keyRows(scope: Scope) = listOf(Setting.Heading(scope.label)) +
+        Command.entries.filter { it.scope == scope }.map { Setting.KeyCap(it.label, { keys.label(it) }, { listening == it }) { listen(it) } }
 
     private fun slider(label: String, fader: Fader, note: String = "") =
         Setting.Slider(label, note, { fader.level }, { fader.slide(it); applySound() }, { if (fader.settle()) changed() }, { fader.toggle(); changed() })
@@ -275,8 +283,8 @@ class Settings(
         when (command) {
             Command.Up -> move(-1)
             Command.Down -> move(1)
-            Command.Left -> rows.getOrNull(index)?.nudge(-1)
-            Command.Right -> rows.getOrNull(index)?.nudge(1)
+            Command.Left -> if (!cross(-1)) rows.getOrNull(index)?.nudge(-1)
+            Command.Right -> if (!cross(1)) rows.getOrNull(index)?.nudge(1)
             Command.Confirm, Command.Draw -> rows.getOrNull(index)?.press?.invoke()
             else -> return false
         }
@@ -285,9 +293,21 @@ class Settings(
 
     private fun move(step: Int) {
         val all = rows
-        // Un titre ne se désigne pas.
-        index = generateSequence(index) { (it + step).mod(all.size) }.drop(1).take(all.size).firstOrNull { all[it] !is Setting.Heading } ?: index
+        index = generateSequence(index) { (it + step).mod(all.size) }.drop(1).take(all.size).firstOrNull { !all[it].idle } ?: index
         sound.play(Sfx.Click)
+    }
+
+    /** Passe d'une colonne à l'autre, à la même hauteur. Faux s'il n'y en a qu'une. */
+    private fun cross(way: Int): Boolean {
+        val fold = fold ?: return false
+        val all = rows
+        val there = if (way > 0) fold until all.size else 0 until fold
+        if (index !in there) {
+            val to = (index + way * fold).coerceIn(there)
+            index = there.filter { !all[it].idle }.minBy { abs(it - to) }
+            sound.play(Sfx.Click)
+        }
+        return true
     }
 
     // --- Ce qui change ---
@@ -318,13 +338,12 @@ class Settings(
     /** La taille suivante ou précédente, parmi celles qui tiennent sur l'écran. */
     private fun resize(step: Int) {
         val window = window ?: return
-        val sizes = SIZES.filter { (wide, high) -> wide <= window.mostWidth && high <= window.mostHeight }
-        val (wide, high) = (if (step > 0) sizes.firstOrNull { it.first > window.width } else sizes.lastOrNull { it.first < window.width }) ?: return sound.play(Sfx.Refused)
+        val (wide, high) = sizes.getOrNull(sizes.indexOf(nearest(window.width)) + step) ?: return sound.play(Sfx.Refused)
         window.resize(wide, high)
         sound.play(Sfx.Click)
     }
 
-    /** La fenêtre a changé, d'ici ou à la souris : le jeu la retrouvera la prochaine fois. */
+    /** La fenêtre a changé, d'ici ou par le système : le jeu la retrouvera la prochaine fois. */
     fun remember(window: GameWindow) {
         full = window.full
         if (!full) {

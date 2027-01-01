@@ -141,7 +141,7 @@ et si elle le peut maintenant. Elle reste ouverte jusqu'à ce qu'on touche à c�
 
 - **Revenir en arrière** : chaque écran a son bouton de retour (« Menu », « Retour »). Le geste de retour d'Android suit le
   même chemin que la touche Échap, et ne quitte le jeu que depuis le menu.
-- **La marge des tables** passe à droite si le joueur le demande : [les réglages](REGLAGES.md#jeu).
+- **La marge des tables** passe à droite si le joueur le demande : [les réglages](REGLAGES.md#affichage).
 
 ## 4. Les textes
 

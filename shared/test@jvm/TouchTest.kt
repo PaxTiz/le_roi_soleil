@@ -558,7 +558,7 @@ class TouchTest {
                 on.press("Nouvelle partie"); on.wait(.3f); on.shot("classique-nouvelle")
                 on.press("Pioche 3"); on.wait(2.5f); on.shot("classique")
                 on.press("Indice"); on.wait(.2f)
-                on.press("Réglages"); on.wait(.3f); on.shot("classique-reglages")
+                on.press("Réglages"); on.wait(.3f); on.press("Son"); on.wait(.2f); on.shot("classique-reglages")
                 on.slide("Volume général", .8f, .3f)
                 assertTrue(on.app.settings.general.level in 25..35, "le son est à ${on.app.settings.general.level}")
                 on.press("Fermer")

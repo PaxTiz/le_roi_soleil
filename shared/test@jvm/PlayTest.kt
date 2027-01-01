@@ -110,6 +110,7 @@ class PlayTest {
             table.run(1.5f); table.shot("0-parametres")
             fun saved() = SettingsStore(PropertiesFile(folder.resolve("reglages.properties")), PropertiesFile(folder.resolve("save.properties"))).load()
             val general = game.settings.general
+            game.press(Command.NextTab)
             game.press(Command.Left)
             assertEquals(75, saved().volume)
             game.press(Command.Confirm)

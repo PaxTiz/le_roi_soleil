@@ -8,22 +8,18 @@ import solitaire.app.ui.GAME_NAME
 /** La version du jeu. La même que dans packaging/macos.sh. */
 const val VERSION = "1.0.0"
 
-/** La page « À propos » : la version, à qui l'on doit ce que le jeu emprunte, et les licences en entier. */
+/** « À propos » : la version, à qui l'on doit ce que le jeu emprunte, et les licences en entier. */
 internal object About {
-    fun page(open: (Page) -> Unit) = Page(
-        "À propos",
-        listOf(
-            "$GAME_NAME, version $VERSION.",
-            "Les instruments : VCSL et VSCO 2 Community Edition, de Versilian Studios.",
-            "Les bruits de cartes, de bois, et les voix : Kenney, avec Jeffrey M. Smith et Giselle.",
-            "La police : Lexend, de The Lexend Project Authors.",
-            "Le code s'appuie sur Kotlin et Compose Multiplatform, de JetBrains, sur AndroidX et Skia, de Google.",
-        ),
-        listOf(
-            licence("Licence de Lexend", "/fonts/OFL.txt", open),
-            licence("Licence de Kotlin, Compose et AndroidX", "/licences/apache.txt", open),
-            licence("Licence de Skia", "/licences/skia.txt", open),
-        ),
+    fun rows(open: (Page) -> Unit) = listOf(
+        Setting.Heading("À propos"),
+        Setting.Text("$GAME_NAME, version $VERSION."),
+        Setting.Text("Les instruments : VCSL et VSCO 2 Community Edition, de Versilian Studios."),
+        Setting.Text("Les bruits de cartes, de bois, et les voix : Kenney, avec Jeffrey M. Smith et Giselle."),
+        Setting.Text("La police : Lexend, de The Lexend Project Authors."),
+        Setting.Text("Le code s'appuie sur Kotlin et Compose Multiplatform, de JetBrains, sur AndroidX et Skia, de Google."),
+        licence("Licence de Lexend", "/fonts/OFL.txt", open),
+        licence("Licence de Kotlin, Compose et AndroidX", "/licences/apache.txt", open),
+        licence("Licence de Skia", "/licences/skia.txt", open),
     )
 
     private fun licence(title: String, path: String, open: (Page) -> Unit) = Setting.Link(title) { open(Page(title, paragraphs(resource(path).decodeToString()))) }

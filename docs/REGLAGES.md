@@ -9,6 +9,8 @@ Un réglage se déclare une seule fois, dans `Settings.rows` (`shared/src/settin
 ## Les principes
 
 - **Décidé : un onglet par catégorie.** À une table, les règles prennent le premier, et les réglages suivent.
+- **Décidé : un écran à eux.** Au menu, ni bannière ni carte : le panneau est seul, au milieu, sur tous les appareils. Il garde la
+  même taille d'un onglet à l'autre, et ses textes ne sont pas plus gros que ceux du jeu.
 - **Décidé : pas de description inutile.** Une ligne n'a une explication que si elle apprend quelque chose que son nom ne dit
   pas. Personne n'a besoin qu'on lui explique un curseur de volume.
 - **Décidé : une ligne absente plutôt que grisée** quand l'appareil n'est pas concerné.
@@ -20,22 +22,15 @@ Un réglage se déclare une seule fois, dans `Settings.rows` (`shared/src/settin
 
 « Ordinateur » : macOS, et tout appareil à clavier et souris. « Mobile » : téléphone et tablette, iOS et Android.
 
-### Son
-
-| Réglage | Contrôle | Où | Au départ |
-|---|---|---|---|
-| **Volume général** | Curseur | Partout. Sur iPhone, la ligne rappelle que le bouton silence coupe aussi le jeu | 80 % |
-| **Musique** | Curseur | Partout | 70 % |
-| **Bruitages** | Curseur | Partout | 100 % |
-| **Voix** : le babil des personnages | Curseur | Partout | 100 % |
-
 ### Affichage
 
 | Réglage | Contrôle | Où | Au départ |
 |---|---|---|---|
 | **Mode fenêtré** | Interrupteur | Ordinateur. Éteint, le jeu est en plein écran | Allumé |
-| **Taille de la fenêtre** | Pas à pas, parmi les tailles qui tiennent sur l'écran | Ordinateur, en mode fenêtré. Une fenêtre étirée à la souris est retenue aussi | 1240 × 780 |
-| **Échelle de l'interface** | Choix court : Normale, Grande | Partout. Les textes, et ce qui les porte, grossissent de 20 %, ou de 12 % au téléphone, où ils sont déjà agrandis | Normale |
+| **Taille de la fenêtre** | Pas à pas, parmi les tailles qui tiennent sur l'écran | Ordinateur, en mode fenêtré. C'est le seul moyen de la changer : la fenêtre ne s'étire pas à la souris | 1240 × 780 |
+| **Échelle de l'interface** | Choix court : Petite, Normale, Grande | Partout. « Grande » grossit les textes, et ce qui les porte, de 20 %, ou de 12 % au téléphone, où ils sont déjà agrandis. « Petite » les réduit de 12 % : au téléphone, ils passent sous les 11 points conseillés, mais c'est le joueur qui choisit | Normale |
+| **Côté des commandes** : le personnage et les boutons | Choix court : À gauche, À droite | Mobile | À gauche |
+| **Vitesse des animations** : les cartes, les batailles, les dialogues et la scène | Choix court : Posée, Normale, Vive | Partout | Normale |
 | **Mouvements réduits** | Interrupteur | Partout | Comme le système |
 | **Économie d'énergie** | Interrupteur | Partout | Éteint |
 
@@ -46,41 +41,55 @@ Un réglage se déclare une seule fois, dans `Settings.rows` (`shared/src/settin
 - **Économie d'énergie** coupe les mimiques au repos (`LocalLively`) : rien ne se redessine tant que rien ne se passe. Ce
   qu'on y gagne en batterie reste à mesurer sur un appareil.
 
-### Jeu
+### Son
 
 | Réglage | Contrôle | Où | Au départ |
 |---|---|---|---|
-| **Vitesse des animations** : les cartes, les batailles, les dialogues et la scène | Choix court : Posée, Normale, Vive | Partout | Normale |
+| **Volume général** | Curseur | Partout. Sur iPhone, la ligne rappelle que le bouton silence coupe aussi le jeu | 80 % |
+| **Musique** | Curseur | Partout | 70 % |
+| **Bruitages** | Curseur | Partout | 100 % |
+| **Voix** : le babil des personnages | Curseur | Partout | 100 % |
+| **Couper la musique en arrière-plan** | Interrupteur | Ordinateur. Sur mobile, elle se tait toujours | Allumé |
 | **Vibrations** | Interrupteur | Téléphone qui sait vibrer | Allumé |
-| **Côté des commandes** : le personnage et les boutons | Choix court : À gauche, À droite | Mobile | À gauche |
-| **Langue** | Liste | **À faire** : la ligne viendra avec une deuxième langue. Il faut d'abord sortir les textes du code | |
 
 Les vibrations suivent les bruitages (`Sfx.pulse`) : légère à la pose d'une carte, plus ferme pour un refus, forte pour un
 choc ou une victoire. Elles restent quand le son est coupé.
 
-### Général
-
-| Réglage | Contrôle | Où |
-|---|---|---|
-| **Couper la musique en arrière-plan** | Interrupteur, allumé au départ | Ordinateur. Sur mobile, elle se tait toujours |
-| **Remettre à zéro** | Ouvre une page qui dit ce qui sera perdu, puis un bouton rouge | Au menu seulement |
-| **À propos** : version, crédits, licences en entier | Ouvre une page | Partout |
-
-La version est écrite dans `About.kt` : la changer en même temps que dans `packaging/macos.sh`.
-
 ### Commandes
 
-Sur ordinateur seulement : toutes les touches, et de quoi les changer. C'est aussi la liste des raccourcis clavier.
+Sur ordinateur seulement : toutes les touches, sur deux colonnes pour les voir ensemble, et de quoi les changer. C'est aussi la
+liste des raccourcis clavier.
 
 - **Une touche ne sert qu'à une commande**, partout dans le jeu. Donner une touche déjà prise **échange** les deux : aucune
   commande ne se retrouve sans touche, et il n'y a jamais d'ambiguïté.
 - Échap renonce à changer une touche, sauf pour la commande « Revenir ».
 - Les lettres sont lues par caractère, et non par position : elles marchent en AZERTY comme en QWERTY.
 - Les boutons et les lignes d'aide montrent la touche choisie.
-- « Revenir aux touches d'origine » n'apparaît que si l'une d'elles a changé.
+- « Touches d'origine » n'apparaît que si l'une d'elles a changé.
 - Trois choses ne se changent pas : Cmd+Z, qui annule toujours, `1` à `5` pour les onglets de la collection, et Maj.
 
 Le clavier est lu dans `shared/src/Keyboard.kt`, et les commandes sont dans `shared/src/settings/Keys.kt`.
+
+### Autre
+
+| Réglage | Contrôle | Où |
+|---|---|---|
+| **Remettre à zéro** | Ouvre une page qui dit ce qui sera perdu, puis un bouton rouge | Au menu seulement |
+| **À propos** : version, crédits, et les licences en entier | À lire sur place ; chaque licence ouvre une page | Partout |
+
+La version est écrite dans `About.kt` : la changer en même temps que dans `packaging/macos.sh`.
+
+### À venir
+
+**La langue**, en tête d'« Autre », quand il y en aura une deuxième. Il faut d'abord sortir les textes du code.
+
+## La fenêtre
+
+Elle se choisit dans les réglages et ne s'étire pas : le jeu garde ses proportions. Tout est dans `DesktopWindow`
+(`desktopApp/src/Main.kt`). Sur Windows et Linux, elle n'est pas redimensionnable, sauf le temps du plein écran. Sur macOS,
+changer cela autour d'un plein écran fait planter AppKit : elle le reste donc toujours, mais sa taille la plus petite est aussi
+la plus grande. Entrer ou sortir du plein écran par le système change le réglage. Essayé sur macOS ; **à essayer sur Windows et
+sur Linux**.
 
 ## Les contrôles
 

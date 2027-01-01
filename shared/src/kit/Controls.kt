@@ -192,15 +192,26 @@ fun Cross(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 /**
  * Des onglets : une réglette, où celui qui est ouvert est en sombre. Le jaune reste aux actions. [width] : la largeur de
- * chacun ; sans elle, celle de son texte. [badge] : une image devant le nom, si l'onglet en a une.
+ * chacun ; sans elle, celle de son texte. [even] : ils se partagent toute la place. [badge] : une image devant le nom, si
+ * l'onglet en a une.
  */
 @Composable
-fun Tabs(labels: List<String>, chosen: Int, modifier: Modifier = Modifier, width: Dp? = null, badge: (Int) -> (@Composable () -> Unit)? = { null }, onSelect: (Int) -> Unit) {
+fun Tabs(
+    labels: List<String>,
+    chosen: Int,
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+    even: Boolean = false,
+    size: ButtonSize = ButtonSize.Large,
+    badge: (Int) -> (@Composable () -> Unit)? = { null },
+    onSelect: (Int) -> Unit,
+) {
     val slack = slack()
+    val fixed = even || width != null
     Row(
-        modifier.height(reach(ButtonSize.Large)).drawBehind {
+        modifier.height(reach(size)).drawBehind {
             val top = Offset(0f, slack.toPx())
-            val body = Size(size.width, size.height - 2 * slack.toPx())
+            val body = Size(this.size.width, this.size.height - 2 * slack.toPx())
             drawRoundRect(Ink.PaperSoft, top, body, CornerRadius(12.dp.toPx()))
             drawRoundRect(Ink.Line, top, body, CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx()))
         }.padding(horizontal = 6.dp),
@@ -210,15 +221,15 @@ fun Tabs(labels: List<String>, chosen: Int, modifier: Modifier = Modifier, width
             val hovered by interactions.collectIsHoveredAsState()
             val open = index == chosen
             Row(
-                (if (width == null) Modifier else Modifier.width(width)).fillMaxHeight().hoverable(interactions)
+                (if (even) Modifier.weight(1f) else if (width == null) Modifier else Modifier.width(width)).fillMaxHeight().hoverable(interactions)
                     .clickable(interactions, indication = null) { onSelect(index) }
                     .padding(vertical = slack + 6.dp).drawBehind {
                         if (open || hovered) drawRoundRect(if (open) Ink.Line else Ink.Paper, cornerRadius = CornerRadius(8.dp.toPx()))
-                    }.padding(horizontal = if (width == null) 18.dp else 6.dp),
+                    }.padding(horizontal = if (fixed) 6.dp else 18.dp),
                 Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
             ) {
                 badge(index)?.invoke()
-                Say(label, 18, color = if (open) Ink.Paper else Ink.Line, fit = width != null)
+                Say(label, size.text - 1, color = if (open) Ink.Paper else Ink.Line, fit = fixed)
             }
         }
     }

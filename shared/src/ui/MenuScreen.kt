@@ -109,9 +109,10 @@ fun MenuScreen(controller: GameController) {
         val (spread, grown) = spread(handheld) to size(handheld)
         val lift = bleed.lift(16 + margin.y, scale)
         val closed = remember { Show().apply { curtain = 1f } }
-        // « Une table » s'ouvre sur ses adversaires : les cartes du menu laissent toute la place.
+        // « Une table » s'ouvre sur ses adversaires, et les réglages sur leur panneau : les cartes du menu laissent toute la place.
         val table = controller.screen == Screen.Table || controller.screen == Screen.Rival
-        val opened = if (table) Int.MAX_VALUE else CARDS.indexOf(controller.screen)
+        val settings = controller.screen == Screen.Settings
+        val opened = if (table || settings) Int.MAX_VALUE else CARDS.indexOf(controller.screen)
         var dealt by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             dealt = true
@@ -122,11 +123,11 @@ fun MenuScreen(controller: GameController) {
         }
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                stage(margin) {
-                    FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = null)
-                    it.banner()
-                }
+                stage(margin) { FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = null) }
             }
+            // La bannière remonte dans les cintres pour laisser la place aux réglages.
+            val raised by animateFloatAsState(if (settings) -320f else 0f, LocalMotion.current.glide(spring(stiffness = Spring.StiffnessMediumLow)))
+            Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = raised * density }) { stage(margin) { it.banner() } }
             Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
                 val cards = remember { controller.cards }
                 val middle = (cards.size - 1) / 2f
@@ -150,7 +151,8 @@ fun MenuScreen(controller: GameController) {
                     Box(Modifier.at(70f, 598f).width(1100.dp), contentAlignment = Alignment.Center) {
                         Legible(handheld) { Say(item.note, if (handheld == null) 21 else 18, Modifier.paper().padding(horizontal = 20.dp, vertical = 9.dp), Ink.Line, TextAlign.Center) }
                     }
-                } else Legible(handheld) { Options(controller, lift, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label) }
+                } else if (settings) Legible(handheld) { Preferences(controller, lift) }
+                else Legible(handheld) { Options(controller, lift, if (controller.screen == Screen.Rival) (if (controller.tableRival == Rival.Lady) "Contre la Dame" else "Contre le Valet") else cards[opened].label) }
                 if (LocalKeyboard.current) Box(Modifier.at(150f, 751f).width(940.dp), contentAlignment = Alignment.Center) {
                     val keys = LocalKeys.current
                     val (ok, back) = keys.label(Command.Confirm) to keys.label(Command.Back)
@@ -275,17 +277,19 @@ private fun RivalCard(rival: Rival, label: String, chosen: Boolean) {
     Box(Modifier.at(0f, 210f).size(WIDTH.dp, (HEIGHT - 214).dp), contentAlignment = Alignment.Center) { Say(label, 22, color = Ink.Line) }
 }
 
+/** Les réglages, seuls sur le rideau, sous leur titre. Au téléphone, le titre leur laisse sa place. Ils s'arrêtent avant « Retour », ou à côté. */
+@Composable
+private fun Preferences(controller: GameController, lift: Float) {
+    val phone = LocalHandheld.current != null
+    if (!phone) Box(Modifier.at(370f, 22f).width(500.dp), contentAlignment = Alignment.Center) { Say("Réglages", 34, Modifier.paper().padding(horizontal = 26.dp, vertical = 6.dp), Ink.Line) }
+    val top = if (phone) 34f else 102f
+    Box(Modifier.at(0f, top).size(MIN_WIDTH.dp, ((if (phone) 746f else 714f) - top - lift).dp), contentAlignment = Alignment.TopCenter) { SettingsPane(controller.settings) }
+}
+
 /** Ce que propose la carte choisie. */
 @Composable
 private fun Options(controller: GameController, lift: Float, title: String) {
     val room = MIN_HEIGHT - 270 - lift
-    // Les onglets demandent plus de largeur : le panneau commence au ras de la carte. Au-dessus de la ligne d'aide, s'il y en a une.
-    if (controller.screen == Screen.Settings) return SettingsPane(
-        controller.settings,
-        // Au téléphone, un peu plus haut : les quatre volumes y tiennent sans défiler.
-        if (LocalHandheld.current != null) Modifier.at(500f, 212f).width(720.dp).heightIn(max = (room + 38).dp)
-        else Modifier.at(500f, 250f).width(720.dp).heightIn(max = (if (LocalKeyboard.current) room - 18 else room).dp),
-    )
     val width = if (LocalHandheld.current != null) 680 else 490
     Pane(
         Modifier.at(540f, 250f).width(width.dp).heightIn(max = room.dp),
