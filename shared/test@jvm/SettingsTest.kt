@@ -2,7 +2,6 @@ package solitaire.app
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsActions
@@ -12,15 +11,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.families.LocalLively
 import solitaire.app.journey.JourneyStore
 import solitaire.app.journey.SavedJourney
@@ -62,18 +58,17 @@ class SettingsTest {
         private val px = if (window == null) 2f else 1f
         val app = GameController(SaveStore(file("save.properties")), Sound(available = false), keyboard = window != null, window = window)
         val settings = app.settings
-        private val scene = ImageComposeScene((width * px).toInt(), (height * px).toInt(), Density(px)) {
+        private val scene = OffScreen((width * px).toInt(), (height * px).toInt(), Density(px)) {
             CompositionLocalProvider(LocalLively provides false) {
                 App(app, WindowInsets((side * px).toInt(), 0, (side * px).toInt(), (floor * px).toInt()), DisplayShape(emptyList(), 0f))
             }
         }
-        private var time = 0L
 
         init {
             wait(.5f)
         }
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt().coerceAtLeast(1)) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         fun choose(label: String) {
             app.selectMenu(app.menu.indexOfFirst { it.label == label }.also { check(it >= 0) { label } })
@@ -100,15 +95,14 @@ class SettingsTest {
         fun click(label: String) {
             val at = find(label)
             for (type in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) {
-                scene.sendPointerEvent(type, at, timeMillis = time / 1_000_000)
+                scene.send(type, at)
                 wait(.05f)
             }
         }
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         override fun close() = scene.close()

@@ -1,7 +1,6 @@
 package solitaire.app
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -83,14 +82,13 @@ class DisplayShapeTest {
         private val width = (device.width * PIXELS).roundToInt()
         private val height = (device.height * PIXELS).roundToInt()
         private val insets = device.safe.let { WindowInsets((it.left * PIXELS).roundToInt(), (it.top * PIXELS).roundToInt(), (it.right * PIXELS).roundToInt(), (it.bottom * PIXELS).roundToInt()) }
-        private val scene = ImageComposeScene(width, height, Density(PIXELS)) { App(app, insets, device.shape) }
+        private val scene = OffScreen(width, height, Density(PIXELS)) { App(app, insets, device.shape) }
         private val bleed = device.safe.let {
             Bleed.of(width.toFloat(), height.toFloat(), device.shape, PIXELS, it.left * PIXELS, it.top * PIXELS, it.right * PIXELS, it.bottom * PIXELS)
         }
-        private var time = 0L
         private val problems = mutableListOf<String>()
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         fun choose(label: String) {
             app.selectMenu(app.menu.indexOfFirst { it.label.startsWith(label) }.also { check(it >= 0) { "$label absent de ${app.menu.map { m -> m.label }}" } })
@@ -120,7 +118,7 @@ class DisplayShapeTest {
         }
 
         private fun check(step: String) {
-            val image = scene.render(time)
+            val image = scene.picture()
             shots?.let { folder ->
                 folder.createDirectories()
                 folder.resolve("${device.name}-${step.replace(' ', '-')}.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)

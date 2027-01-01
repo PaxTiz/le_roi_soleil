@@ -1,20 +1,16 @@
 package solitaire.app
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.skia.EncodedImageFormat
+import kotlinx.coroutines.test.runTest
 import solitaire.app.art.CARD_W
 import solitaire.app.board.ClassicTable
 import solitaire.app.settings.Command
@@ -42,24 +38,22 @@ class PlayTest {
             store.store(save)
             GameController(store, Sound(available = false), quit = { hasQuit = true }, keyboard = true)
         }
-        private val scene = ImageComposeScene(WIDTH, HEIGHT, Density(UNIT / 2.5f)) { App(controller) }
-        private var time = 0L
+        private val scene = OffScreen(WIDTH, HEIGHT, Density(UNIT / 2.5f)) { App(controller) }
 
         init {
             run(0.02f)
             if (resume) controller.resume()
         }
 
-        fun run(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun run(seconds: Float) = scene.wait(seconds)
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         private fun send(type: PointerEventType, board: Offset) {
-            scene.sendPointerEvent(type, (board + Offset(ClassicTable.FELT_LEFT.toFloat(), ClassicTable.FELT_TOP.toFloat())) * UNIT.toFloat(), timeMillis = time / 1_000_000)
+            scene.send(type, (board + Offset(ClassicTable.FELT_LEFT.toFloat(), ClassicTable.FELT_TOP.toFloat())) * UNIT.toFloat())
             run(0.02f)
         }
 
@@ -214,7 +208,7 @@ class PlayTest {
             table.run(2f); table.shot("8-finir")
             assertEquals(session.state, table.controller.state, "la partie reprend où elle en était")
             assertNotNull(table.controller.finishPlan)
-            runBlocking { table.controller.finish() }
+            runTest { table.controller.finish() }
             table.run(1.8f); table.shot("9-victoire")
             table.run(1.5f); table.shot("10-victoire")
             assertTrue(table.controller.newRecord)

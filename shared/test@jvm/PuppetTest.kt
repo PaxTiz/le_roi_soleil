@@ -1,15 +1,12 @@
 package solitaire.app
 
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.families.LadyDemo
 import solitaire.app.families.LadyLayers
 import solitaire.app.families.ValetDemo
 import solitaire.app.families.ValetLayers
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -41,12 +38,10 @@ class PuppetTest {
     @Test
     fun `les mimiques de la Dame se jouent jusqu'au bout`() {
         val folder = System.getenv("SOLITAIRE_SHOTS")?.let { Path.of(it).resolve("dame-film") }?.also { it.createDirectories() }
-        val scene = ImageComposeScene(460, 560, Density(2f)) { LadyDemo(230f, 280f) }
-        var time = 0L
+        val scene = OffScreen(460, 560, Density(2f)) { LadyDemo(230f, 280f) }
         for (frame in 0 until 400) {
-            val image = scene.render(time)
-            folder?.resolve("%03d.png".format(frame))?.writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
-            time += 40_000_000
+            folder?.let { scene.save(it.resolve("%03d.png".format(frame))) }
+            scene.pass(40_000_000)
         }
         scene.close()
     }
@@ -55,12 +50,10 @@ class PuppetTest {
     @Test
     fun `les mimiques se jouent jusqu'au bout`() {
         val folder = System.getenv("SOLITAIRE_SHOTS")?.let { Path.of(it).resolve("valet") }?.also { it.createDirectories() }
-        val scene = ImageComposeScene(460, 560, Density(2f)) { ValetDemo(230f, 280f) }
-        var time = 0L
+        val scene = OffScreen(460, 560, Density(2f)) { ValetDemo(230f, 280f) }
         for (frame in 0 until 400) {
-            val image = scene.render(time)
-            folder?.resolve("%03d.png".format(frame))?.writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
-            time += 40_000_000
+            folder?.let { scene.save(it.resolve("%03d.png".format(frame))) }
+            scene.pass(40_000_000)
         }
         scene.close()
     }

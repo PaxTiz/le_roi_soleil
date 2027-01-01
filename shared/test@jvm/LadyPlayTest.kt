@@ -1,23 +1,17 @@
 package solitaire.app
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import org.jetbrains.skia.EncodedImageFormat
 import solitaire.app.families.FamilyController
-import solitaire.app.families.FamilyStore
 import solitaire.app.families.LocalLively
 import solitaire.app.families.MIN_HEIGHT
 import solitaire.app.families.MIN_WIDTH
 import solitaire.app.ui.App
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
-import solitaire.engine.families.Happening
 import solitaire.engine.families.Rival
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,10 +27,9 @@ class LadyPlayTest {
     private inner class Screenplay : AutoCloseable {
         val app = GameController(SaveStore(PropertiesFile(folder.resolve("save.properties"))), Sound(available = false))
         val table: FamilyController get() = app.families
-        private val scene = ImageComposeScene((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {
+        private val scene = OffScreen((MIN_WIDTH * SCALE).toInt(), (MIN_HEIGHT * SCALE).toInt(), Density(1f)) {
             CompositionLocalProvider(LocalLively provides false) { App(app) }
         }
-        private var time = 0L
 
         init {
             wait(0.05f)
@@ -48,12 +41,11 @@ class LadyPlayTest {
             wait(0.05f)
         }
 
-        fun wait(seconds: Float) = repeat((seconds * 60).toInt()) { scene.render(time); time += 16_666_667 }
+        fun wait(seconds: Float) = scene.wait(seconds)
 
         fun shot(name: String) {
             val folder = shots ?: return
-            folder.createDirectories()
-            folder.resolve("$name.png").writeBytes(scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.save(folder.resolve("$name.png"))
         }
 
         override fun close() = scene.close()
