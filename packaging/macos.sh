@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fabrique release/Solitaire.app, autonome (Java inclus).
+# Fabrique "release/The Shady Court.app", autonome (Java inclus).
 # Le Kotlin Toolchain ne produit que des jars : jpackage, fourni avec le JDK, fait le reste.
 set -eu
 cd "$(dirname "$0")/.."
@@ -31,10 +31,10 @@ while IFS= read -r jar; do
 done < "$input/classpath.txt"
 [ -n "$main" ] || { echo "Jar de l'application introuvable" >&2; exit 1; }
 
-rm -rf release/Solitaire.app
-"$JDK/bin/jpackage" --type app-image --name Solitaire --app-version 1.0.0 \
+rm -rf "release/The Shady Court.app"
+"$JDK/bin/jpackage" --type app-image --name "The Shady Court" --app-version 1.0.0 \
   --input "$input/lib" --main-jar "$main" --main-class solitaire.app.MainKt --dest release \
   --icon packaging/icon.icns --mac-package-identifier local.solitaire \
   --add-modules java.desktop,java.logging,java.management,jdk.unsupported \
   --java-options "--enable-native-access=ALL-UNNAMED"
-echo "Prêt : release/Solitaire.app ($n jars)"
+echo "Prêt : release/The Shady Court.app ($n jars)"

@@ -56,9 +56,7 @@ import solitaire.app.journey.Cast
 import solitaire.app.journey.FrontStage
 import solitaire.app.journey.Pen
 import solitaire.app.journey.Show
-import solitaire.app.journey.Tint
 import solitaire.app.journey.stage
-import solitaire.app.journey.svg
 import solitaire.app.kit.BackButton
 import solitaire.app.kit.ButtonSize
 import solitaire.app.kit.Choice
@@ -78,8 +76,8 @@ import solitaire.app.onPoint
 import solitaire.engine.families.Rival
 import kotlin.math.PI
 
-/** Le nom du jeu, écrit une seule fois. */
-internal const val GAME_NAME = "Le Roi Soleil"
+/** Le nom du jeu, pour la fenêtre. Au menu, il est dessiné sur la bannière (`art/identite.py`). */
+const val GAME_NAME = "The Shady Court"
 
 private const val WIDTH = 190f
 private const val HEIGHT = WIDTH * 904 / 664
@@ -87,6 +85,9 @@ private const val HEIGHT = WIDTH * 904 / 664
 /** L'éventail des cartes : leur écart et leur taille. Au téléphone, elles prennent un peu de la place libre. */
 private fun spread(handheld: Handheld?) = if (handheld == null) 190f else 210f
 private fun size(handheld: Handheld?) = if (handheld == null) 1f else 1.1f
+
+/** La largeur de la bannière du titre. */
+private const val BANNER = 625f
 private val ART = listOf("aventure", "table", "classique", "collection", "reglages", "quitter")
 
 /** Où se trouve une carte du menu : son centre, son inclinaison et sa taille. */
@@ -119,12 +120,11 @@ fun MenuScreen(controller: GameController) {
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 stage(margin) {
-                    FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = 601f)
-                    it.ribbon()
+                    FrontStage.draw(it, closed, 1f, reach.x, reach.y, crest = null)
+                    it.banner()
                 }
             }
             Box(Modifier.at(margin.x, margin.y).size(MIN_WIDTH.dp, MIN_HEIGHT.dp)) {
-                Box(Modifier.at(270f, 134f).width(700.dp), contentAlignment = Alignment.Center) { Say(GAME_NAME, 50, color = Ink.Line) }
                 val cards = remember { controller.cards }
                 val middle = (cards.size - 1) / 2f
                 cards.forEachIndexed { index, item ->
@@ -286,24 +286,23 @@ private fun Options(controller: GameController, lift: Float, title: String) {
     }
 }
 
-/** Le ruban du titre, tendu devant le soleil. */
-internal fun Pen.ribbon() = at(620f, 166f) {
-    for (side in listOf(-1f, 1f)) {
-        canvas.save()
-        canvas.scale(side, 1f)
-        shape(svg("M200,-14 H306 L278,17 L306,48 H200Z"), Tint.RED, 5f)
-        fill(svg("M212,-14 H236 V48 H212Z"), Tint.RED_DARK)
-        shape(svg("M212,37 H236 L212,48Z"), Pen.INK, 3f)
-        canvas.restore()
-    }
-    shape(svg("M-236,-37 Q0,-49 236,-37 V37 Q0,25 -236,37Z"), Tint.CREAM, 5.5f)
-    line(svg("M-224,-28 Q0,-39 224,-28 M-224,27 Q0,16 224,27"), 2f, Tint.GOLD)
+/** La bannière du titre, tendue devant le rideau. */
+internal fun Pen.banner() {
+    val image = MenuArt.title
+    val height = BANNER * image.height / image.width
+    picture(image, 620f - BANNER / 2, 150f - height / 2, BANNER, height)
 }
 
 internal object MenuArt {
+    /** La bannière du titre. */
+    val title by lazy { artwork("/menu/titre.webp") }
     private val images = ART.map { name -> lazy { artwork("/menu/$name.webp") } }
 
     /** Décode tout d'avance, pendant l'écran de lancement. */
-    fun warmUp() = images.forEach { it.value }
+    fun warmUp() {
+        title
+        images.forEach { it.value }
+    }
+
     operator fun get(index: Int): ImageBitmap = images[index].value
 }

@@ -27,10 +27,10 @@ internal object FrontStage {
 
     /**
      * [frame] : 1 quand le théâtre encadre l'image, 0 quand la caméra l'a dépassé. [marginX] et [marginY] : ce que la
-     * fenêtre montre au-delà des 1240 × 780 de la scène. [crest] : la hauteur du soleil doré cousu sur le rideau.
+     * fenêtre montre au-delà des 1240 × 780 de la scène. [crest] : la hauteur du soleil doré cousu sur le rideau, s'il y en a un.
      * [peeker] dessine la tête de celui qui passe par le rideau fermé, le visage en (0, 0), à l'échelle de son portrait.
      */
-    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float, crest: Float = 500f, peeker: ((Pen) -> Unit)? = null) {
+    fun draw(pen: Pen, show: Show, frame: Float, marginX: Float, marginY: Float, crest: Float? = 500f, peeker: ((Pen) -> Unit)? = null) {
         pen.camera = rest
         if (show.blackout > 0f) pen.pushedForward(show)
         if (show.curtain > 0f) pen.curtain(show, marginX, marginY, crest)
@@ -178,7 +178,7 @@ internal object FrontStage {
     }
 
     /** Le grand rideau tombe d'un bloc, comme une guillotine en velours. */
-    private fun Pen.curtain(show: Show, marginX: Float, marginY: Float, crest: Float) {
+    private fun Pen.curtain(show: Show, marginX: Float, marginY: Float, crest: Float?) {
         val caught = show.blackout > 0f
         val low = (if (caught) apron else hem) - (1 - show.curtain) * (DROP + marginY)
         // Il glisse d'un nombre entier de pixels, pour rester net.
@@ -190,7 +190,7 @@ internal object FrontStage {
     }
 
     /** L'étoffe du rideau et son soleil. Son bord est à la hauteur [low], et fait une bosse s'il est tombé sur quelqu'un. */
-    private fun Pen.velvet(low: Float, caught: Boolean, marginX: Float, marginY: Float, crest: Float) {
+    private fun Pen.velvet(low: Float, caught: Boolean, marginX: Float, marginY: Float, crest: Float?) {
         val left = -marginX - 20
         val right = 1260 + marginX
         val high = low - DROP - marginY - 40
@@ -227,7 +227,7 @@ internal object FrontStage {
             shader = linear(0f, low - DROP, 0f, low, 0f to 0xFF8A7BB4.toInt(), .5f to 0xFFB79FAE.toInt(), 1f to 0xFFFFF0D8.toInt())
         })
         line(cloth, 5f)
-        emblem(620f, low - crest)
+        if (crest != null) emblem(620f, low - crest)
     }
 
     /** Le même soleil, sur l'enseigne de l'acte. */

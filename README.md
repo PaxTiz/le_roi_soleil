@@ -1,4 +1,4 @@
-# Le Roi Soleil
+# The Shady Court
 
 Un solitaire pour ordinateur où quatre familles, du bébé à l'ancêtre, affrontent des adversaires tricheurs dans un
 décor Louis XIV. Kotlin, Compose (sans Material) et [Kotlin Toolchain](https://kotlin-toolchain.org/).
@@ -21,7 +21,7 @@ Les idées, les règles et les décisions sont dans [docs/CONCEPTION.md](docs/CO
 ```sh
 ./kotlin run -m desktopApp   # jouer
 ./kotlin test                # tests du moteur et de l'interface
-./packaging/macos.sh         # fabrique release/Solitaire.app
+./packaging/macos.sh         # fabrique "release/The Shady Court.app"
 ./kotlin build -m iosApp -p iosSimulatorArm64   # construit l'app pour le simulateur iOS
 ./kotlin build -m androidApp # construit l'app Android, dans build/tasks/_androidApp_buildAndroidDebug/
 ```
@@ -115,6 +115,7 @@ Le jeu des familles :
 - `shared/src/journey/` : la scène en 2,5D, dessinée par le code (`Garden.kt`, `Salons.kt`, `SceneChange.kt`, `FrontStage.kt`), et l'enchaînement des
   transitions (`JourneyController.kt`). Tous les textes sont dans `JourneyWords.kt`.
 - `art/` : scripts qui dessinent les cartes, le Valet et la Dame. `./art/exporter.sh` refait toutes les images (macOS, ImageMagick).
+  `./art/identite.sh` refait la bannière du titre et l'icône, dans les tailles de chaque plateforme.
 
 Solitaire classique :
 
