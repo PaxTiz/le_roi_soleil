@@ -1,62 +1,52 @@
 package solitaire.app
 
-import kotlin.math.exp
-import kotlin.math.pow
-import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /** Échantillons par seconde, sur 16 bits signés, petit-boutistes, en mono. */
 internal const val RATE = 44_100f
 
 /** La sortie audio de la plateforme. Elle joue au plus un son par [key] à la fois, et le garde pour la fois suivante. */
 internal expect class Speaker() {
-    /** Joue le son [key], calculé par [samples] la première fois. [volume], de 0 à 1. Sans sortie audio, appelle [failed]. */
+    /** Joue le son [key], lu par [samples] la première fois. [volume], de 0 à 1. Sans sortie audio, appelle [failed]. */
     fun play(key: Any, volume: Float, samples: () -> ByteArray, failed: () -> Unit)
 }
 
-/** Une note de synthé : [from] et [to] en hertz (glissando), durée en millisecondes. */
-class Note(val from: Float, val to: Float, val ms: Int, val volume: Float = 1f) {
-    constructor(pitch: Float, ms: Int, volume: Float = 1f) : this(pitch, pitch, ms, volume)
-}
+/** Un bruitage : des enregistrements de vraies cartes, de bois et d'instruments. [takes] versions de [file], pour ne pas se répéter. */
+enum class Sfx(val file: String, val takes: Int = 1) {
+    Click("clic", 3),
+    Draw("pioche", 5),
+    Recycle("retourne", 2),
+    Place("pose", 4),
+    Refused("refus"),
+    Undo("annule", 3),
+    Hint("indice"),
+    Step("pas", 5),
+    Blow("souffle", 2),
+    Fall("chute"),
+    Thud("choc"),
 
-enum class Sfx(vararg val notes: Note) {
-    Click(Note(660f, 35)),
-    Draw(Note(420f, 620f, 45)),
-    Recycle(Note(300f, 700f, 70), Note(420f, 880f, 70)),
-    Place(Note(240f, 170f, 50)),
-    Refused(Note(150f, 60), Note(0f, 20), Note(120f, 80)),
-    Undo(Note(520f, 260f, 90)),
-    Hint(Note(784f, 60), Note(1047f, 90)),
-    Step(Note(190f, 150f, 28, 0.5f)),
-    Blow(Note(700f, 180f, 260, 0.6f)),
-    Fall(Note(1100f, 160f, 620)),
-    Thud(Note(110f, 42f, 190, 2.2f), Note(0f, 90), Note(80f, 44f, 90, 1.1f)),
+    /** Les trois coups du théâtre : un toutes les 420 millisecondes. */
+    Knocks("trois_coups"),
 
-    /** Les trois coups du théâtre. */
-    Knocks(Note(130f, 90f, 90, 1.8f), Note(0f, 330), Note(130f, 90f, 90, 1.8f), Note(0f, 330), Note(130f, 80f, 130, 2.2f)),
     /** Le coup de sifflet du chef machiniste : on change les décors. */
-    Whistle(Note(1500f, 2100f, 90, 0.5f), Note(2100f, 60, 0.5f), Note(0f, 50), Note(1700f, 2300f, 220, 0.5f)),
+    Whistle("machiniste"),
 
     /** Un treuil qui tourne, cran par cran. */
-    Winch(*Array(12) { if (it % 2 == 0) Note(170f + 6 * it, 120f, 22, 0.8f) else Note(0f, 50) }),
-    Deal(Note(262f, 55), Note(330f, 55), Note(392f, 55), Note(523f, 100)),
-    Victory(
-        Note(523f, 110), Note(659f, 110), Note(784f, 110), Note(1047f, 220), Note(0f, 40),
-        Note(784f, 110), Note(1047f, 420),
-    ),
+    Winch("treuil", 2),
+    Deal("distribue", 2),
+    Victory("victoire"),
 }
 
-/** La voix d'un personnage quand il parle : [pitch] en hertz, [fall] la retombée de chaque syllabe. */
-class Voice(val pitch: Float, val fall: Float = 0.85f, val volume: Float = 0.45f) {
-    companion object {
-        /** Médium et pincé : un domestique qui se retient de rire. */
-        val Valet = Voice(330f, fall = 0.8f)
+/** La voix d'un personnage quand il parle : des syllabes sans mots. */
+enum class Voice(val file: String) {
+    /** Médium et pincé : un domestique qui se retient de rire. */
+    Valet("valet"),
 
-        /** Haut perché et chantant : une précieuse qui se croit à l'opéra. */
-        val Lady = Voice(560f, fall = 0.92f, volume = 0.38f)
-    }
+    /** Haut perché et chantant : une précieuse qui se croit à l'opéra. */
+    Lady("dame"),
 }
 
-/** Bips d'arcade synthétisés à la volée, sans aucun fichier audio. */
+/** Les sons du jeu, rangés dans `files/sons/`. Ils sont fabriqués par `art/son/bruitages.py`. */
 class Sound(available: Boolean = true) {
     var enabled = true
 
@@ -64,45 +54,40 @@ class Sound(available: Boolean = true) {
     var volume = 1f
     private val speaker = if (available) Speaker() else null
 
-    fun play(sfx: Sfx) = play(sfx, sfx.notes.asList())
+    /** La dernière version jouée de chaque son. */
+    private val last = HashMap<String, Int>()
+
+    fun play(sfx: Sfx) = play(sfx.file, another(sfx.file, sfx.takes))
 
     /** Plus la carte est haute, plus la note est aiguë : on entend la fondation monter. */
-    fun playFoundation(rank: Int) {
-        val scale = intArrayOf(0, 2, 4, 7, 9)
-        val semitones = scale[(rank - 1) % scale.size] + 12 * ((rank - 1) / scale.size)
-        val pitch = 392f * 2f.pow(semitones / 12f)
-        play("foundation$rank", listOf(Note(pitch, 55), Note(pitch * 1.5f, 95)))
+    fun playFoundation(rank: Int) = play("fondation", (rank - 1).coerceIn(0, RANKS - 1))
+
+    /** Une syllabe de babil. */
+    fun babble(voice: Voice) = play(voice.file, another(voice.file, SYLLABLES))
+
+    /** Une version au hasard, mais jamais deux fois la même de suite. */
+    private fun another(file: String, takes: Int): Int {
+        val before = last[file]
+        val take = if (takes == 1 || before == null) Random.nextInt(takes) else (before + 1 + Random.nextInt(takes - 1)) % takes
+        last[file] = take
+        return take
     }
 
-    /** Une syllabe de babil : quatre hauteurs voisines, pour qu'une phrase ne sonne pas comme un bip répété. */
-    fun babble(voice: Voice, syllable: Int) {
-        val step = intArrayOf(0, 3, -2, 5)[syllable % 4]
-        val pitch = voice.pitch * 2f.pow(step / 12f)
-        play(voice to step, listOf(Note(pitch, pitch * voice.fall, 45, voice.volume)))
-    }
-
-    private fun play(key: Any, notes: List<Note>) {
+    private fun play(file: String, take: Int) {
         if (!enabled) return
         // Pas de sortie audio : le jeu reste jouable en silence.
         // L'oreille entend mal les petits écarts quand c'est fort : au carré, la moitié du curseur sonne à peu près moitié moins fort.
-        speaker?.play(key, volume * volume, { synthesize(notes) }) { enabled = false }
+        speaker?.play("$file-$take", volume * volume, { samples(file, take) }) { enabled = false }
     }
 
-    private fun synthesize(notes: List<Note>): ByteArray {
-        val bytes = ArrayList<Byte>()
-        var phase = 0f
-        for (note in notes) {
-            val count = (RATE * note.ms / 1000).roundToInt()
-            for (i in 0 until count) {
-                val progress = i / count.toFloat()
-                phase = (phase + (note.from + (note.to - note.from) * progress) / RATE) % 1f
-                val square = if (phase < 0.25f) 1f else -0.33f
-                val envelope = exp(-2.5f * progress) * minOf(1f, (count - i) / 120f, i / 40f)
-                val sample = if (note.from == 0f) 0 else (square * envelope * note.volume * 4200).roundToInt()
-                bytes += (sample and 0xFF).toByte()
-                bytes += (sample shr 8).toByte()
-            }
-        }
-        return bytes.toByteArray()
+    companion object {
+        /** Les treize cartes d'une fondation, de l'as au roi. */
+        internal const val RANKS = 13
+        internal const val SYLLABLES = 8
+
+        /** L'en-tête d'un fichier WAV, avant ses échantillons. */
+        private const val HEADER = 44
+
+        internal fun samples(file: String, take: Int) = resource("/sons/$file-$take.wav").let { it.copyOfRange(HEADER, it.size) }
     }
 }

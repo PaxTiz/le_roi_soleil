@@ -249,20 +249,34 @@ plusieurs fois. Le premier essai du chantier 2 dira si cette cible tient.
 
 ## 5. Les sons et la musique
 
-**Aujourd'hui** : des bips d'arcade fabriqués par le code (`Sound.kt`), hérités du solitaire en pixel art. Ils ne
-ressemblent plus au théâtre. Il n'y a aucune musique.
+**Les bruitages** (faits, à écouter dans le jeu) : de vraies cartes, du bois, un basson qui se moque, une harpe qui monte
+avec la fondation, et des voix qui marmonnent. Le solitaire classique les a aussi : il n'y a plus de bips.
 
-- **Une ambiance de théâtre** : le public qui s'installe, qui tousse, qui applaudit ; le bois, les cordes, le velours.
-- **Un thème par lieu** : le Valet, la Dame, le Roi, et le menu. Le même motif, plus tendu pendant un duel.
-- **Le répertoire** : Lully et Charpentier sont dans le domaine public, mais pas leurs enregistrements. Il faut donc
-  jouer les partitions nous-mêmes, commander, ou trouver des enregistrements libres.
-- **Une piste maison** : un clavecin synthétisé par le code, comme les sons actuels. Aucun fichier, aucun droit, et un
-  thème qui réagit à la partie. À essayer sur une seule mélodie avant de s'engager.
-- **Des volumes séparés**, musique et bruitages, chacun avec son curseur. Aujourd'hui, un seul volume pour
-  tout. Le détail est dans [REGLAGES.md](REGLAGES.md).
+**La musique** (en maquette, pas encore dans le jeu) :
 
-**À trancher** : clavecin de synthèse, enregistrements libres ou compositeur ? Le solitaire classique garde-t-il ses
-bips ?
+- **De vrais instruments** (décidé) : la première maquette, calculée par le code, « faisait ordinateur ». Les partitions
+  sont écrites pour le jeu et jouées avec des enregistrements libres, note par note.
+- **Un thème général** pour le menu et la carte, **et un par adversaire** : Valet, Dame, Roi, Joker (décidé).
+- **Trois versions par adversaire** (décidé) : calme ; combat, le même air bien plus vite ; énervé, avec un rythme
+  électro **léger**. On passe de l'une à l'autre au début d'une mesure, sans coupure.
+- **Validés** : le thème général, le Valet calme et le Valet énervé. Ne plus y toucher.
+- **À écouter** : le combat du Valet, ralenti de 10 % ; la Dame (un menuet qui devient une valse furieuse).
+- **Refaits, à écouter** : le Roi, dont les trois versions se ressemblaient trop (clavecin et chapelle, puis poursuite au
+  galop, puis orgue fou) ; le Joker, dont le combat et l'énervement ne prenaient pas (peaux, chœur d'hommes et silence, puis
+  boîte à musique détraquée). Les trois versions d'un adversaire doivent changer d'instruments, pas seulement de vitesse.
+- **Des volumes séparés**, musique et bruitages, chacun avec son curseur. Aujourd'hui, un seul volume pour tout. Le
+  détail est dans [REGLAGES.md](REGLAGES.md).
+- **Une idée de plus** : le public qui s'installe, qui tousse, qui applaudit.
+
+**D'où viennent les sons** : tout est dans le domaine public (CC0), sauf le chœur. Les instruments : VCSL et VSCO 2 Community Edition, de
+Versilian Studios. Les cartes, le bois et les voix : Kenney (voix de Jeffrey M. Smith et de Giselle). Les citer n'est pas
+obligatoire, mais ils ont leur place dans la page « À propos ». Pour tout refaire, voir `art/son/` : `banque.py` télécharge
+les enregistrements, `bruitages.py` fabrique les bruitages du jeu, `musiques.py` et
+`adversaires.py` contiennent les partitions.
+
+**Le chœur doit être cité** (licence CC BY 4.0, usage commercial permis), dans la page « À propos » du jeu : « Choir samples
+derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, https://doi.org/10.5281/zenodo.1442513,
+epic-choir by thepok. Modified. » Il ne sert qu'au Roi et au Joker.
 
 ## 6. Le Joker
 

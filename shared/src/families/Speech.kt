@@ -73,7 +73,7 @@ fun rememberTyping(text: String, voice: Voice?): Typing {
             val before = letters
             letters += (typing.shown until next).count { typing.text[it].isLetterOrDigit() }
             // Une seule syllabe par image, même si plusieurs lettres arrivent ensemble.
-            if (voice != null && letters / SYLLABLE > before / SYLLABLE) sound?.babble(voice, letters / SYLLABLE)
+            if (voice != null && letters / SYLLABLE > before / SYLLABLE) sound?.babble(voice)
             typing.shown = next
         }
     }
