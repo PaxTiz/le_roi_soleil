@@ -78,6 +78,7 @@ private fun handleKey(event: KeyEvent, controller: GameController, finish: () ->
         else -> when (event.utf16CodePoint.toChar().lowercaseChar()) {
             'h', 'i' -> controller.hint()
             'n' -> controller.openNewGame()
+            'r' -> if (controller.dialog == Dialog.Settings) controller.closeDialog() else controller.openSettings()
             'f' -> finish()
             's' -> controller.toggleSound()
             else -> return false

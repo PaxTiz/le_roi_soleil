@@ -32,6 +32,7 @@ import solitaire.app.journey.site
 import solitaire.app.ui.App
 import solitaire.engine.Move
 import solitaire.engine.Pile
+import solitaire.engine.Session
 import solitaire.engine.families.Act
 import solitaire.engine.families.Action
 import solitaire.engine.families.Advisor
@@ -223,7 +224,7 @@ class TouchTest {
     }
 
     @Test
-    fun `on a phone, the margin keeps two rows of buttons and the rest hides in one panel`() {
+    fun `on a phone, the margin keeps its buttons, and rules and settings share one panel`() {
         for (on in listOf(PhoneScreen(874f, 402f, 62f, 21f), PhoneScreen(667f, 375f, 0f, 0f))) on.use {
             val table = on.app.families
             on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète")
@@ -247,7 +248,7 @@ class TouchTest {
             on.wait(10f); on.shot("valet-muet")
             table.study(table.state.visible.maxBy { it.age }); on.wait(1f); on.shot("carte")
             table.back(); on.wait(.3f)
-            on.press("Infos"); on.wait(.2f); on.press("Retour au menu"); on.wait(.5f)
+            on.press("Menu"); on.wait(.5f)
             assertEquals(Screen.Menu, on.app.screen)
             on.choose("Une table"); on.choose("Le Valet"); on.choose("Table complète"); on.wait(.2f)
             assertFalse(table.rulesOpen, "les règles du Valet sont connues")
@@ -536,6 +537,36 @@ class TouchTest {
             on.press("Toutes"); on.wait(1f)
             on.press("Retour")
             assertEquals(Screen.Menu, on.app.screen)
+        }
+    }
+
+    /** Le classique : la marge s'élargit avec ses textes, et le son se règle sans quitter la partie. */
+    @Test
+    fun `on a phone, the classic is played with the finger and its sound settled`() {
+        val game = gameFor(1)
+        val session = (1L..500L).firstNotNullOf { seed ->
+            Session(game, seed).takeIf { session ->
+                while (game.autoFinish(session.state) == null) session.play(game.hint(session.state) ?: break)
+                game.autoFinish(session.state) != null
+            }
+        }
+        for (phone in listOf({ PhoneScreen(874f, 402f, 62f, 21f) }, { PhoneScreen(667f, 375f, 0f, 0f) })) {
+            SaveStore(file("save.properties")).store(SavedGame(session.seed, moves = session.encodeMoves()))
+            phone().use { on ->
+                on.app.resume(); on.wait(2.5f); on.shot("classique-finir")
+                on.press("Annuler"); on.wait(.5f)
+                on.press("Nouvelle partie"); on.wait(.3f); on.shot("classique-nouvelle")
+                on.press("Pioche 3"); on.wait(2.5f); on.shot("classique")
+                on.press("Indice"); on.wait(.2f)
+                on.press("Réglages"); on.wait(.3f); on.shot("classique-reglages")
+                on.slide("Volume", .8f, .3f)
+                assertTrue(on.app.level in 25..35, "le son est à ${on.app.level}")
+                on.press("Fermer")
+                assertNull(on.app.dialog)
+                on.press("Menu")
+                assertEquals(Screen.Menu, on.app.screen)
+                assertTrue(on.app.canResume, "la partie attend")
+            }
         }
     }
 

@@ -123,10 +123,8 @@ taille de l'écran**.
    scène sur toute la hauteur, ce qui se touche au-dessus de la barre d'accueil (`DisplayShape.kt`).
 6. **Fait** : remplacer le survol. Garder le doigt posé montre l'aide, et le lever ne joue alors rien ; toucher joue,
    glisser déplace. Le même geste sur tous les écrans (`Pointer.kt`) ; la souris garde son survol.
-7. **En cours** : l'interface à la taille du téléphone. Faits : la table, la bataille, la carte de l'aventure, le
-   menu et la collection, avec le détail d'une carte. Reste le solitaire classique. Les contrôles sont les
-   mêmes sur tous les écrans et vivent dans `shared/src/kit/`. Le classique et la carte de l'aventure n'ouvrent pas encore les réglages
-   en pleine partie. Les réglages à ajouter, et leurs contrôles : [REGLAGES.md](REGLAGES.md).
+7. **Fait** : l'interface à la taille du téléphone, sur tous les écrans. Les contrôles sont les mêmes partout et vivent
+   dans `shared/src/kit/`. La carte de l'aventure n'ouvre pas encore les réglages en pleine partie. Les réglages à ajouter, et leurs contrôles : [REGLAGES.md](REGLAGES.md).
 
 Le détail de ce qu'il faut adapter, écran par écran, est dans [MOBILE.md](MOBILE.md).
 
@@ -317,6 +315,7 @@ Dès maintenant, pour ne pas alourdir le portage :
    « Réglages » partout.
 9. Une explication du jeu n'est pas un panneau technique. Quand elle s'ouvre seule, la première fois (une fois par
    adversaire) : un titre, le texte, et un seul bouton jaune, « J'ai compris ». Ni onglets, ni croix, ni sortie.
+10. Un panneau ne contient que ce qu'il annonce. Quitter la partie est un bouton de la marge, jamais une ligne des réglages.
 
 ## Ce qui dépend du joueur
 

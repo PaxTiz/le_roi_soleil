@@ -34,7 +34,7 @@ import kotlin.random.Random
 /** [Menu] montre les six cartes ; les quatre écrans suivants, ce que propose l'une d'elles. */
 enum class Screen { Intro, Menu, Rival, Adventure, Table, Classic, Settings, Game, Families, Journey, Collection }
 
-enum class Dialog { NewGame, Victory }
+enum class Dialog { NewGame, Settings, Victory }
 
 /** Une ligne de menu. La même liste sert à l'affichage, à la souris et au clavier. [cards] : les cartes qui l'illustrent, si elle en a. */
 class MenuItem(val label: String, val note: String = "", val cards: Int = 0, val action: () -> Unit)
@@ -277,7 +277,7 @@ class GameController(
 
     /** Échap : ferme ce qui est ouvert, sinon remonte d'un cran. */
     fun back() = when {
-        dialog == Dialog.NewGame -> closeDialog()
+        dialog == Dialog.NewGame || dialog == Dialog.Settings -> closeDialog()
         screen == Screen.Rival -> {
             screen = Screen.Table
             menuIndex = tableRival.ordinal
@@ -409,14 +409,19 @@ class GameController(
         sound.play(Sfx.Deal)
     }
 
-    fun openNewGame() {
+    fun openNewGame() = openDialog(Dialog.NewGame)
+
+    /** Les réglages, sans quitter la partie. */
+    fun openSettings() = openDialog(Dialog.Settings)
+
+    private fun openDialog(next: Dialog) {
         if (screen != Screen.Game || dialog != null || finishing || stage.dragged.isNotEmpty()) return
-        dialog = Dialog.NewGame
+        dialog = next
         sound.play(Sfx.Click)
     }
 
     fun closeDialog() {
-        if (dialog == Dialog.NewGame) dialog = null
+        if (dialog != Dialog.Victory) dialog = null
     }
 
     fun toggleSound() {

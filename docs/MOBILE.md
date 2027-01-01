@@ -59,8 +59,8 @@ la tablette comme l'ordinateur ne voient aucune différence.
   une carte, elle reste jusqu'au prochain geste.
 - La bataille garde sa mise en scène et ses cartes. Les annonces et l'aide-mémoire s'élargissent avec leurs textes, et
   l'éclair d'une carte réagit bien au-delà de son dessin.
-- Deux lignes de boutons : le passe-droit, toujours à sa place, puis « Indice », « Annuler » et « Infos ». Infos réunit les
-  règles, les réglages et la sortie.
+- Le passe-droit, toujours à sa place, puis les boutons deux par deux : « Indice » et « Annuler », « Infos » et « Menu ».
+  « Infos » réunit les règles et les réglages. La sortie n'y est pas : on ne quitte pas une partie depuis ses réglages.
 
 ## 2. La zone sûre
 
@@ -244,6 +244,7 @@ faire proprement, une seule fois, sur les deux systèmes.
 3. **Fait : les petites choses décidées** : « Quitter » retiré, raccourcis cachés, interface dans la zone sûre et
    décors jusqu'aux bords. Puis le plateau qui épouse l'îlot, et la scène sur toute la hauteur.
 4. **Fait : le geste qui remplace le survol**, l'appui long, le même partout.
-5. **En cours : la taille sur téléphone**. Faits : la table, la bataille, la carte de l'aventure, le menu et la
-   collection, avec le détail d'une carte. Reste le solitaire classique.
+5. **Fait : la taille sur téléphone**, sur tous les écrans : la table, la bataille, la carte de l'aventure, le menu, la
+   collection avec le détail d'une carte, et le solitaire classique. Ce dernier grandit par pixels entiers : sa scène est
+   parfois plus petite qu'ailleurs, et ses textes grossissent donc davantage.
 6. **Le son sur téléphone**, la pause en arrière-plan, l'icône, et le geste de retour d'Android.

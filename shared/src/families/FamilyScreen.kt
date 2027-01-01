@@ -411,11 +411,12 @@ internal fun Utterance(controller: FamilyController, typing: Typing, margin: Mar
     )
 }
 
-/** Les commandes, en bas de la marge. Sur téléphone, deux lignes ; les règles, le son et la sortie sont dans « Infos ». */
+/** Les commandes, en bas de la marge. Sur téléphone, deux par ligne. */
 @Composable
 internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, passAt: Float) {
     val passes = controller.state.passes
     val armed = controller.passArmed
+    val exit = if (!controller.inJourney) "Menu" else if (controller.rival == Rival.Lady) "Les salons" else "Les jardins"
     val pass = if (armed) "Choisis une carte" else if (passes <= 1) "Passe-droit" else "Passe-droit × $passes"
     margin.handheld?.let { handheld ->
         Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 9.dp).width((margin.width - 42).dp), verticalArrangement = Arrangement.spacedBy(handheld.stack.dp)) {
@@ -425,10 +426,12 @@ internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, pas
                 if (passes > 0) Canvas(Modifier.at(-8f, handheld.slack - 10).size(34.dp)) { seal(center, 15.dp.toPx()) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                val button = Modifier.weight(1f)
-                InkButton("Indice", button) { controller.hint() }
-                InkButton("Annuler", button, enabled = controller.canUndo) { controller.undo() }
-                InkButton("Infos", button) { controller.openRules() }
+                InkButton("Indice", Modifier.weight(1f)) { controller.hint() }
+                InkButton("Annuler", Modifier.weight(1f), enabled = controller.canUndo) { controller.undo() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                InkButton("Infos", Modifier.weight(1f)) { controller.openRules() }
+                InkButton(exit, Modifier.weight(1f)) { controller.back() }
             }
         }
         return
@@ -442,7 +445,7 @@ internal fun BoxScope.Commands(controller: FamilyController, margin: Margin, pas
         InkButton("Indice", button, "H") { controller.hint() }
         InkButton("Annuler", button, "Z", enabled = controller.canUndo) { controller.undo() }
         InkButton("Infos", button, "R") { controller.openRules() }
-        InkButton(if (!controller.inJourney) "Menu" else if (controller.rival == Rival.Lady) "Les salons" else "Les jardins", button, "Échap") { controller.back() }
+        InkButton(exit, button, "Échap") { controller.back() }
     }
 }
 
@@ -491,7 +494,7 @@ private fun Discovery(controller: FamilyController, handheld: Handheld?) = Veil 
     ) { for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line) }
 }
 
-/** Un seul panneau pour ce qui ne sert pas à chaque coup : les règles, les réglages et, sur téléphone, la sortie. */
+/** Un seul panneau pour ce qui ne sert pas à chaque coup : les règles et les réglages. */
 @Composable
 private fun Infos(controller: FamilyController, handheld: Handheld?) {
     var tab by remember { mutableIntStateOf(0) }
@@ -503,14 +506,6 @@ private fun Infos(controller: FamilyController, handheld: Handheld?) {
                 PaddingValues(start = 38.dp, end = 38.dp, top = if (handheld == null) 28.dp else 20.dp, bottom = if (handheld == null) 34.dp else 24.dp),
                 state = key(tab) { rememberScrollState() },
                 head = { PaneHead(controller::closeRules) { Tabs(listOf("Règles", "Réglages"), tab) { tab = it } } },
-                foot = if (handheld == null) null else {
-                    {
-                        InkButton(if (!controller.inJourney) "Retour au menu" else if (controller.rival == Rival.Lady) "Retour aux salons" else "Retour aux jardins", Modifier.width(290.dp)) {
-                            controller.closeRules()
-                            controller.back()
-                        }
-                    }
-                },
             ) { if (tab == 0) for (rule in rulesOf(controller)) Say(rule, if (handheld == null) 19 else 17, color = Ink.Line) else SettingRows() }
         }
     }
