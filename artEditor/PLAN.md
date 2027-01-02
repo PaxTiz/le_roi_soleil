@@ -215,11 +215,8 @@ Notes :
    l'utilisateur). `./kotlin run -m artEditor -- editeur` depuis la racine du worktree.
    Vérifiée par un test de fumée temporaire (supprimé après usage) : les 43 scènes rendent,
    et familles/journey/menu comparés aux références Python (`build/compare.py`) donnent un
-   décalage (0, 0) et des ratios très en dessous des tolérances golden. Raffinements
-   possibles, à demander à l'utilisateur : navigation parmi les calques (afficher/masquer
-   chaque calque, comme calques.txt), édition des paramètres (couleurs, positions) avec
-   ré-export, vignettes « collection » 3× (996 x 1356 q88), export de toutes les scènes
-   en une commande.
+   décalage (0, 0) et des ratios très en dessous des tolérances golden.
+   Les chantiers suivants sont proposés en §8.
 2. **Phase 4 — suppression Python** : uniquement après confirmation explicite de
    l'utilisateur que la compatibilité mesurée lui convient. Avant suppression :
    vérifier que `regenerer.sh` n'est plus nécessaire (les références Kotlin
@@ -227,3 +224,56 @@ Notes :
 3. **Bascule du jeu** (hors scope actuel, à planifier avec l'utilisateur) :
    remplacer les assets commités par la sortie Kotlin, en prévenant du décalage
    d'un cheveu vs les assets actuels (voir §4).
+
+## 8. Propositions pour la suite (notées le 2 janvier 2027, à trancher avec l'utilisateur)
+
+### 8.1 Étoffer l'éditeur pour lui trouver une utilité
+
+La visionneuse de la phase 3 montre et exporte. Pour en faire un outil de travail
+quotidien, par ordre d'utilité proposée :
+
+1. **Comparaison aux références** : côte à côte ou en surimpression du rendu Kotlin et de
+   la référence Python, avec la carte des écarts (la métrique `Écarts` des tests golden).
+   Cœur de la mission de compatibilité : voir *où* ça diffère, pas seulement *que* ça diffère.
+2. **Calques et compositing du jeu** : afficher/masquer chaque calque du Valet et de la
+   Dame, et prévisualiser le compositing exact du jeu (offsets de calques.txt, contrat de
+   `shared/src/families/Puppet.kt`) — voir ce que le joueur verra.
+3. **Aperçu animé** : yeux qui clignent (`fermes`), bouche qui parle (`parle`), passage
+   d'une humeur à l'autre — les animations que le jeu joue réellement.
+4. **Zoom et déplacement** dans l'aperçu, pour inspecter les contours au pixel près.
+5. **Export par lot** : toutes les scènes en une passe, ou directement vers les assets du
+   jeu (`shared/composeResources/files/`) avec avertissement.
+6. **Vignettes « collection » 3×** (996 x 1356 q88), absentes du catalogue aujourd'hui.
+7. **Édition de paramètres** : couleurs, positions, échelles modifiables avec rendu live
+   et ré-export. Dépend du schéma de paramètres décrit en 8.2 — c'est le chantier qui
+   transforme la visionneuse en éditeur.
+
+### 8.2 Sortir du workflow SVG/WebP/WebKit : travailler en PNG
+
+Proposition de rompre avec la chaîne actuelle (Python → SVG → WebKit → WebP) pour
+travailler comme avec un éditeur d'images classique. Points à trancher, avec leurs
+conséquences :
+
+- **Format de travail PNG** (sans perte, relisible par tout outil, diffable) ; l'export
+  final pour le jeu peut rester en WebP, que le jeu sait lire. Le JPEG n'a pas de place
+  évidente ici : l'art du jeu est en aplats et traits nets, où le JPEG laisse des
+  artefacts — le PNG (ou le WebP sans perte) est le bon format de travail.
+- **La fidélité à WebKit n'aurait plus de raison d'être.** Tout le travail de calibration
+  des phases 1-2 — `Turbulence.kt`, `eclairagePapier()`, les tests golden contre les
+  références Python et leurs seuils — deviendrait sans objet. C'est un vrai changement
+  de référence : les assets du jeu seraient régénérés et différeraient des actuels bien
+  au-delà du « cheveu » actuel. À assumer explicitement ; cela anticipe la phase 4
+  (suppression des scripts Python).
+- **Le DSL vers un vrai éditeur d'images**, deux directions possibles :
+  - *Vectoriel génératif, sémantique allégée* : garder le graphe `Node`/`Group`/`Shape`,
+    mais remplacer les répliques WebKit par les filtres Skia natifs (`makeDistantLitDiffuse`
+    et autres, rejetés jusqu'ici uniquement pour la fidélité), dégradés en espace
+    utilisateur, texte posé par Skia. Simplification majeure de `Render.kt`.
+  - *Document à calques* : un modèle de document (calques nommés, chacun arbre de nœuds
+    + cache raster, modes de fusion, filtres en chaîne) avec un **schéma de paramètres**
+    éditables — ce qui permettrait à l'éditeur de générer ses contrôles tout seul (8.1.7)
+    et de sauvegarder/rouvrir un document (PNG + description).
+- **Question ouverte** : rester dans le génératif (le code dessine, l'éditeur règle des
+  paramètres), ou aller vers l'édition raster directe (peindre dans les calques, comme
+  Aseprite ou Photoshop) ? Deux métiers, deux DSL ; le premier prolonge l'existant,
+  le second repart presque de zéro.
