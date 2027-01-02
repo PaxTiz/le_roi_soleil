@@ -2,7 +2,8 @@
 
 État au 2 janvier 2027 (branche `art-kotlin` fusionnée dans `main` le 2 janvier 2027
 — le travail continue sur `main`, à la racine du projet ; le 2 janvier au soir,
-l'éditeur a gagné l'aperçu « jeu » des marionnettes, §8.1.2 et §8.1.3).
+l'éditeur a gagné l'aperçu « jeu » des marionnettes et ses mimiques, le zoom et
+l'export par lot, §8.1.2 à §8.1.5).
 Ce document est la mémoire du projet : ce qui est fait, les décisions, les pièges
 rencontrés, et ce qui reste à faire. À mettre à jour à chaque phase.
 
@@ -90,6 +91,12 @@ la visionneuse de l'éditeur). Puis sur `main` : `40431bf` (aperçu « jeu »,
   (à droite) : chaque calque dessiné est listé, affichable ou masquable ; les bascules
   « Yeux fermés » et « Parle » et les boutons d'humeur rejouent les mimiques du jeu.
   L'export en vue « jeu » écrit le compositing (`<fichier>-jeu.webp`).
+  **2 janvier (soir, suite)** : + zoom à la molette autour du curseur, déplacement au
+  glisser, double-clic pour réajuster (une seule boucle `pointerInput`, sans API
+  expérimentale ; changer de scène ou de vue réajuste, masquer un calque non), et +
+  le bouton « Tout exporter… » qui reproduit les exports du CLI dans un dossier choisi
+  (même arborescence que les assets du jeu ; avertissement si on vise
+  `composeResources`), hors du fil de l'interface avec progression dans le statut.
 - `Marionnette.kt` — **2 janvier (soir)** : le compositing des marionnettes, partagé entre
   le CLI et l'éditeur. `Marionnette` (dossier, cadre translate/scale, ondulation, liste
   des calques à l'export, communaux, `ordreRepos`) : `rendreCalques()` rend chaque calque
@@ -245,17 +252,17 @@ Notes :
 **Priorité décidée le 2 janvier 2027 : finir l'éditeur** — les fonctionnalités de
 §8.1 passent avant tout autre chantier. Avancement au 2 janvier (soir) :
 
-- **§8.1.2 (calques et compositing du jeu) et §8.1.3 (aperçu animé) : faites**,
-  commits `40431bf` et `3854a0a` — l'aperçu « jeu » compose les calques comme le
-  jeu (vérifié à 2,0-2,5 % >32 / 0,4-0,6 % >128 des références, mimiques comprises).
+- **§8.1.2 (calques et compositing du jeu), §8.1.3 (aperçu animé), §8.1.4 (zoom et
+  déplacement) et §8.1.5 (export par lot) : faites**, commits `40431bf`, `3854a0a`,
+  `54ce274` et `4ad5ff2` — l'aperçu « jeu » compose les calques comme le jeu (vérifié
+  à 2,0-2,5 % >32 / 0,4-0,6 % >128 des références, mimiques comprises).
 - **§8.1.1 (comparaison aux références) : écartée par l'utilisateur** le 2 janvier
   (soir) — les scripts Python seront supprimés à la fin (phase 4), inutile de
   construire un outil de comparaison entre les deux versions. Les tests golden
   existants restent, eux, tant que les références Python font foi.
-- Reste dans §8.1, par ordre d'utilité proposé : **zoom et déplacement** (8.1.4),
-  **export par lot** (8.1.5), **vignettes collection 3×** (8.1.6), **édition de
-  paramètres** (8.1.7 — empruntera au chantier 8.2 le schéma de paramètres, sans
-  attendre la refonte complète du workflow).
+- Reste dans §8.1, par ordre d'utilité proposé : **vignettes collection 3×** (8.1.6),
+  **édition de paramètres** (8.1.7 — empruntera au chantier 8.2 le schéma de
+  paramètres, sans attendre la refonte complète du workflow).
 
 1. **Finir l'éditeur** (§8.1) — priorité.
 2. **Revoir le workflow image** (§8.2) : sortir de SVG/WebP/WebKit pour travailler
@@ -292,8 +299,11 @@ quotidien, par ordre d'utilité proposée :
    **Faite le 2 janvier (soir)** (bascules et boutons d'humeur, pas d'animation
    temporelle), commit `3854a0a`.
 4. **Zoom et déplacement** dans l'aperçu, pour inspecter les contours au pixel près.
+   **Fait le 2 janvier (soir)**, commit `54ce274` (molette, glisser, double-clic).
 5. **Export par lot** : toutes les scènes en une passe, ou directement vers les assets du
    jeu (`shared/composeResources/files/`) avec avertissement.
+   **Fait le 2 janvier (soir)**, commit `4ad5ff2` (reproduit les exports du CLI, avec
+   confirmation si la cible est `composeResources`).
 6. **Vignettes « collection » 3×** (996 x 1356 q88), absentes du catalogue aujourd'hui.
 7. **Édition de paramètres** : couleurs, positions, échelles modifiables avec rendu live
    et ré-export. Dépend du schéma de paramètres décrit en 8.2 — c'est le chantier qui
