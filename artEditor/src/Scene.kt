@@ -135,3 +135,40 @@ data class ImageNode(
     val w: Float,
     val h: Float,
 ) : Node
+
+/**
+ * Une scène de l'éditeur (Scenes.kt) : son rang dans la liste, et tout ce qu'il faut pour la
+ * rendre et l'exporter. Ce n'est pas un [Node] : c'est le descripteur d'une scène du catalogue,
+ * avec la géométrie de son export.
+ */
+data class Scene(
+    /** La section de la liste (Valet, Dame, une famille, Journey, Menu). */
+    val section: String,
+    /** Le libellé dans la liste. */
+    val nom: String,
+    /** Le nom de fichier proposé à l'export, comme celui des exports en ligne de commande. */
+    val fichier: String,
+    /** Le DSL de la scène ; le [Render] sert aux scènes qui en réutilisent le rendu (le menu). */
+    val racine: (Render) -> Node,
+    /** Le cadre en unités, comme celui de l'export correspondant. */
+    val largeur: Int,
+    val hauteur: Int,
+    /** Les pixels par unité, comme le rendu de l'export correspondant. */
+    val echelle: Float = 2f,
+    /** Le recadrage final de l'export (trim, réduction…) ; l'identité si l'export n'en fait pas. */
+    val recadrage: (Image) -> Image = { it },
+    /** La qualité WebP de l'export correspondant. */
+    val qualite: Int = 90,
+) {
+    /** L'image exacte que l'export écrirait : rendue à [echelle] pixels par unité, puis recadrée. */
+    fun rendre(render: Render): Image {
+        val image =
+            render.render(
+                racine(render),
+                (largeur * echelle).roundToInt(),
+                (hauteur * echelle).roundToInt(),
+                echelle,
+            )
+        return recadrage(image)
+    }
+}

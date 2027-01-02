@@ -3,15 +3,16 @@ package solitaire.arteditor
 import java.nio.file.Files
 import java.nio.file.Path
 
-// Le générateur de sprites, en ligne de commande. L'éditeur graphique viendra dans ce même module.
+// Le générateur de sprites, en ligne de commande, et l'éditeur graphique (Edit.kt).
 //   ./kotlin run -m artEditor -- valet <dossier de sortie>
 //   ./kotlin run -m artEditor -- dame <dossier de sortie>
 //   ./kotlin run -m artEditor -- cartes <dossier families> <dossier collection>
 //   ./kotlin run -m artEditor -- journey <dossier de sortie>
 //   ./kotlin run -m artEditor -- menu <dossier de sortie> <face.webp du journey>
+//   ./kotlin run -m artEditor -- editeur
 // Les chemins sont relatifs au dossier de travail (la racine du projet, par défaut).
 
-private const val FONTE = "shared/composeResources/files/fonts/Lexend.ttf"
+const val FONTE = "shared/composeResources/files/fonts/Lexend.ttf"
 
 fun main(args: Array<String>) {
     when (args.getOrNull(0)) {
@@ -41,8 +42,12 @@ fun main(args: Array<String>) {
             )
         }
 
+        "editeur" -> {
+            lancerEditeur()
+        }
+
         else -> {
-            System.err.println("usage : valet|dame|cartes|journey|menu <dossier de sortie> ...")
+            System.err.println("usage : valet|dame|cartes|journey|menu|editeur <dossier de sortie> ...")
             System.exit(2)
         }
     }
