@@ -4,7 +4,9 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ClipMode
 import org.jetbrains.skia.Color4f
@@ -373,18 +375,17 @@ class Render(
             }
 
             Effect.Paper -> {
-                // feDiffuseLighting lit le canal alpha comme carte de relief.
+                // feTurbulence baseFrequency=".35 .5" numOctaves="4" seed="11" : l'alpha est la
+                // carte de relief, puis feDiffuseLighting est calculé ici même (voir eclairagePapier).
+                val alpha = ByteArray(w * h)
                 for (j in 0 until h) {
                     for (i in 0 until w) {
                         val p = inverse.mapPoint((dev.left + i + 1).toFloat(), (dev.top + j + 1).toFloat())
-                        val a = papier.valueAt(p.x, p.y, 3)
-                        val k = (j * w + i) * 4
-                        bytes[k] = 255.toByte()
-                        bytes[k + 1] = 255.toByte()
-                        bytes[k + 2] = 255.toByte()
-                        bytes[k + 3] = a.toByte()
+                        alpha[j * w + i] = papier.valueAt(p.x, p.y, 3).toByte()
                     }
                 }
+                val eclaire = eclairagePapier(alpha, w, h)
+                for (k in bytes.indices) bytes[k] = eclaire[k]
             }
         }
         val image = Image.makeRaster(ImageInfo(w, h, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL), bytes, w * 4)
@@ -399,25 +400,197 @@ class Render(
                 }
 
                 Effect.Paper -> {
-                    // feTurbulence baseFrequency=".35 .5" numOctaves="4" seed="11" + feDiffuseLighting
-                    // surfaceScale="1.5" lighting-color="#fffaf0" diffuseConstant="1.2", azimuth 225, élévation 56.
-                    // TODO phase 2 : vecteur de lumière à calibrer contre WebKit (signe des composantes, repère y vers le bas).
-                    val az = Math.toRadians(225.0)
-                    val el = Math.toRadians(56.0)
-                    ImageFilter.makeDistantLitDiffuse(
-                        (cos(el) * cos(az)).toFloat(),
-                        (cos(el) * sin(az)).toFloat(),
-                        sin(el).toFloat(),
-                        color("#fffaf0"),
-                        1.5f,
-                        1.2f,
-                        posé,
-                        crop,
-                    )
+                    // Les octets sont déjà éclairés et ré-encodés sRGB : il ne reste qu'à poser l'image.
+                    posé
                 }
             }
         déplacementCache[clé] = filtre
         return filtre to dst
+    }
+
+    /**
+     * L'éclairage diffus du filtre « papier », reproduit de WebKit à l'octet près
+     * (FELightingSoftwareApplier.cpp, FELightingSoftwareApplierInlines.h,
+     * FELightingSoftwareParallelApplier.cpp, DistantLightSource.cpp) : normales de Sobel sur
+     * l'alpha, facteurs négatifs (-1/4 à l'intérieur, -2/3 aux coins, -1/3 et -1/2 sur les bords),
+     * surfaceScale divisé par 255, lumière distante (azimuth 225, élévation 56), couleur de
+     * lumière résolue en linearRGB, troncature à l'octet, puis ré-encodage linéaire → sRGB
+     * en sortie de chaîne de filtres (défaut de color-interpolation-filters).
+     */
+    private fun eclairagePapier(
+        alpha: ByteArray,
+        w: Int,
+        h: Int,
+    ): ByteArray {
+        val ss = 1.5f / 255f // surfaceScale="1.5", divisé par 255 dans WebKit
+        val kd = 1.2f // diffuseConstant="1.2"
+        // Vecteur de la lumière distante : (cos az · cos el, sin az · cos el, sin el), de longueur 1.
+        val az = Math.toRadians(225.0)
+        val el = Math.toRadians(56.0)
+        val lx = (cos(az) * cos(el)).toFloat()
+        val ly = (sin(az) * cos(el)).toFloat()
+        val lz = sin(el).toFloat()
+        // lighting-color="#fffaf0" résolu dans l'espace de travail linearRGB (flottants 0..1).
+        val cx = 1f
+        val cy = srgbVersLineaireFlottant(250)
+        val cz = srgbVersLineaireFlottant(240)
+        val out = ByteArray(w * h * 4)
+
+        fun a(
+            x: Int,
+            y: Int,
+        ): Int = alpha[y * w + x].toInt() and 0xff
+
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val nx: Int
+                val ny: Int
+                val fx: Float
+                val fy: Float
+                when {
+                    x == 0 && y == 0 -> {
+                        val c = a(0, 0)
+                        val r = a(1, 0)
+                        val b = a(0, 1)
+                        val br = a(1, 1)
+                        nx = -2 * c + 2 * r - b + br
+                        ny = -2 * c - r + 2 * b + br
+                        fx = -2f / 3f
+                        fy = -2f / 3f
+                    }
+
+                    x == w - 1 && y == 0 -> {
+                        val l = a(w - 2, 0)
+                        val c = a(w - 1, 0)
+                        val bl = a(w - 2, 1)
+                        val b = a(w - 1, 1)
+                        nx = -2 * l + 2 * c - bl + b
+                        ny = -l - 2 * c + bl + 2 * b
+                        fx = -2f / 3f
+                        fy = -2f / 3f
+                    }
+
+                    x == 0 && y == h - 1 -> {
+                        val c = a(0, h - 1)
+                        val r = a(1, h - 1)
+                        val t = a(0, h - 2)
+                        val tr = a(1, h - 2)
+                        nx = -t + tr - 2 * c + 2 * r
+                        ny = -2 * t - tr + 2 * c + r
+                        fx = -2f / 3f
+                        fy = -2f / 3f
+                    }
+
+                    x == w - 1 && y == h - 1 -> {
+                        val l = a(w - 2, h - 1)
+                        val c = a(w - 1, h - 1)
+                        val tl = a(w - 2, h - 2)
+                        val t = a(w - 1, h - 2)
+                        nx = -tl + t - 2 * l + 2 * c
+                        ny = -tl - 2 * t + l + 2 * c
+                        fx = -2f / 3f
+                        fy = -2f / 3f
+                    }
+
+                    y == 0 -> {
+                        val l = a(x - 1, 0)
+                        val c = a(x, 0)
+                        val r = a(x + 1, 0)
+                        val bl = a(x - 1, 1)
+                        val b = a(x, 1)
+                        val br = a(x + 1, 1)
+                        nx = -2 * l + 2 * r - bl + br
+                        ny = -l - 2 * c - r + bl + 2 * b + br
+                        fx = -1f / 3f
+                        fy = -1f / 2f
+                    }
+
+                    y == h - 1 -> {
+                        val l = a(x - 1, h - 1)
+                        val c = a(x, h - 1)
+                        val r = a(x + 1, h - 1)
+                        val tl = a(x - 1, h - 2)
+                        val t = a(x, h - 2)
+                        val tr = a(x + 1, h - 2)
+                        nx = -2 * l + 2 * r - tl + tr
+                        ny = -tl - 2 * t - tr + l + 2 * c + r
+                        fx = -1f / 3f
+                        fy = -1f / 2f
+                    }
+
+                    x == 0 -> {
+                        val c = a(0, y)
+                        val r = a(1, y)
+                        val t = a(0, y - 1)
+                        val tr = a(1, y - 1)
+                        val b = a(0, y + 1)
+                        val br = a(1, y + 1)
+                        nx = -t + tr - 2 * c + 2 * r - b + br
+                        ny = -2 * t - tr + 2 * b + br
+                        fx = -1f / 2f
+                        fy = -1f / 3f
+                    }
+
+                    x == w - 1 -> {
+                        val l = a(w - 2, y)
+                        val c = a(w - 1, y)
+                        val tl = a(w - 2, y - 1)
+                        val t = a(w - 1, y - 1)
+                        val bl = a(w - 2, y + 1)
+                        val b = a(w - 1, y + 1)
+                        nx = -tl + t - 2 * l + 2 * c - bl + b
+                        ny = -tl - 2 * t + bl + 2 * b
+                        fx = -1f / 2f
+                        fy = -1f / 3f
+                    }
+
+                    else -> {
+                        val tl = a(x - 1, y - 1)
+                        val t = a(x, y - 1)
+                        val tr = a(x + 1, y - 1)
+                        val l = a(x - 1, y)
+                        val r = a(x + 1, y)
+                        val bl = a(x - 1, y + 1)
+                        val b = a(x, y + 1)
+                        val br = a(x + 1, y + 1)
+                        nx = -tl + tr - 2 * l + 2 * r - bl + br
+                        ny = -tl - 2 * t - tr + bl + 2 * b + br
+                        fx = -1f / 4f
+                        fy = -1f / 4f
+                    }
+                }
+                val strength =
+                    if (nx == 0 && ny == 0) {
+                        // Normale (0, 0, 1) : le cas fréquent des zones plates.
+                        (kd * lz).coerceIn(0f, 1f)
+                    } else {
+                        val nvx = fx * nx * ss
+                        val nvy = fy * ny * ss
+                        val nlen = sqrt(nvx * nvx + nvy * nvy + 1f)
+                        (kd * (nvx * lx + nvy * ly + lz) / nlen).coerceIn(0f, 1f)
+                    }
+                val k = (y * w + x) * 4
+                // static_cast<uint8_t> tronque ; la chaîne de filtres ré-encode ensuite en sRGB.
+                out[k] = lineaireVersSrgb((strength * cx * 255f).toInt())
+                out[k + 1] = lineaireVersSrgb((strength * cy * 255f).toInt())
+                out[k + 2] = lineaireVersSrgb((strength * cz * 255f).toInt())
+                out[k + 3] = 255.toByte() // feDiffuseLighting sort un alpha opaque
+            }
+        }
+        return out
+    }
+
+    /** Une composante sRGB (0..255) convertie en linéaire flottant (0..1). */
+    private fun srgbVersLineaireFlottant(v: Int): Float {
+        val x = v / 255f
+        return if (x <= 0.04045f) x / 12.92f else Math.pow(((x + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    }
+
+    /** Un octet linéaire ré-encodé en sRGB, comme la sortie de la chaîne de filtres de WebKit. */
+    private fun lineaireVersSrgb(l: Int): Byte {
+        val x = l / 255f
+        val s = if (x <= 0.0031308f) 12.92f * x else 1.055f * Math.pow(x.toDouble(), 1.0 / 2.4).toFloat() - 0.055f
+        return (s * 255f).roundToInt().coerceIn(0, 255).toByte()
     }
 
     /** La région du filtre en pixels device (surface), arrondie à l'entier englobant, comme WebKit. */
