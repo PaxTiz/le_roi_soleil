@@ -1,6 +1,6 @@
 # Plan de migration des scripts d'art Python vers Kotlin
 
-État au 2 janvier 2025 (branche `art-kotlin`, worktree `.vibe/worktrees/art-kotlin`).
+État au 2 janvier 2027 (branche `art-kotlin`, worktree `.vibe/worktrees/art-kotlin`).
 Ce document est la mémoire du projet : ce qui est fait, les décisions, les pièges
 rencontrés, et ce qui reste à faire. À mettre à jour à chaque phase.
 
@@ -27,7 +27,7 @@ Phasage validé :
 |-------|---------|------|
 | 1 | DSL + renderer Skia + port du Valet + tests golden | Faite |
 | 2 | Port des familles, dos, menu, journey, collection HD, Dame | Faite |
-| 3 | Éditeur Compose Desktop dans `artEditor` | À faire (attendre le feu vert) |
+| 3 | Éditeur Compose Desktop dans `artEditor` | Faite (visionneuse : aperçu + export) |
 | 4 | Suppression des scripts Python | À faire (après confirmation utilisateur) |
 
 ## 2. Ce qui est fait
@@ -35,7 +35,8 @@ Phasage validé :
 Commits (branche `art-kotlin`) : `52a171e` (base) → `b7d5065` (squelette) →
 `d76fe25` (phase 1) → `ca51a4d` (fondations phase 2) → `0e72efe` (contrat
 `Famille`) → `e449601` (ports phase 2) → `d160f70` (filtre Paper calibré +
-tests golden phase 2) → `a5b99e0` (fix `regenerer.sh`).
+tests golden phase 2) → `a5b99e0` (fix `regenerer.sh`) → `6a10365` (phase 3 :
+la visionneuse de l'éditeur).
 
 ### Module `artEditor/src/`
 
@@ -71,6 +72,18 @@ tests golden phase 2) → `a5b99e0` (fix `regenerer.sh`).
   `villageois(dos, pas)`, `cases`, `pagePersonnages()`.
 - `Menu.kt` — `object Menu` : `lampion`, `aventure(face)`, `table`, `classique`,
   `collection`, `reglages`, `quitter`, `arcane(n, dessin, c)`, `pageMenu(face)`.
+- `Scenes.kt` — **phase 3** : le catalogue des 43 scènes de l'éditeur (`scenes()`),
+  chacune avec la géométrie de son export (cadre, échelle, recadrage, qualité WebP).
+  Valet/Dame : image jointe par humeur dans le cadre des calques (l'ondulation y est
+  appliquée au groupe entier, calque par calque à l'export — même champ de déplacement).
+  Cartes, journey, menu : cellule isolée, identique à la cellule de la planche.
+- `Edit.kt` — **phase 3** : la visionneuse Compose Desktop (`lancerEditeur()`). Liste des
+  scènes par section à gauche, aperçu sur damier au centre, barre d'export en bas
+  (dialogue d'enregistrement AWT, WebP à la qualité de la scène). Flèches haut/bas pour
+  parcourir les scènes. Pas de Material, comme le jeu. Rendu hors du fil de l'interface.
+- `Scene.kt` — **phase 3** : + `data class Scene` (le descripteur d'une scène du
+  catalogue : section, nom, fichier, racine DSL, cadre, échelle, recadrage, qualité ;
+  `rendre(render)` donne l'image exacte que l'export écrirait).
 
 ### Tests (`artEditor/test/`)
 
@@ -110,6 +123,7 @@ jamais le script lui-même** (bug corrigé en `a5b99e0`).
 ```sh
 ./kotlin build -m artEditor                 # compiler
 ./kotlin run -m artEditor -- <cmd> <args>   # exporter (valet, dame, cartes, journey, menu)
+./kotlin run -m artEditor -- editeur        # la visionneuse (fenêtre Compose Desktop)
 ./kotlin test -m artEditor                  # tests golden (~6 s ; pas de filtre --tests supporté)
 java -jar build/tools/ktlint-1.8.0.jar "artEditor/src/*.kt" "artEditor/test/*.kt"   # lint
 sh artEditor/references/regenerer.sh        # régénérer les références Python (~2-3 min)
@@ -197,11 +211,15 @@ Notes :
 
 ## 7. Suite prévue
 
-1. **Phase 3 — éditeur** : application Compose Desktop dans `artEditor`
-   (aperçu live des scènes DSL + export WebP, source de vérité unique). Module
-   séparé, zéro trace dans le jeu compilé. Attendre le feu vert de
-   l'utilisateur ; préciser avec lui les fonctionnalités attendues (navigation
-   parmi les humeurs/calques, édition des paramètres, export).
+1. **Phase 3 — éditeur** : **faite** (visionneuse, périmètre « aperçu + export » décidé avec
+   l'utilisateur). `./kotlin run -m artEditor -- editeur` depuis la racine du worktree.
+   Vérifiée par un test de fumée temporaire (supprimé après usage) : les 43 scènes rendent,
+   et familles/journey/menu comparés aux références Python (`build/compare.py`) donnent un
+   décalage (0, 0) et des ratios très en dessous des tolérances golden. Raffinements
+   possibles, à demander à l'utilisateur : navigation parmi les calques (afficher/masquer
+   chaque calque, comme calques.txt), édition des paramètres (couleurs, positions) avec
+   ré-export, vignettes « collection » 3× (996 x 1356 q88), export de toutes les scènes
+   en une commande.
 2. **Phase 4 — suppression Python** : uniquement après confirmation explicite de
    l'utilisateur que la compatibilité mesurée lui convient. Avant suppression :
    vérifier que `regenerer.sh` n'est plus nécessaire (les références Kotlin
