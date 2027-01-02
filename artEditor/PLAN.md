@@ -1,7 +1,8 @@
 # Plan de migration des scripts d'art Python vers Kotlin
 
 État au 2 janvier 2027 (branche `art-kotlin` fusionnée dans `main` le 2 janvier 2027
-— le travail continue sur `main`, à la racine du projet).
+— le travail continue sur `main`, à la racine du projet ; le 2 janvier au soir,
+l'éditeur a gagné l'aperçu « jeu » des marionnettes, §8.1.2 et §8.1.3).
 Ce document est la mémoire du projet : ce qui est fait, les décisions, les pièges
 rencontrés, et ce qui reste à faire. À mettre à jour à chaque phase.
 
@@ -38,7 +39,8 @@ Commits (branche `art-kotlin`) : `52a171e` (base) → `b7d5065` (squelette) →
 `d76fe25` (phase 1) → `ca51a4d` (fondations phase 2) → `0e72efe` (contrat
 `Famille`) → `e449601` (ports phase 2) → `d160f70` (filtre Paper calibré +
 tests golden phase 2) → `a5b99e0` (fix `regenerer.sh`) → `6a10365` (phase 3 :
-la visionneuse de l'éditeur).
+la visionneuse de l'éditeur). Puis sur `main` : `40431bf` (aperçu « jeu »,
+§8.1.2) → `3854a0a` (mimiques, §8.1.3).
 
 ### Module `artEditor/src/`
 
@@ -83,6 +85,30 @@ la visionneuse de l'éditeur).
   scènes par section à gauche, aperçu sur damier au centre, barre d'export en bas
   (dialogue d'enregistrement AWT, WebP à la qualité de la scène). Flèches haut/bas pour
   parcourir les scènes. Pas de Material, comme le jeu. Rendu hors du fil de l'interface.
+  **2 janvier (soir)** : + la bascule « Vue jeu » sur les scènes du Valet et de la Dame,
+  qui montre le compositing des calques comme le jeu l'affiche, et le panneau des calques
+  (à droite) : chaque calque dessiné est listé, affichable ou masquable ; les bascules
+  « Yeux fermés » et « Parle » et les boutons d'humeur rejouent les mimiques du jeu.
+  L'export en vue « jeu » écrit le compositing (`<fichier>-jeu.webp`).
+- `Marionnette.kt` — **2 janvier (soir)** : le compositing des marionnettes, partagé entre
+  le CLI et l'éditeur. `Marionnette` (dossier, cadre translate/scale, ondulation, liste
+  des calques à l'export, communaux, `ordreRepos`) : `rendreCalques()` rend chaque calque
+  comme à l'export (cadre 920 x 1120 à 2x, trim, offsets) ; `nomsDessines()` donne les
+  calques que le jeu dessine pour une humeur, avec les échanges de mimiques (yeux fermés :
+  `fermes` à la place de `yeux`, pupilles et cils effacés — seulement si le calque
+  `fermes` existe, comme le `has()` de `PuppetLayers` ; bouche qui parle : `parle` à la
+  place de `bouche`) ; `composer()` pose les calques dans le cadre. `MARIONNETTE_VALET`
+  et `MARIONNETTE_DAME` ; `CalqueRendu.aTraversWebp()` fait l'aller-retour WebP q90 de
+  l'export pour que l'aperçu soit ce que le jeu décodera. L'ordre de dessin au repos
+  réplique `shared/src/families/Puppet.kt` (Valet) et `Lady.kt` (Dame) — à synchroniser
+  à la main si le jeu change.
+- `Valet.kt` / `Dame.kt` — **2 janvier (soir)** : + `ordreRepos(humeur)` (les calques
+  dessinés au repos, dans l'ordre du jeu — `valet()`/`dame()` s'y réfèrent désormais,
+  comportement inchangé) ; + `Dame.listeCalques()` (extraite de `exportDame`).
+- `Main.kt` — **2 janvier (soir)** : `exportValet`/`exportDame` passent par
+  `Marionnette.rendreCalques()` ; exports vérifiés **identiques à l'octet** avant/après.
+- `Scene.kt` — **2 janvier (soir)** : + `marionnette`/`humeur` (optionnels) sur `Scene`,
+  renseignés par `Scenes.kt` pour les six scènes du Valet et de la Dame.
 - `Scene.kt` — **phase 3** : + `data class Scene` (le descripteur d'une scène du
   catalogue : section, nom, fichier, racine DSL, cadre, échelle, recadrage, qualité ;
   `rendre(render)` donne l'image exacte que l'export écrirait).
@@ -118,6 +144,9 @@ jamais le script lui-même** (bug corrigé en `a5b99e0`).
 - Dame : corps 1,85/0,47 ; coiffe 4,31/1,42 ; malin-yeux 3,56/1,13 ;
   **furieux-bouche 10,46/2,42 (le plus serré)** ; main 3,98/1,25 ; carte-0 2,84/0,51.
 - Collection : 3,21/0,54.
+- Compositing « jeu » (les calques recomposés comme le jeu, au repos et mimiques
+  actives, mesuré le 2 janvier soir avec un test jetable non commité) : valet
+  2,0–2,1/0,34–0,37 ; dame 2,4–2,5/0,55–0,58.
 - Résidus = antialiasing Skia vs CoreGraphics sur traits denses : irréductible.
 
 ## 3. Commandes utiles (depuis la racine du projet)
@@ -214,10 +243,19 @@ Notes :
 ## 7. Suite prévue
 
 **Priorité décidée le 2 janvier 2027 : finir l'éditeur** — les fonctionnalités de
-§8.1 (comparaison aux références, calques et compositing du jeu, aperçu animé,
-édition de paramètres) passent avant tout autre chantier. L'édition de
-paramètres (8.1.7) pourra emprunter au chantier 8.2 le schéma de paramètres,
-sans attendre la refonte complète du workflow.
+§8.1 passent avant tout autre chantier. Avancement au 2 janvier (soir) :
+
+- **§8.1.2 (calques et compositing du jeu) et §8.1.3 (aperçu animé) : faites**,
+  commits `40431bf` et `3854a0a` — l'aperçu « jeu » compose les calques comme le
+  jeu (vérifié à 2,0-2,5 % >32 / 0,4-0,6 % >128 des références, mimiques comprises).
+- **§8.1.1 (comparaison aux références) : écartée par l'utilisateur** le 2 janvier
+  (soir) — les scripts Python seront supprimés à la fin (phase 4), inutile de
+  construire un outil de comparaison entre les deux versions. Les tests golden
+  existants restent, eux, tant que les références Python font foi.
+- Reste dans §8.1, par ordre d'utilité proposé : **zoom et déplacement** (8.1.4),
+  **export par lot** (8.1.5), **vignettes collection 3×** (8.1.6), **édition de
+  paramètres** (8.1.7 — empruntera au chantier 8.2 le schéma de paramètres, sans
+  attendre la refonte complète du workflow).
 
 1. **Finir l'éditeur** (§8.1) — priorité.
 2. **Revoir le workflow image** (§8.2) : sortir de SVG/WebP/WebKit pour travailler
@@ -244,11 +282,15 @@ quotidien, par ordre d'utilité proposée :
 1. **Comparaison aux références** : côte à côte ou en surimpression du rendu Kotlin et de
    la référence Python, avec la carte des écarts (la métrique `Écarts` des tests golden).
    Cœur de la mission de compatibilité : voir *où* ça diffère, pas seulement *que* ça diffère.
+   **Écartée le 2 janvier (soir) par l'utilisateur** : Python sera supprimé (phase 4).
 2. **Calques et compositing du jeu** : afficher/masquer chaque calque du Valet et de la
    Dame, et prévisualiser le compositing exact du jeu (offsets de calques.txt, contrat de
    `shared/src/families/Puppet.kt`) — voir ce que le joueur verra.
+   **Faite le 2 janvier (soir)**, commit `40431bf` (voir `Marionnette.kt`, §2).
 3. **Aperçu animé** : yeux qui clignent (`fermes`), bouche qui parle (`parle`), passage
    d'une humeur à l'autre — les animations que le jeu joue réellement.
+   **Faite le 2 janvier (soir)** (bascules et boutons d'humeur, pas d'animation
+   temporelle), commit `3854a0a`.
 4. **Zoom et déplacement** dans l'aperçu, pour inspecter les contours au pixel près.
 5. **Export par lot** : toutes les scènes en une passe, ou directement vers les assets du
    jeu (`shared/composeResources/files/`) avec avertissement.
