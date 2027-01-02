@@ -159,6 +159,9 @@ data class Scene(
     val recadrage: (Image) -> Image = { it },
     /** La qualité WebP de l'export correspondant. */
     val qualite: Int = 90,
+    /** Pour une scène de marionnette (Valet, Dame) : la marionnette et son humeur, pour l'aperçu « jeu » (Edit.kt). */
+    val marionnette: Marionnette? = null,
+    val humeur: String? = null,
 ) {
     /** L'image exacte que l'export écrirait : rendue à [echelle] pixels par unité, puis recadrée. */
     fun rendre(render: Render): Image {

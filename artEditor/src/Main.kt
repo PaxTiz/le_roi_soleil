@@ -61,54 +61,30 @@ fun main(args: Array<String>) {
 fun exportValet(out: Path) {
     val render = Render(FONTE)
     Files.createDirectories(out)
-    val liste = listeCalques()
-    val offsets = StringBuilder()
-    for ((name, calque) in liste) {
-        // Le <g transform="translate(234,217) scale(1.12)" filter="url(#calque)"> de images.py.
-        val image =
-            render.render(
-                Group(calque, tx = 234f, ty = 217f, sx = 1.12f, sy = 1.12f, effect = Effect.WobbleCalque),
-                920,
-                1120,
-                scale = 2f,
-            )
-        val t = trim(image)
-        writeWebp(t.image, out.resolve("$name.webp"))
-        offsets.append("$name ${"%+d %+d".format(t.x, t.y)}\n")
-    }
-    out.resolve("calques.txt").toFile().writeText(offsets.toString())
-    println("${liste.size} calques écrits dans $out")
+    exporterCalques(MARIONNETTE_VALET, render, out)
 }
 
 /** Pareil pour la Dame : sa Fontange monte plus haut, le cadre est translate(234,262) scale(1.06). */
 fun exportDame(out: Path) {
     val render = Render(FONTE)
     Files.createDirectories(out)
-    // La liste de images.py : les communs d'abord, puis pour chaque humeur ceux qui changent.
-    val liste =
-        buildList {
-            for (n in Dame.COMMUNS) add(n to Dame.commun(n))
-            for (h in listOf("malin", "furieux", "hilare")) {
-                for ((n, calque) in Dame.calques(h)) {
-                    if (n !in Dame.COMMUNS) add("$h-$n" to calque)
-                }
-            }
-        }
+    exporterCalques(MARIONNETTE_DAME, render, out)
+}
+
+/** Écrit les calques rendus d'une marionnette en WebP, avec son calques.txt. */
+private fun exporterCalques(
+    marionnette: Marionnette,
+    render: Render,
+    out: Path,
+) {
+    val calques = marionnette.rendreCalques(render)
     val offsets = StringBuilder()
-    for ((name, calque) in liste) {
-        val image =
-            render.render(
-                Group(calque, tx = 234f, ty = 262f, sx = 1.06f, sy = 1.06f, effect = Effect.WobbleDame),
-                920,
-                1120,
-                scale = 2f,
-            )
-        val t = trim(image)
-        writeWebp(t.image, out.resolve("$name.webp"))
-        offsets.append("$name ${"%+d %+d".format(t.x, t.y)}\n")
+    for (c in calques) {
+        writeWebp(c.image, out.resolve("${c.nom}.webp"))
+        offsets.append("${c.nom} ${"%+d %+d".format(c.x, c.y)}\n")
     }
     out.resolve("calques.txt").toFile().writeText(offsets.toString())
-    println("${liste.size} calques écrits dans $out")
+    println("${calques.size} calques écrits dans $out")
 }
 
 /**

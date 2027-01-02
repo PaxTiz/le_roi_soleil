@@ -2,7 +2,9 @@ package solitaire.arteditor
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +78,22 @@ private class ÉtatEditeur {
 
     /** Le dernier message (export écrit, erreur…), affiché sous la barre d'export. */
     var statut by mutableStateOf("")
+
+    /** L'aperçu « jeu » des marionnettes : le compositing des calques comme le jeu l'affiche. */
+    var vueJeu by mutableStateOf(false)
+
+    /** L'état de l'aperçu « jeu » de chaque marionnette, par dossier d'assets. */
+    val étatsJeu = mutableStateMapOf<String, ÉtatJeu>()
+
+    /** Les calques rendus des marionnettes, passés à travers le WebP de l'export ; remplis au premier besoin. */
+    val cacheCalques = mutableMapOf<String, List<CalqueRendu>>()
+
+    /** L'état « jeu » de la scène choisie, si c'est une marionnette (Valet ou Dame). */
+    fun étatJeuDe(scène: Scene): ÉtatJeu? {
+        val marionnette = scène.marionnette ?: return null
+        if (scène.humeur == null) return null
+        return étatsJeu[marionnette.dossier] ?: ÉtatJeu()
+    }
 }
 
 /** Ouvre la visionneuse des scènes. À lancer depuis la racine du worktree (police en chemin relatif). */
@@ -114,15 +134,24 @@ private fun Editeur(
     fenetre: Frame,
 ) {
     val render = remember { Render(FONTE) }
+    val scène = état.scenes[état.sélection]
+    val jeu = état.étatJeuDe(scène)
     // Le rendu de la scène choisie, hors du fil de l'interface : certaines scènes prennent
-    // une seconde ou deux (le filtre Paper des cartes, le grain du Valet et de la Dame).
-    LaunchedEffect(état.sélection) {
+    // une seconde ou deux (le filtre Paper des cartes, le grain du Valet et de la Dame), et
+    // les calques d'une marionnette se rendent une première fois en quelques secondes.
+    LaunchedEffect(état.sélection, état.vueJeu, jeu) {
         état.image = null
         état.chargement = true
         état.statut = ""
-        val scène = état.scenes[état.sélection]
+        val marionnette = scène.marionnette
+        val humeur = scène.humeur
         withContext(Dispatchers.Default) {
-            val image = scène.rendre(render)
+            val image =
+                if (jeu != null && état.vueJeu && marionnette != null && humeur != null) {
+                    marionnette.composer(calquesDe(état, marionnette, render), humeur, jeu)
+                } else {
+                    scène.rendre(render)
+                }
             ensureActive()
             état.image = image
         }
@@ -131,11 +160,26 @@ private fun Editeur(
     Row(Modifier.fillMaxSize().background(FOND)) {
         ListeScènes(état, Modifier.width(260.dp).fillMaxHeight())
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            Aperçu(état, Modifier.weight(1f).fillMaxWidth())
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                Aperçu(état, Modifier.weight(1f).fillMaxHeight())
+                if (jeu != null && état.vueJeu) {
+                    PanneauCalques(état, scène, jeu, Modifier.width(230.dp).fillMaxHeight())
+                }
+            }
             BarreExport(état, fenetre)
         }
     }
 }
+
+/** Les calques rendus de la marionnette, avec l'aller-retour WebP de l'export ; mis en cache par dossier. */
+private fun calquesDe(
+    état: ÉtatEditeur,
+    marionnette: Marionnette,
+    render: Render,
+): List<CalqueRendu> =
+    état.cacheCalques.getOrPut(marionnette.dossier) {
+        marionnette.rendreCalques(render).map { it.aTraversWebp() }
+    }
 
 /** La liste des scènes, groupée par section ; la scène choisie est surlignée. */
 @Composable
@@ -195,6 +239,49 @@ private fun Aperçu(
     }
 }
 
+/** Le panneau « jeu » d'une marionnette : les calques que le jeu dessine, à afficher ou masquer. */
+@Composable
+private fun PanneauCalques(
+    état: ÉtatEditeur,
+    scène: Scene,
+    jeu: ÉtatJeu,
+    modifier: Modifier,
+) {
+    val marionnette = scène.marionnette ?: return
+    val humeur = scène.humeur ?: return
+    Column(modifier.background(FOND_LISTE).verticalScroll(rememberScrollState()).padding(8.dp)) {
+        BasicText(
+            "Calques — ce que le jeu dessine",
+            modifier = Modifier.padding(bottom = 4.dp),
+            style = TextStyle(color = GRIS, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+        )
+        for (nom in marionnette.nomsDessines(humeur, jeu.yeuxFermes, jeu.boucheParle)) {
+            val visible = nom !in jeu.cachés
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val cachés = if (visible) jeu.cachés + nom else jeu.cachés - nom
+                        état.étatsJeu[marionnette.dossier] = jeu.copy(cachés = cachés)
+                    }.padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(13.dp)
+                        .background(if (visible) BOUTON else Color.Transparent, RoundedCornerShape(3.dp))
+                        .border(1.dp, if (visible) BOUTON else GRIS, RoundedCornerShape(3.dp)),
+                )
+                BasicText(
+                    nom,
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = TextStyle(color = if (visible) TEXTE else GRIS, fontSize = 13.sp),
+                )
+            }
+        }
+    }
+}
+
 /** La barre du bas : le nom de la scène, ses dimensions, et le bouton d'export WebP. */
 @Composable
 private fun BarreExport(
@@ -206,6 +293,7 @@ private fun BarreExport(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val dimensions = état.image?.let { "${it.width} x ${it.height}" } ?: "…"
             BasicText(
@@ -213,6 +301,17 @@ private fun BarreExport(
                 modifier = Modifier.weight(1f),
                 style = TextStyle(color = TEXTE, fontSize = 14.sp),
             )
+            if (scène.marionnette != null) {
+                BasicText(
+                    "Vue jeu",
+                    modifier =
+                        Modifier
+                            .background(if (état.vueJeu) BOUTON else BOUTON_GRIS, RoundedCornerShape(4.dp))
+                            .clickable { état.vueJeu = !état.vueJeu }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = TextStyle(color = if (état.vueJeu) Color.White else TEXTE, fontSize = 14.sp),
+                )
+            }
             val pret = état.image != null && !état.chargement
             BasicText(
                 "Exporter…",
@@ -234,15 +333,17 @@ private fun BarreExport(
     }
 }
 
-/** Ouvre le dialogue d'enregistrement et écrit l'image de la scène en WebP, à sa qualité d'export. */
+/** Ouvre le dialogue d'enregistrement et écrit l'image montrée en WebP, à la qualité de la scène. */
 private fun exporter(
     fenetre: Frame,
     scène: Scene,
     état: ÉtatEditeur,
 ) {
     val image = état.image ?: return
+    // En vue « jeu », l'image montrée est le compositing des calques, pas l'image jointe de la scène.
+    val nomFichier = if (scène.marionnette != null && état.vueJeu) "${scène.fichier}-jeu.webp" else "${scène.fichier}.webp"
     val dialogue = FileDialog(fenetre, "Exporter ${scène.fichier}", FileDialog.SAVE)
-    dialogue.file = "${scène.fichier}.webp"
+    dialogue.file = nomFichier
     dialogue.isVisible = true
     val fichier = dialogue.file ?: return
     val dossier = dialogue.directory ?: return

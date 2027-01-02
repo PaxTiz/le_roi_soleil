@@ -289,11 +289,33 @@ object Dame {
     val ORDRE =
         listOf("cheveux", "corps", "visage", "coiffe", "yeux", "pupilles", "fermes", "paupieres", "cils", "nez", "bouche", "parle", "extras", "carte-0", "carte-1", "carte-2", "carte-3", "carte-4", "main", "eventail")
 
+    /**
+     * Les calques dessinés au repos, dans l'ordre du jeu (shared/src/families/Lady.kt) : ORDRE sans
+     * les yeux fermés ni la bouche qui parle, et sans ceux que l'humeur n'a pas. Noms du DSL, sans
+     * préfixe d'humeur.
+     */
+    fun ordreRepos(humeur: String): List<String> {
+        val c = calques(humeur)
+        return ORDRE.filter { n -> n != "fermes" && n != "parle" && (n in COMMUNS || n in c) }
+    }
+
     /** L'image entière, au repos : la jointure sur ORDRE de dame.py. */
     fun dame(humeur: String): List<Node> {
         val c = calques(humeur)
-        return ORDRE
-            .filter { n -> n != "fermes" && n != "parle" && (n in COMMUNS || n in c) }
-            .flatMap { n -> if (n in COMMUNS) commun(n) else c.getValue(n) }
+        return ordreRepos(humeur).flatMap { n -> if (n in COMMUNS) commun(n) else c.getValue(n) }
     }
+
+    /**
+     * La liste des calques à exporter, dans le même ordre que art/images.py :
+     * les communs d'abord, puis pour chaque humeur ceux qui changent.
+     */
+    fun listeCalques(): List<Pair<String, List<Node>>> =
+        buildList {
+            for (n in COMMUNS) add(n to commun(n))
+            for (h in listOf("malin", "furieux", "hilare")) {
+                for ((n, calque) in calques(h)) {
+                    if (n !in COMMUNS) add("$h-$n" to calque)
+                }
+            }
+        }
 }

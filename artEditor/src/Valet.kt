@@ -271,10 +271,18 @@ val ORDRE =
         "plateau",
     )
 
+/**
+ * Les calques dessinés au repos, dans l'ordre du jeu (shared/src/families/Puppet.kt) : ORDRE sans
+ * les yeux fermés, la bouche qui parle ni l'éclat, et sans ceux que l'humeur n'a pas. Noms du DSL,
+ * sans préfixe d'humeur.
+ */
+fun ordreRepos(humeur: String): List<String> {
+    val c = calques(humeur)
+    return ORDRE.filter { it !in listOf("fermes", "parle", "eclat") && (it in COMMUNS || it in c) }
+}
+
 /** L'image entière au repos, pour le menu : les calques dans l'ordre, sans les yeux fermés, la bouche qui parle ni l'éclat. */
 fun valet(humeur: String): List<Node> {
     val c = calques(humeur)
-    return ORDRE
-        .filter { it !in listOf("fermes", "parle", "eclat") && (it in COMMUNS || it in c) }
-        .flatMap { n -> if (n in COMMUNS) commun(n) else c.getValue(n) }
+    return ordreRepos(humeur).flatMap { n -> if (n in COMMUNS) commun(n) else c.getValue(n) }
 }

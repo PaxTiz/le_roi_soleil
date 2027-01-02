@@ -40,6 +40,8 @@ fun scenes(): List<Scene> =
                     460,
                     560,
                     recadrage = { trim(it).image },
+                    marionnette = MARIONNETTE_VALET,
+                    humeur = humeur,
                 ),
             )
         }
@@ -53,6 +55,8 @@ fun scenes(): List<Scene> =
                     460,
                     560,
                     recadrage = { trim(it).image },
+                    marionnette = MARIONNETTE_DAME,
+                    humeur = humeur,
                 ),
             )
         }
