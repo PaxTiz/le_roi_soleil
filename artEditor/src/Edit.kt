@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +52,11 @@ import androidx.compose.ui.window.application
 import java.awt.FileDialog
 import java.awt.Frame
 import java.nio.file.Path
+import javax.swing.JOptionPane
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 
@@ -94,6 +98,9 @@ private class ÉtatEditeur {
     /** Le zoom de l'aperçu (1 = image entière visible) et son déplacement, en pixels. */
     var zoom by mutableStateOf(1f)
     var pan by mutableStateOf(Offset.Zero)
+
+    /** Un export par lot est en cours (le bouton « Tout exporter… » est désactivé). */
+    var exportEnCours by mutableStateOf(false)
 
     /** L'état de l'aperçu « jeu » de chaque marionnette, par dossier d'assets. */
     val étatsJeu = mutableStateMapOf<String, ÉtatJeu>()
@@ -441,6 +448,7 @@ private fun BarreExport(
     état: ÉtatEditeur,
     fenetre: Frame,
 ) {
+    val portée = rememberCoroutineScope()
     val scène = état.scenes[état.sélection]
     Column(Modifier.fillMaxWidth().background(FOND_BARRE)) {
         Row(
@@ -457,6 +465,16 @@ private fun BarreExport(
             if (scène.marionnette != null) {
                 Bascule("Vue jeu", état.vueJeu) { état.vueJeu = !état.vueJeu }
             }
+            val libre = !état.exportEnCours
+            BasicText(
+                "Tout exporter…",
+                modifier =
+                    Modifier
+                        .background(if (libre) BOUTON else BOUTON_GRIS, RoundedCornerShape(4.dp))
+                        .clickable(enabled = libre) { toutExporter(fenetre, état, portée) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                style = TextStyle(color = if (libre) Color.White else GRIS, fontSize = 14.sp),
+            )
             val pret = état.image != null && !état.chargement
             BasicText(
                 "Exporter…",
@@ -495,6 +513,56 @@ private fun exporter(
     val chemin = Path.of(dossier, fichier)
     writeWebp(image, chemin, scène.qualite)
     état.statut = "Écrit : $chemin"
+}
+
+/**
+ * Exporte tout ce que le CLI exporte — les calques du Valet et de la Dame avec leurs calques.txt,
+ * les planches de cartes (families et collection), le journey et le menu — dans le dossier choisi,
+ * avec la même arborescence que les assets du jeu. Le dialogue d'enregistrement ne sert qu'à
+ * choisir le dossier (le nom de fichier proposé est ignoré).
+ */
+private fun toutExporter(
+    fenetre: Frame,
+    état: ÉtatEditeur,
+    portée: CoroutineScope,
+) {
+    val dialogue = FileDialog(fenetre, "Exporter tout dans un dossier…", FileDialog.SAVE)
+    dialogue.file = "export"
+    dialogue.isVisible = true
+    val dossier = dialogue.directory ?: return
+    val racine = Path.of(dossier)
+    // Remplacer les assets du jeu ne se défait pas simplement : demander confirmation.
+    if (racine.any { it.toString() == "composeResources" }) {
+        val choix =
+            JOptionPane.showConfirmDialog(
+                fenetre,
+                "Ce dossier contient les assets du jeu (composeResources).\nLes remplacer par l'export Kotlin ?",
+                "Tout exporter",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE,
+            )
+        if (choix != JOptionPane.YES_OPTION) return
+    }
+    portée.launch {
+        état.exportEnCours = true
+        try {
+            withContext(Dispatchers.Default) {
+                état.statut = "Export : valet…"
+                exportValet(racine.resolve("valet"))
+                état.statut = "Export : dame…"
+                exportDame(racine.resolve("dame"))
+                état.statut = "Export : cartes (quelques minutes)…"
+                exportCartes(racine.resolve("families"), racine.resolve("collection"))
+                état.statut = "Export : journey…"
+                exportJourney(racine.resolve("journey"))
+                état.statut = "Export : menu…"
+                exportMenu(racine.resolve("menu"), racine.resolve("journey").resolve("face.webp"))
+            }
+            état.statut = "Tout exporté dans $racine"
+        } finally {
+            état.exportEnCours = false
+        }
+    }
 }
 
 /** Un damier gris derrière l'aperçu, pour voir la transparence de l'image. */
