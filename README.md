@@ -160,17 +160,16 @@ Elles s'empilent, et l'interface, les indices et le score suivent. `MechanicsTes
 ## Mesurer la fluidité
 
 Un chronomètre d'images (`shared/src/ui/Chrono.kt`) affiche la cadence et écrit dans la console chaque image de plus de
-20 ms, avec la scène où elle est tombée. Il est éteint par un drapeau, et absent de l'application iOS :
+20 ms, avec la scène où elle est tombée. Il s'allume par un argument de lancement, sans rien changer au code :
 
-1. Passer `CHRONO` à `true` dans `shared/src/Platform.kt`, sans commiter ce changement.
-2. Sur iPhone, régler le schéma dans Xcode (Product > Scheme > Edit Scheme > Run) : « Build Configuration » sur Release,
-   l'argument `-chrono-direct`, et la variable `MTL_HUD_ENABLED` à `1` pour le cadre d'Apple. `-chrono` mesure le rendu
-   habituel, mais ne voit pas les images sautées par le fil de rendu.
-   Sur ordinateur : `SOLITAIRE_CHRONO=1 ./kotlin run -m desktopApp`.
-3. Remettre `CHRONO` à `false`.
+- Sur ordinateur : `./kotlin run -m desktopApp -- --chrono`.
+- Sur iPhone, régler le schéma dans Xcode (Product > Scheme > Edit Scheme > Run) : « Build Configuration » sur Release,
+  l'argument `-chrono-direct`, et la variable `MTL_HUD_ENABLED` à `1` pour le cadre d'Apple. `-chrono` mesure le rendu
+  habituel, mais ne voit pas les images sautées par le fil de rendu.
+- Sur Android : `adb shell am start -n local.solitaire/solitaire.android.MainActivity --ez chrono true`.
 
-Pour comparer deux versions sans rejouer à la main, l'argument `-chrono-tour` (ou `SOLITAIRE_TOUR=1` sur ordinateur),
-qui allume aussi le chronomètre, joue une tournée toute seule (`shared/src/ui/Tour.kt`). Elle passe par le lever du
+Pour comparer deux versions sans rejouer à la main, l'argument `-chrono-tour` (`--tour` sur ordinateur, `--ez tour true`
+sur Android), qui allume aussi le chronomètre, joue une tournée toute seule (`shared/src/ui/Tour.kt`). Elle passe par le lever du
 rideau de chaque acte, trois tables où l'on s'assoit puis se lève, la marche vers le trône, les deux duels et l'entracte.
 Chaque étape s'annonce dans la console par `chrono : tournée`, avant les images lentes qu'elle provoque, et la tournée
 dure un peu plus de deux minutes.
@@ -181,13 +180,19 @@ Mesurer en Release : en Debug, tout est bien plus lent.
 
 ## Le menu développeur
 
-Pour aller droit à l'endroit à essayer sans refaire une aventure : passer `DEV` à `true` dans `shared/src/Platform.kt`,
-sans commiter ce changement. Un bouton « DEV », en haut de l'écran, ouvre alors un panneau par-dessus le jeu, de
-n'importe où ; sur ordinateur, F2 fait de même, et Échap le referme.
+Pour aller droit à l'endroit à essayer sans refaire une aventure, lancer le jeu avec l'argument du menu développeur :
+
+- Sur ordinateur : `./kotlin run -m desktopApp -- --dev`.
+- Sur iPhone : l'argument `-dev` dans le schéma d'Xcode (Product > Scheme > Edit Scheme > Run > Arguments).
+- Sur Android : `adb shell am start -n local.solitaire/solitaire.android.MainActivity --ez dev true`.
+
+Un bouton « DEV », en haut de l'écran, ouvre alors un panneau par-dessus le jeu, de n'importe où ; sur ordinateur, F2
+fait de même, et Échap le referme.
 
 Il mène au lever du rideau de chaque acte, à une table, à chaque étape, devant le trône et à l'entracte, ou bien au menu,
 à une table seule, au classique, à la collection et à l'écran de lancement. Il coupe ce qui se joue, et remplace
-l'aventure sauvegardée. Il se combine avec le chronomètre. À `false`, il n'est pas dans l'application.
+l'aventure sauvegardée. Il se combine avec le chronomètre (`--dev --chrono`). Sans l'argument, il ne s'affiche pas,
+mais son code est dans l'application.
 
 ## Sauvegardes
 

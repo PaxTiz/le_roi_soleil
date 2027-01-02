@@ -28,7 +28,8 @@ import kotlinx.coroutines.launch
 import solitaire.app.ui.App
 import solitaire.app.ui.GAME_NAME
 
-fun main() {
+fun main(args: Array<String>) {
+    DesktopApp.start(args)
     System.setProperty("apple.awt.application.name", GAME_NAME)
     application {
         val window = remember { DesktopWindow() }

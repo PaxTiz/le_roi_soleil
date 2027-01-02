@@ -48,8 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import solitaire.app.CHRONO
-import solitaire.app.DEV
 import solitaire.app.Dialog
 import solitaire.app.DisplayShape
 import solitaire.app.GameController
@@ -64,6 +62,7 @@ import solitaire.app.board.ClassicTable.trim
 import solitaire.app.chronoAsked
 import solitaire.app.collection.CARD_RATIO
 import solitaire.app.collection.CollectionScreen
+import solitaire.app.devAsked
 import solitaire.app.displayShape
 import solitaire.app.families.FamilyArt
 import solitaire.app.families.FamilyScreen
@@ -121,7 +120,7 @@ fun App(
         LocalLively provides (LocalLively.current && !settings.thrifty),
     ) {
         Soundtrack(controller)
-        if (!DEV) return@CompositionLocalProvider Game(controller, safe, shape)
+        if (!remember { devAsked }) return@CompositionLocalProvider Game(controller, safe, shape)
         Box(Modifier.fillMaxSize()) {
             Game(controller, safe, shape)
             DevLayer(controller)
@@ -146,8 +145,8 @@ private fun Game(
     safe: WindowInsets,
     shape: DisplayShape,
 ) {
-    if (CHRONO && remember { tourAsked }) LaunchedEffect(controller) { tour(controller) }
-    if (CHRONO && remember { chronoAsked }) Chrono(controller) { Screens(controller, safe, shape) } else Screens(controller, safe, shape)
+    if (remember { tourAsked }) LaunchedEffect(controller) { tour(controller) }
+    if (remember { chronoAsked }) Chrono(controller) { Screens(controller, safe, shape) } else Screens(controller, safe, shape)
 }
 
 /** Chaque écran se pose hors des encoches et des coins arrondis (Bleed.of) ; ses décors débordent jusqu'aux bords. */

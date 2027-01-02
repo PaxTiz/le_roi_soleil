@@ -245,19 +245,19 @@ class GameController(
 
     // --- Le menu développeur ---
 
-    /** Le menu développeur est ouvert, par-dessus le jeu. Jamais sans [DEV]. */
+    /** Le menu développeur est ouvert, par-dessus le jeu. Jamais sans [devAsked]. */
     var devOpen by mutableStateOf(false)
         private set
 
-    /** Ouvre ou ferme le menu développeur. Faux sans [DEV] : la touche n'a rien fait. */
+    /** Ouvre ou ferme le menu développeur. Faux sans [devAsked] : la touche n'a rien fait. */
     fun toggleDev(): Boolean {
-        if (!DEV) return false
+        if (!devAsked) return false
         devOpen = !devOpen
         return true
     }
 
     /** Les colonnes du menu développeur : où l'on peut aller, de n'importe où, en coupant ce qui se joue. */
-    val devShortcuts: List<Pair<String, List<MenuItem>>> get() = if (DEV) shortcuts else emptyList()
+    val devShortcuts: List<Pair<String, List<MenuItem>>> get() = if (devAsked) shortcuts else emptyList()
 
     /** Ce que propose le menu développeur, et ce dont se sert la tournée du chronomètre. */
     internal val shortcuts: List<Pair<String, List<MenuItem>>>

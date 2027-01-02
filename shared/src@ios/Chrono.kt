@@ -3,20 +3,8 @@ package solitaire.app
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSProcessInfo
 import platform.posix.CLOCK_MONOTONIC_RAW
 import platform.posix.clock_gettime_nsec_np
-
-/**
- * L'argument `-chrono-direct` : comme `-chrono`, mais le rendu se fait sur le fil principal. Sur son propre fil, un rendu en
- * retard saute des images sans que la boucle d'images, donc le chronomètre, s'en aperçoive. Sans [CHRONO], il est ignoré.
- */
-val directRendering: Boolean get() = CHRONO && "-chrono-direct" in NSProcessInfo.processInfo.arguments
-
-internal actual val chronoAsked: Boolean get() = CHRONO && (directRendering || tourAsked || "-chrono" in NSProcessInfo.processInfo.arguments)
-
-/** `-chrono-tour` suffit : la tournée allume le chronomètre. */
-internal actual val tourAsked: Boolean get() = CHRONO && "-chrono-tour" in NSProcessInfo.processInfo.arguments
 
 /** L'horloge de Kotlin/Native, qui date les passages du ramasse-miettes. */
 @OptIn(ExperimentalForeignApi::class)

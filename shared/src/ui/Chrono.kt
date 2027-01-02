@@ -30,8 +30,8 @@ import solitaire.app.clockNanos
 /**
  * Le chronomètre d'images : un petit cadre par-dessus [content], et un compte rendu dans la console.
  *
- * Il faut deux choses : le drapeau [solitaire.app.CHRONO], sans lequel il n'est pas dans l'application iOS, puis le
- * demander au lancement, par l'argument `-chrono` ou `-chrono-direct` sur iOS, la variable SOLITAIRE_CHRONO sur ordinateur.
+ * Il se demande au lancement : `-chrono` ou `-chrono-direct` sur iOS, `--chrono` sur ordinateur, `--ez chrono true` sur
+ * Android ([solitaire.app.chronoAsked]).
  */
 @Composable
 internal fun Chrono(

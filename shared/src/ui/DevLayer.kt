@@ -32,7 +32,7 @@ import solitaire.app.kit.panel
 
 /**
  * Le menu développeur, par-dessus le jeu : un bouton en haut de l'écran l'ouvre, d'où qu'on soit. Il se mesure en points de
- * l'appareil et non en unités de la scène, pour rester lisible sur un téléphone. Sans [solitaire.app.DEV], il n'existe pas.
+ * l'appareil et non en unités de la scène, pour rester lisible sur un téléphone. Il ne s'affiche qu'avec l'option `dev` du lancement ([solitaire.app.devAsked]).
  */
 @Composable
 internal fun DevLayer(controller: GameController) {

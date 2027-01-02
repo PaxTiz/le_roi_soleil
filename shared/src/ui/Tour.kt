@@ -11,7 +11,7 @@ import solitaire.engine.families.Place
  * La tournée du chronomètre : toujours le même parcours, joué tout seul, pour comparer deux versions sans rejouer à la
  * main. Le lever du rideau, des tables où l'on s'assoit puis se lève, une marche, les deux duels et l'entracte. Chaque
  * étape s'annonce dans la console, avant les images lentes qu'elle provoque. Demandée par `-chrono-tour` sur iOS,
- * SOLITAIRE_TOUR sur ordinateur, avec le chronomètre.
+ * `--tour` sur ordinateur, `--ez tour true` sur Android, avec le chronomètre.
  */
 internal suspend fun tour(controller: GameController) {
     val journey = controller.journey

@@ -21,28 +21,23 @@ internal expect class Memo<K : Any, V : Any>() {
     fun find(key: K): V?
 }
 
-// --- Le chronomètre d'images (ui/Chrono.kt) ---
+// --- Les options du lancement (Launch.kt de chaque plateforme, et le README) ---
+// Rien à changer dans le code : le menu développeur et le chronomètre sont dans chaque application, et dorment tant
+// qu'aucune option ne les demande.
 
 /**
- * Le drapeau du chronomètre. À `false`, il n'existe pas : le compilateur retire son code de l'application iOS, et aucun
- * argument de lancement ne le réveille. À passer à `true` le temps d'une mesure, sans le commiter.
+ * Le menu développeur est-il demandé au lancement ? Un bouton en haut de l'écran, ou F2 sur ordinateur, l'ouvre alors
+ * par-dessus le jeu, d'où qu'on soit, et mène droit à une étape de l'aventure ou à un autre écran.
  */
-internal const val CHRONO = false
+internal expect val devAsked: Boolean
 
-// --- Le menu développeur ---
-
-/**
- * Le drapeau du menu développeur : un bouton en haut de l'écran, ou F2 sur ordinateur, l'ouvre par-dessus le jeu, d'où qu'on
- * soit, et mène droit à une étape de l'aventure ou à un autre écran. À `false`, il n'existe pas. À passer à `true` le
- * temps des essais, sans le commiter.
- */
-internal const val DEV = false
-
-/** Le chronomètre est-il demandé au lancement ? Jamais sans [CHRONO]. */
+/** Le chronomètre d'images (ui/Chrono.kt) est-il demandé au lancement ? */
 internal expect val chronoAsked: Boolean
 
 /** La tournée du chronomètre ([solitaire.app.ui.tour]) est-elle demandée au lancement ? Elle allume le chronomètre. */
 internal expect val tourAsked: Boolean
+
+// --- Le chronomètre d'images (ui/Chrono.kt) ---
 
 /** L'heure en nanosecondes, sur l'horloge qui date les [MemoryPass]. */
 internal expect fun clockNanos(): Long

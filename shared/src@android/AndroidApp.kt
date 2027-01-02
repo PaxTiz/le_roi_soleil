@@ -9,7 +9,7 @@ object AndroidApp {
     internal var options: Set<String> = emptySet()
         private set
 
-    /** À appeler avant d'afficher le jeu. [options] : `chrono`, `tour` (voir Chrono.kt). */
+    /** À appeler avant d'afficher le jeu. [options] : `dev`, `chrono`, `tour` (voir Launch.kt). */
     fun start(
         context: Context,
         options: Set<String>,
