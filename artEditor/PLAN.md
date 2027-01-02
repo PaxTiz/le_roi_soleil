@@ -2,8 +2,8 @@
 
 État au 2 janvier 2027 (branche `art-kotlin` fusionnée dans `main` le 2 janvier 2027
 — le travail continue sur `main`, à la racine du projet ; le 2 janvier au soir,
-l'éditeur a gagné l'aperçu « jeu » des marionnettes et ses mimiques, le zoom et
-l'export par lot, §8.1.2 à §8.1.5).
+l'éditeur a gagné l'aperçu « jeu » des marionnettes et ses mimiques, le zoom,
+l'export par lot et les vignettes collection, §8.1.2 à §8.1.6).
 Ce document est la mémoire du projet : ce qui est fait, les décisions, les pièges
 rencontrés, et ce qui reste à faire. À mettre à jour à chaque phase.
 
@@ -77,8 +77,10 @@ la visionneuse de l'éditeur). Puis sur `main` : `40431bf` (aperçu « jeu »,
   `villageois(dos, pas)`, `cases`, `pagePersonnages()`.
 - `Menu.kt` — `object Menu` : `lampion`, `aventure(face)`, `table`, `classique`,
   `collection`, `reglages`, `quitter`, `arcane(n, dessin, c)`, `pageMenu(face)`.
-- `Scenes.kt` — **phase 3** : le catalogue des 43 scènes de l'éditeur (`scenes()`),
-  chacune avec la géométrie de son export (cadre, échelle, recadrage, qualité WebP).
+- `Scenes.kt` — **phase 3** : le catalogue des scènes de l'éditeur (`scenes()`), chacune avec la
+  géométrie de son export (cadre, échelle, recadrage, qualité WebP) — 43 scènes à l'origine,
+  68 depuis le 2 janvier (soir) avec les 25 vignettes « Collection » 3x (996 x 1356 q88,
+  commit `b5e4ddb`).
   Valet/Dame : image jointe par humeur dans le cadre des calques (l'ondulation y est
   appliquée au groupe entier, calque par calque à l'export — même champ de déplacement).
   Cartes, journey, menu : cellule isolée, identique à la cellule de la planche.
@@ -253,16 +255,17 @@ Notes :
 §8.1 passent avant tout autre chantier. Avancement au 2 janvier (soir) :
 
 - **§8.1.2 (calques et compositing du jeu), §8.1.3 (aperçu animé), §8.1.4 (zoom et
-  déplacement) et §8.1.5 (export par lot) : faites**, commits `40431bf`, `3854a0a`,
-  `54ce274` et `4ad5ff2` — l'aperçu « jeu » compose les calques comme le jeu (vérifié
-  à 2,0-2,5 % >32 / 0,4-0,6 % >128 des références, mimiques comprises).
+  déplacement), §8.1.5 (export par lot) et §8.1.6 (vignettes collection 3x) : faites**,
+  commits `40431bf`, `3854a0a`, `54ce274`, `4ad5ff2` et `b5e4ddb` — l'aperçu « jeu »
+  compose les calques comme le jeu (vérifié à 2,0-2,5 % >32 / 0,4-0,6 % >128 des
+  références, mimiques comprises).
 - **§8.1.1 (comparaison aux références) : écartée par l'utilisateur** le 2 janvier
   (soir) — les scripts Python seront supprimés à la fin (phase 4), inutile de
   construire un outil de comparaison entre les deux versions. Les tests golden
   existants restent, eux, tant que les références Python font foi.
-- Reste dans §8.1, par ordre d'utilité proposé : **vignettes collection 3×** (8.1.6),
-  **édition de paramètres** (8.1.7 — empruntera au chantier 8.2 le schéma de
-  paramètres, sans attendre la refonte complète du workflow).
+- Reste dans §8.1 : **édition de paramètres** (8.1.7 — empruntera au chantier 8.2 le
+  schéma de paramètres, sans attendre la refonte complète du workflow ; la direction
+  à choisir est celle du §8.2, question ouverte ci-dessous).
 
 1. **Finir l'éditeur** (§8.1) — priorité.
 2. **Revoir le workflow image** (§8.2) : sortir de SVG/WebP/WebKit pour travailler
@@ -305,6 +308,7 @@ quotidien, par ordre d'utilité proposée :
    **Fait le 2 janvier (soir)**, commit `4ad5ff2` (reproduit les exports du CLI, avec
    confirmation si la cible est `composeResources`).
 6. **Vignettes « collection » 3×** (996 x 1356 q88), absentes du catalogue aujourd'hui.
+   **Faites le 2 janvier (soir)**, commit `b5e4ddb` (section Collection, 25 scènes).
 7. **Édition de paramètres** : couleurs, positions, échelles modifiables avec rendu live
    et ré-export. Dépend du schéma de paramètres décrit en 8.2 — c'est le chantier qui
    transforme la visionneuse en éditeur.
