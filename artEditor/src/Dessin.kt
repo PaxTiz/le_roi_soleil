@@ -1,5 +1,8 @@
 package solitaire.arteditor
 
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.Path
 import org.jetbrains.skia.Rect
@@ -9,6 +12,11 @@ import org.jetbrains.skia.Rect
 
 val INK = color("#1c1826")
 val OR = color("#ffd98a")
+
+/** Formate comme le Python, toujours en notation US : jamais de virgule décimale dans un chemin SVG. */
+fun f0(v: Float): String = "%.0f".format(Locale.US, v)
+
+fun f1(v: Float): String = "%.1f".format(Locale.US, v)
 
 fun svg(d: String): Path = Path.makeFromSVGString(d)
 
@@ -122,3 +130,76 @@ fun ombre(
     shape: String,
     w: Float = 5.5f,
 ): List<Node> = shaded(d, f, sh, shape, w) + Group(listOf(clip(d, F(shape, Fill.Hatch(INK)))), opacity = 0.38f)
+
+/** Un rectangle plein, comme le `<rect>` SVG. */
+fun rect(
+    x: Float = 0f,
+    y: Float,
+    w: Float,
+    h: Float,
+    f: Int,
+    o: Float = 1f,
+): Node = Shape(svg("M$x,$y H${x + w} V${y + h} H$x Z"), Fill.Solid(f), null, o)
+
+/** rayons() : un motif répété en étoile autour de (cx, cy). */
+fun rayons(
+    cx: Float,
+    cy: Float,
+    n: Int,
+    c: Int,
+    o: Float = 0.17f,
+): Node {
+    val pts =
+        (0 until 2 * n).map { i ->
+            val a = Math.PI * i / n
+            (cx + 600 * cos(a).toFloat()) to (cy + 600 * sin(a).toFloat())
+        }
+    val triangles =
+        (0 until 2 * n step 2).map { i ->
+            F("M$cx,$cy L${f0(pts[i].first)},${f0(pts[i].second)} L${f0(pts[i + 1].first)},${f0(pts[i + 1].second)}Z", c)
+        }
+    return Group(triangles, opacity = o)
+}
+
+/** nimbe() : une auréole graduée. */
+fun nimbe(
+    cx: Float,
+    cy: Float,
+    r: Float,
+): Node {
+    val ticks =
+        (0 until 360 step 12).map { a ->
+            Group(listOf(Shape(svg("M0,${-r} V${-r + 11}"), null, Stroke(OR, 2f))), rot = a.toFloat())
+        }
+    return Group(
+        listOf(
+            Shape(Path.Circle(cx, cy, r), Fill.Solid(OR), null, 0.3f),
+            Group(
+                listOf(
+                    Shape(Path.Circle(0f, 0f, r), null, Stroke(OR, 3.5f)),
+                    Shape(Path.Circle(0f, 0f, r - 11), null, Stroke(OR, 2f)),
+                ) + ticks,
+                tx = cx,
+                ty = cy,
+                opacity = 0.85f,
+            ),
+        ),
+    )
+}
+
+/** fire() : une flamme. */
+fun fire(
+    x: Float,
+    y: Float,
+    s: Float,
+    r: Float = 0f,
+): Node =
+    g(
+        P("M-22,0 Q-30,-26 -14,-40 Q-12,-26 -4,-28 Q-10,-54 10,-70 Q8,-48 20,-40 Q24,-34 24,-28 Q34,-12 22,0Z", color("#f08a24"), 4f),
+        F("M-11,0 Q-16,-16 -4,-24 Q0,-14 6,-28 Q18,-12 11,0Z", color("#ffd65a")),
+        tx = x,
+        ty = y,
+        rot = r,
+        sx = s,
+        sy = s,
+    )
