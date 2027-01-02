@@ -27,13 +27,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +70,10 @@ private val SURBRILLANCE = Color(0xFF3A3A5A)
 private val BOUTON = Color(0xFF4A5AB8)
 private val BOUTON_GRIS = Color(0xFF3A3A42)
 
+/** Le facteur de zoom d'un cran de molette, et le zoom maximal de l'aperçu. */
+private const val ZOOM_PAS = 1.15f
+private const val ZOOM_MAX = 16f
+
 /** L'état de la visionneuse, partagé entre la fenêtre (le clavier) et son contenu. */
 private class ÉtatEditeur {
     val scenes = scenes()
@@ -82,6 +90,10 @@ private class ÉtatEditeur {
 
     /** L'aperçu « jeu » des marionnettes : le compositing des calques comme le jeu l'affiche. */
     var vueJeu by mutableStateOf(false)
+
+    /** Le zoom de l'aperçu (1 = image entière visible) et son déplacement, en pixels. */
+    var zoom by mutableStateOf(1f)
+    var pan by mutableStateOf(Offset.Zero)
 
     /** L'état de l'aperçu « jeu » de chaque marionnette, par dossier d'assets. */
     val étatsJeu = mutableStateMapOf<String, ÉtatJeu>()
@@ -137,6 +149,11 @@ private fun Editeur(
     val render = remember { Render(FONTE) }
     val scène = état.scenes[état.sélection]
     val jeu = état.étatJeuDe(scène)
+    // Changer de scène ou de vue réajuste l'aperçu ; masquer un calque ne le fait pas.
+    LaunchedEffect(état.sélection, état.vueJeu) {
+        état.zoom = 1f
+        état.pan = Offset.Zero
+    }
     // Le rendu de la scène choisie, hors du fil de l'interface : certaines scènes prennent
     // une seconde ou deux (le filtre Paper des cartes, le grain du Valet et de la Dame), et
     // les calques d'une marionnette se rendent une première fois en quelques secondes.
@@ -220,13 +237,89 @@ private fun Aperçu(
     état: ÉtatEditeur,
     modifier: Modifier,
 ) {
-    Box(modifier.damier(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier
+            .damier()
+            .clipToBounds()
+            // Molette : zoom autour du curseur ; glisser : déplacer ; double-clic : réajuster.
+            // Tout est suivi dans une seule boucle d'événements : un détecteur de glisser
+            // consomme les événements, et concurrencerait le détecteur de double-clic.
+            .pointerInput(état) {
+                awaitPointerEventScope {
+                    var appui: Offset? = null
+                    var dernierClic: Pair<Long, Offset>? = null
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: continue
+                        when (event.type) {
+                            PointerEventType.Scroll -> {
+                                val delta = change.scrollDelta.y
+                                if (delta == 0f) continue
+                                val z0 = état.zoom
+                                val z1 = (z0 * if (delta < 0f) ZOOM_PAS else 1f / ZOOM_PAS).coerceIn(1f, ZOOM_MAX)
+                                if (z1 == z0) continue
+                                // Le point de l'image sous le curseur y reste : avec u le curseur
+                                // relatif au centre, pan' = u - (z'/z) * (u - pan).
+                                val centre = Offset(size.width / 2f, size.height / 2f)
+                                val u = change.position - centre
+                                état.pan = u - (u - état.pan) * (z1 / z0)
+                                état.zoom = z1
+                            }
+
+                            PointerEventType.Press -> {
+                                appui = change.position
+                            }
+
+                            PointerEventType.Move -> {
+                                val a = appui
+                                if (a != null && change.pressed) {
+                                    état.pan += change.position - a
+                                    appui = change.position
+                                }
+                            }
+
+                            PointerEventType.Release -> {
+                                val a = appui
+                                appui = null
+                                if (a == null) continue
+                                val clic = (change.position - a).getDistance() < 10f
+                                val precedent = dernierClic
+                                val double =
+                                    clic &&
+                                        precedent != null &&
+                                        change.uptimeMillis - precedent.first < 300 &&
+                                        (change.position - precedent.second).getDistance() < 20f
+                                if (double) {
+                                    état.zoom = 1f
+                                    état.pan = Offset.Zero
+                                    dernierClic = null
+                                } else {
+                                    dernierClic = if (clic) change.uptimeMillis to change.position else null
+                                }
+                            }
+
+                            else -> {}
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         val bitmap = remember(état.image) { état.image?.toComposeImageBitmap() }
         if (bitmap != null) {
             Image(
                 bitmap,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                        .graphicsLayer {
+                            scaleX = état.zoom
+                            scaleY = état.zoom
+                            translationX = état.pan.x
+                            translationY = état.pan.y
+                        },
                 contentScale = ContentScale.Fit,
             )
         }
@@ -237,6 +330,18 @@ private fun Aperçu(
                 style = TextStyle(color = GRIS, fontSize = 13.sp),
             )
         }
+        if (état.zoom != 1f) {
+            BasicText(
+                "×${f1(état.zoom)}",
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                style = TextStyle(color = GRIS, fontSize = 12.sp),
+            )
+        }
+        BasicText(
+            "molette : zoom · glisser : déplacer · double-clic : ajuster",
+            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+            style = TextStyle(color = GRIS, fontSize = 12.sp),
+        )
     }
 }
 
