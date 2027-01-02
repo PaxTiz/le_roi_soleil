@@ -1,6 +1,9 @@
 package solitaire.arteditor
 
+import kotlin.math.roundToInt
 import org.jetbrains.skia.BlendMode
+import org.jetbrains.skia.Color4f
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.PaintStrokeCap
 import org.jetbrains.skia.PaintStrokeJoin
 import org.jetbrains.skia.Path
@@ -16,6 +19,21 @@ fun color(hex: String): Int {
     return (a shl 24) or (r shl 16) or (g shl 8) or b
 }
 
+/** Une couleur « #rrggbb » avec une alpha flottante, pour les arrêts de dégradé (stop-opacity du SVG). */
+fun color4f(
+    hex: String,
+    alpha: Float = 1f,
+): Color4f {
+    val c = color(hex)
+    return Color4f(((c ushr 16) and 0xff) / 255f, ((c ushr 8) and 0xff) / 255f, (c and 0xff) / 255f, alpha)
+}
+
+/** Une couleur « #rrggbb » avec une alpha (le fill-opacity du SVG), arrondie à l'octet près. */
+fun color(
+    hex: String,
+    alpha: Float,
+): Int = (color(hex) and 0x00ffffff) or ((alpha * 255f).roundToInt() shl 24)
+
 /** Ce qui remplit une forme : une couleur unie, ou les hachures de gravure du motif « fin ». */
 sealed interface Fill {
     data class Solid(
@@ -25,6 +43,17 @@ sealed interface Fill {
     /** Rayures à -45°, larges de 2.2, une tous les 7 : le `<pattern id="fin">` des scripts Python. */
     data class Hatch(
         val color: Int,
+    ) : Fill
+
+    /**
+     * Un dégradé radial en unités objectBoundingBox, comme le `<radialGradient id="patine">` :
+     * centre (cx, cy) et rayon r en fractions de la boîte de la forme, arrêts (offset, couleur).
+     */
+    data class Radial(
+        val cx: Float,
+        val cy: Float,
+        val r: Float,
+        val stops: List<Pair<Float, Color4f>>,
     ) : Fill
 }
 
@@ -96,4 +125,13 @@ data class Group(
     val effect: Effect? = null,
     val blend: BlendMode? = null,
     val opacity: Float = 1f,
+) : Node
+
+/** Une image matricielle dessinée dans le rectangle (x, y, w, h), comme le `<image>` SVG du menu. */
+data class ImageNode(
+    val image: Image,
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float,
 ) : Node

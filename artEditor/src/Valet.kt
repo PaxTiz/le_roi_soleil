@@ -247,3 +247,34 @@ fun listeCalques(): List<Pair<String, List<Node>>> =
             }
         }
     }
+
+/** L'ordre de superposition de l'image entière, comme le ORDRE de valet.py. */
+val ORDRE =
+    listOf(
+        "corps",
+        "cheveux",
+        "cravate",
+        "visage",
+        "yeux",
+        "pupilles",
+        "fermes",
+        "paupieres",
+        "nez",
+        "bouche",
+        "parle",
+        "extras",
+        "eclat",
+        "main",
+        "carte-0",
+        "carte-1",
+        "carte-2",
+        "plateau",
+    )
+
+/** L'image entière au repos, pour le menu : les calques dans l'ordre, sans les yeux fermés, la bouche qui parle ni l'éclat. */
+fun valet(humeur: String): List<Node> {
+    val c = calques(humeur)
+    return ORDRE
+        .filter { it !in listOf("fermes", "parle", "eclat") && (it in COMMUNS || it in c) }
+        .flatMap { n -> if (n in COMMUNS) commun(n) else c.getValue(n) }
+}

@@ -2,7 +2,7 @@ package solitaire.arteditor
 
 // Le contrat que art/images.py attend de chaque famille de cartes : perruques, chevaliers,
 // comediens, marionnettes. Chaque famille est un `object` qui implémente cette interface.
-// (L'interface s'appelle Familie et non Family, nom déjà pris par l'enum des polices.)
+// (L'interface s'appelle Famille et non Family, nom déjà pris par l'enum des polices.)
 
 /** Une carte d'une famille : son titre, son dessin, et la place du personnage sur son fond. */
 data class CarteFamille(
@@ -13,7 +13,7 @@ data class CarteFamille(
     val y: Float,
 )
 
-interface Familie {
+interface Famille {
     /** Les Comédiens et les Marionnettes sont côté scène : le cadre de leurs cartes est sombre. */
     val sombre: Boolean
         get() = false

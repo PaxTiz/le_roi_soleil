@@ -1,6 +1,7 @@
 package solitaire.arteditor
 
-import java.util.Locale
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.cos
 import kotlin.math.sin
 import org.jetbrains.skia.BlendMode
@@ -13,10 +14,14 @@ import org.jetbrains.skia.Rect
 val INK = color("#1c1826")
 val OR = color("#ffd98a")
 
-/** Formate comme le Python, toujours en notation US : jamais de virgule décimale dans un chemin SVG. */
-fun f0(v: Float): String = "%.0f".format(Locale.US, v)
+/**
+ * Formate comme le Python, toujours en notation US : jamais de virgule décimale dans un chemin SVG.
+ * L'arrondi est celui du Python (au plus près, égalités vers le pair) sur la valeur binaire exacte,
+ * pas celui de String.format (égalités vers le haut).
+ */
+fun f0(v: Float): String = BigDecimal(v.toDouble()).setScale(0, RoundingMode.HALF_EVEN).toPlainString()
 
-fun f1(v: Float): String = "%.1f".format(Locale.US, v)
+fun f1(v: Float): String = BigDecimal(v.toDouble()).setScale(1, RoundingMode.HALF_EVEN).toPlainString()
 
 fun svg(d: String): Path = Path.makeFromSVGString(d)
 

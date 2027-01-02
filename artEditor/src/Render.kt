@@ -7,25 +7,31 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ClipMode
+import org.jetbrains.skia.Color4f
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorChannel
 import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontEdging
 import org.jetbrains.skia.FontHinting
 import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.FontStyle
 import org.jetbrains.skia.FontVariation
+import org.jetbrains.skia.Gradient
 import org.jetbrains.skia.IRect
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
 import org.jetbrains.skia.PaintStrokeCap
 import org.jetbrains.skia.Path
+import org.jetbrains.skia.Point
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Shader
 import org.jetbrains.skia.Surface
 import org.jetbrains.skia.Typeface
 
@@ -47,6 +53,9 @@ class Render(
     /** Le bruit de l'ondulation : feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3". */
     private val ondulation = Turbulence(Turbulence.Type.FractalNoise, 0.022f, 0.022f, 2, 3)
 
+    /** Le grain du papier : feTurbulence baseFrequency=".35 .5" numOctaves="4" seed="11" (filter#papier). */
+    private val papier = Turbulence(Turbulence.Type.FractalNoise, 0.35f, 0.5f, 4, 11)
+
     /** Les images de déplacement déjà générées, indexées par transformation et région (tous les calques partagent la même). */
     private val déplacementCache = mutableMapOf<CléDéplacement, ImageFilter>()
 
@@ -56,26 +65,28 @@ class Render(
         val effet: Effect,
     )
 
-    /** La police à la famille, taille et graisse voulues ; Lexend est variable (axe wght). */
+    /** La police à la famille, taille et graisse voulues ; Lexend est variable (axe wght), Cochin non. */
     private fun font(
         family: Family,
         size: Float,
         weight: Int,
     ): Font =
         fonts.getOrPut(Triple(family, size, weight)) {
-            val base =
+            val tf =
                 when (family) {
+                    // Lexend est une police variable : la graisse passe par l'axe wght.
                     Family.Lexend -> {
-                        lexend
+                        if (weight == 400) lexend else lexend.makeClone(FontVariation("wght", weight.toFloat()))
                     }
 
+                    // Cochin n'est pas variable : WebKit choisissait la graisse Cochin-Bold.
                     Family.Cochin -> {
-                        FontMgr.default.matchFamilyStyle("Cochin", FontStyle.NORMAL)
-                            ?: FontMgr.default.matchFamilyStyle("Georgia", FontStyle.NORMAL)
+                        val style = if (weight >= 700) FontStyle.BOLD else FontStyle.NORMAL
+                        FontMgr.default.matchFamilyStyle("Cochin", style)
+                            ?: FontMgr.default.matchFamilyStyle("Georgia", style)
                             ?: lexend
                     }
                 }
-            val tf = if (weight == 400) base else base.makeClone(FontVariation("wght", weight.toFloat()))
             Font(tf, size).apply {
                 // Comme CoreText, qui rendait le SVG dans WebKit : pas de hinting, métriques linéaires.
                 hinting = FontHinting.NONE
@@ -110,7 +121,23 @@ class Render(
             is Shape -> drawShape(canvas, node)
             is Text -> drawText(canvas, node)
             is Group -> drawGroup(canvas, node, xf)
+            is ImageNode -> drawImageNode(canvas, node)
         }
+    }
+
+    /** Le `<image>` SVG : une image matricielle étirée dans son rectangle, filtrée bilinéairement. */
+    private fun drawImageNode(
+        canvas: Canvas,
+        n: ImageNode,
+    ) {
+        canvas.drawImageRect(
+            n.image,
+            Rect.makeWH(n.image.width.toFloat(), n.image.height.toFloat()),
+            Rect.makeXYWH(n.x, n.y, n.w, n.h),
+            SamplingMode.LINEAR,
+            null,
+            true,
+        )
     }
 
     private fun drawShape(
@@ -135,8 +162,33 @@ class Render(
             is Fill.Hatch -> {
                 drawHatch(canvas, s.path, f.color)
             }
+
+            is Fill.Radial -> {
+                // objectBoundingBox : le dégradé est défini dans le carré unité, puis étiré sur la boîte de la forme.
+                val b = s.path.bounds
+                val dégradé =
+                    Gradient(
+                        Gradient.Colors(
+                            f.stops.map { it.second }.toTypedArray(),
+                            f.stops.map { it.first }.toFloatArray(),
+                            FilterTileMode.CLAMP,
+                        ),
+                        Gradient.Interpolation(),
+                    )
+                val matrice =
+                    Matrix33.makeTranslate(b.left, b.top).makePreScale(b.width, b.height)
+                canvas.drawPath(
+                    s.path,
+                    Paint().apply {
+                        isAntiAlias = true
+                        mode = PaintMode.FILL
+                        shader = Shader.makeRadialGradient(Point(f.cx, f.cy), f.r, dégradé, matrice)
+                    },
+                )
+            }
         }
-        if (s.stroke != null) {
+        // En SVG, stroke-width="0" ne trace rien (Skia dessinerait un hairline d'1 pixel).
+        if (s.stroke != null && s.stroke.width > 0f) {
             canvas.drawPath(
                 s.path,
                 Paint().apply {
@@ -325,7 +377,7 @@ class Render(
                 for (j in 0 until h) {
                     for (i in 0 until w) {
                         val p = inverse.mapPoint((dev.left + i + 1).toFloat(), (dev.top + j + 1).toFloat())
-                        val a = ondulation.valueAt(p.x, p.y, 3)
+                        val a = papier.valueAt(p.x, p.y, 3)
                         val k = (j * w + i) * 4
                         bytes[k] = 255.toByte()
                         bytes[k + 1] = 255.toByte()
@@ -349,7 +401,7 @@ class Render(
                 Effect.Paper -> {
                     // feTurbulence baseFrequency=".35 .5" numOctaves="4" seed="11" + feDiffuseLighting
                     // surfaceScale="1.5" lighting-color="#fffaf0" diffuseConstant="1.2", azimuth 225, élévation 56.
-                    // TODO phase 2 : bruit papier dédié (.35/.5, 4 octaves, seed 11) et vecteur de lumière calibré contre WebKit.
+                    // TODO phase 2 : vecteur de lumière à calibrer contre WebKit (signe des composantes, repère y vers le bas).
                     val az = Math.toRadians(225.0)
                     val el = Math.toRadians(56.0)
                     ImageFilter.makeDistantLitDiffuse(
@@ -408,6 +460,10 @@ class Render(
                 is Text -> {}
 
                 // les textes ne sont pas dans les groupes filtrés du jeu
+                is ImageNode -> {
+                    add(xf.mapRect(Rect.makeXYWH(n.x, n.y, n.w, n.h)))
+                }
+
                 is Group -> {
                     for (c in n.children) walk(c, xf * affine(n))
                 }

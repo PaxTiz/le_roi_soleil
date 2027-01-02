@@ -7,6 +7,8 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
 
 /** Les pixels d'une image, dans un Bitmap lisible pixel par pixel (pour le trim et les comparaisons). */
@@ -60,3 +62,35 @@ fun writeWebp(
 
 /** Décode une image (WebP, PNG…) depuis ses octets. */
 fun decode(bytes: ByteArray): Image = Image.makeFromEncoded(bytes)
+
+/** Une image recadrée sur le rectangle donné en pixels device, comme le `-crop` de magick. */
+fun crop(
+    image: Image,
+    x: Int,
+    y: Int,
+    w: Int,
+    h: Int,
+): Image {
+    val out = Surface.makeRasterN32Premul(w, h)
+    out.canvas.drawImage(image, -x.toFloat(), -y.toFloat())
+    return out.makeImageSnapshot()
+}
+
+/** Une image redimensionnée à [w] x [h], comme le `-resize` de magick (cubique de Mitchell par défaut). */
+fun scaleTo(
+    image: Image,
+    w: Int,
+    h: Int,
+    sampling: SamplingMode = SamplingMode.MITCHELL,
+): Image {
+    val out = Surface.makeRasterN32Premul(w, h)
+    out.canvas.drawImageRect(
+        image,
+        Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
+        Rect.makeWH(w.toFloat(), h.toFloat()),
+        sampling,
+        null,
+        true,
+    )
+    return out.makeImageSnapshot()
+}
