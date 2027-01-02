@@ -263,9 +263,10 @@ Notes :
   (soir) — les scripts Python seront supprimés à la fin (phase 4), inutile de
   construire un outil de comparaison entre les deux versions. Les tests golden
   existants restent, eux, tant que les références Python font foi.
-- Reste dans §8.1 : **édition de paramètres** (8.1.7 — empruntera au chantier 8.2 le
-  schéma de paramètres, sans attendre la refonte complète du workflow ; la direction
-  à choisir est celle du §8.2, question ouverte ci-dessous).
+- **§8.1.7 (édition de paramètres) : reportée** par l'utilisateur le 2 janvier (soir) —
+  la direction n'est pas choisie ; les trois options du §8.2 (paramètres dans le
+  génératif actuel, génératif allégé sans fidélité WebKit, document à calques en
+  raster direct) restent ouvertes.
 
 1. **Finir l'éditeur** (§8.1) — priorité.
 2. **Revoir le workflow image** (§8.2) : sortir de SVG/WebP/WebKit pour travailler
@@ -311,7 +312,8 @@ quotidien, par ordre d'utilité proposée :
    **Faites le 2 janvier (soir)**, commit `b5e4ddb` (section Collection, 25 scènes).
 7. **Édition de paramètres** : couleurs, positions, échelles modifiables avec rendu live
    et ré-export. Dépend du schéma de paramètres décrit en 8.2 — c'est le chantier qui
-   transforme la visionneuse en éditeur.
+   transforme la visionneuse en éditeur. **Reportée le 2 janvier (soir)** par
+   l'utilisateur, direction non choisie (voir §8.2).
 
 ### 8.2 Sortir du workflow SVG/WebP/WebKit : travailler en PNG
 
