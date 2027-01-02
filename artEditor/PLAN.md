@@ -211,23 +211,30 @@ Notes :
 
 ## 7. Suite prévue
 
-1. **Phase 3 — éditeur** : **faite** (visionneuse, périmètre « aperçu + export » décidé avec
-   l'utilisateur). `./kotlin run -m artEditor -- editeur` depuis la racine du worktree.
-   Vérifiée par un test de fumée temporaire (supprimé après usage) : les 43 scènes rendent,
-   et familles/journey/menu comparés aux références Python (`build/compare.py`) donnent un
-   décalage (0, 0) et des ratios très en dessous des tolérances golden.
-   Les chantiers suivants sont proposés en §8.
-2. **Phase 4 — suppression Python** : uniquement après confirmation explicite de
+**Priorité décidée le 2 janvier 2027 : finir l'éditeur** — les fonctionnalités de
+§8.1 (comparaison aux références, calques et compositing du jeu, aperçu animé,
+édition de paramètres) passent avant tout autre chantier. L'édition de
+paramètres (8.1.7) pourra emprunter au chantier 8.2 le schéma de paramètres,
+sans attendre la refonte complète du workflow.
+
+1. **Finir l'éditeur** (§8.1) — priorité.
+2. **Revoir le workflow image** (§8.2) : sortir de SVG/WebP/WebKit pour travailler
+   en PNG, et faire évoluer le DSL vers un vrai éditeur d'images. À planifier après
+   l'éditeur, avec les arbitrages listés en §8.2 (abandon de la fidélité WebKit et
+   des tests golden, génératif ou raster direct).
+3. **Phase 4 — suppression Python** : uniquement après confirmation explicite de
    l'utilisateur que la compatibilité mesurée lui convient. Avant suppression :
    vérifier que `regenerer.sh` n'est plus nécessaire (les références Kotlin
    deviendraient alors la référence), et décider du sort de `art/rendu.swift`.
-3. **Bascule du jeu** (hors scope actuel, à planifier avec l'utilisateur) :
+4. **Bascule du jeu** (hors scope actuel, à planifier avec l'utilisateur) :
    remplacer les assets commités par la sortie Kotlin, en prévenant du décalage
    d'un cheveu vs les assets actuels (voir §4).
 
 ## 8. Propositions pour la suite (notées le 2 janvier 2027, à trancher avec l'utilisateur)
 
 ### 8.1 Étoffer l'éditeur pour lui trouver une utilité
+
+**Chantier prioritaire** (décidé le 2 janvier 2027, voir §7).
 
 La visionneuse de la phase 3 montre et exporte. Pour en faire un outil de travail
 quotidien, par ordre d'utilité proposée :
