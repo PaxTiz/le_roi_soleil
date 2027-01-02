@@ -1,0 +1,268 @@
+package solitaire.arteditor
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowState
+import androidx.compose.ui.window.application
+import java.awt.FileDialog
+import java.awt.Frame
+import java.nio.file.Path
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image
+
+// L'éditeur d'art : une visionneuse Compose Desktop des scènes du catalogue (Scenes.kt).
+// Lancée par `./kotlin run -m artEditor -- editeur` depuis la racine du worktree — la police
+// est lue par chemin relatif, comme pour les exports en ligne de commande. Pas de Material,
+// comme dans le jeu : quelques textes et des zones cliquables suffisent.
+
+private val FOND = Color(0xFF1E1E24)
+private val FOND_LISTE = Color(0xFF232329)
+private val FOND_BARRE = Color(0xFF26262E)
+private val TEXTE = Color(0xFFC8C8D4)
+private val GRIS = Color(0xFF8A8A9A)
+private val SURBRILLANCE = Color(0xFF3A3A5A)
+private val BOUTON = Color(0xFF4A5AB8)
+private val BOUTON_GRIS = Color(0xFF3A3A42)
+
+/** L'état de la visionneuse, partagé entre la fenêtre (le clavier) et son contenu. */
+private class ÉtatEditeur {
+    val scenes = scenes()
+
+    var sélection by mutableStateOf(0)
+
+    /** L'image de la scène choisie, null pendant son rendu. */
+    var image by mutableStateOf<Image?>(null)
+
+    var chargement by mutableStateOf(false)
+
+    /** Le dernier message (export écrit, erreur…), affiché sous la barre d'export. */
+    var statut by mutableStateOf("")
+}
+
+/** Ouvre la visionneuse des scènes. À lancer depuis la racine du worktree (police en chemin relatif). */
+fun lancerEditeur() {
+    System.setProperty("apple.awt.application.name", "Éditeur d'art")
+    application {
+        val état = remember { ÉtatEditeur() }
+        Window(
+            onCloseRequest = ::exitApplication,
+            title = "Le Roi Soleil — éditeur d'art",
+            state = remember { WindowState(size = DpSize(1200.dp, 820.dp)) },
+            onPreviewKeyEvent = { event ->
+                when (event.key) {
+                    Key.DirectionDown -> {
+                        état.sélection = (état.sélection + 1) % état.scenes.size
+                        true
+                    }
+
+                    Key.DirectionUp -> {
+                        état.sélection = (état.sélection - 1 + état.scenes.size) % état.scenes.size
+                        true
+                    }
+
+                    else -> {
+                        false
+                    }
+                }
+            },
+        ) {
+            Editeur(état, window)
+        }
+    }
+}
+
+@Composable
+private fun Editeur(
+    état: ÉtatEditeur,
+    fenetre: Frame,
+) {
+    val render = remember { Render(FONTE) }
+    // Le rendu de la scène choisie, hors du fil de l'interface : certaines scènes prennent
+    // une seconde ou deux (le filtre Paper des cartes, le grain du Valet et de la Dame).
+    LaunchedEffect(état.sélection) {
+        état.image = null
+        état.chargement = true
+        état.statut = ""
+        val scène = état.scenes[état.sélection]
+        withContext(Dispatchers.Default) {
+            val image = scène.rendre(render)
+            ensureActive()
+            état.image = image
+        }
+        état.chargement = false
+    }
+    Row(Modifier.fillMaxSize().background(FOND)) {
+        ListeScènes(état, Modifier.width(260.dp).fillMaxHeight())
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Aperçu(état, Modifier.weight(1f).fillMaxWidth())
+            BarreExport(état, fenetre)
+        }
+    }
+}
+
+/** La liste des scènes, groupée par section ; la scène choisie est surlignée. */
+@Composable
+private fun ListeScènes(
+    état: ÉtatEditeur,
+    modifier: Modifier,
+) {
+    Column(modifier.verticalScroll(rememberScrollState()).background(FOND_LISTE).padding(8.dp)) {
+        var section: String? = null
+        for ((i, scène) in état.scenes.withIndex()) {
+            if (scène.section != section) {
+                section = scène.section
+                BasicText(
+                    section,
+                    modifier = Modifier.padding(top = if (i == 0) 0.dp else 12.dp, bottom = 4.dp),
+                    style = TextStyle(color = GRIS, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                )
+            }
+            val choisi = i == état.sélection
+            BasicText(
+                scène.nom,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(if (choisi) SURBRILLANCE else Color.Transparent, RoundedCornerShape(4.dp))
+                        .clickable { état.sélection = i }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                style = TextStyle(color = if (choisi) Color.White else TEXTE, fontSize = 14.sp),
+            )
+        }
+    }
+}
+
+/** L'aperçu de la scène choisie, sur un damier qui montre la transparence. */
+@Composable
+private fun Aperçu(
+    état: ÉtatEditeur,
+    modifier: Modifier,
+) {
+    Box(modifier.damier(), contentAlignment = Alignment.Center) {
+        val bitmap = remember(état.image) { état.image?.toComposeImageBitmap() }
+        if (bitmap != null) {
+            Image(
+                bitmap,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
+        if (état.chargement) {
+            BasicText(
+                "rendu en cours…",
+                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                style = TextStyle(color = GRIS, fontSize = 13.sp),
+            )
+        }
+    }
+}
+
+/** La barre du bas : le nom de la scène, ses dimensions, et le bouton d'export WebP. */
+@Composable
+private fun BarreExport(
+    état: ÉtatEditeur,
+    fenetre: Frame,
+) {
+    val scène = état.scenes[état.sélection]
+    Column(Modifier.fillMaxWidth().background(FOND_BARRE)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val dimensions = état.image?.let { "${it.width} x ${it.height}" } ?: "…"
+            BasicText(
+                "${scène.section} — ${scène.nom}   $dimensions",
+                modifier = Modifier.weight(1f),
+                style = TextStyle(color = TEXTE, fontSize = 14.sp),
+            )
+            val pret = état.image != null && !état.chargement
+            BasicText(
+                "Exporter…",
+                modifier =
+                    Modifier
+                        .background(if (pret) BOUTON else BOUTON_GRIS, RoundedCornerShape(4.dp))
+                        .clickable(enabled = pret) { exporter(fenetre, scène, état) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                style = TextStyle(color = if (pret) Color.White else GRIS, fontSize = 14.sp),
+            )
+        }
+        if (état.statut.isNotEmpty()) {
+            BasicText(
+                état.statut,
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                style = TextStyle(color = GRIS, fontSize = 12.sp),
+            )
+        }
+    }
+}
+
+/** Ouvre le dialogue d'enregistrement et écrit l'image de la scène en WebP, à sa qualité d'export. */
+private fun exporter(
+    fenetre: Frame,
+    scène: Scene,
+    état: ÉtatEditeur,
+) {
+    val image = état.image ?: return
+    val dialogue = FileDialog(fenetre, "Exporter ${scène.fichier}", FileDialog.SAVE)
+    dialogue.file = "${scène.fichier}.webp"
+    dialogue.isVisible = true
+    val fichier = dialogue.file ?: return
+    val dossier = dialogue.directory ?: return
+    val chemin = Path.of(dossier, fichier)
+    writeWebp(image, chemin, scène.qualite)
+    état.statut = "Écrit : $chemin"
+}
+
+/** Un damier gris derrière l'aperçu, pour voir la transparence de l'image. */
+private fun Modifier.damier(): Modifier =
+    drawBehind {
+        val carreau = 16f
+        drawRect(Color(0xFF26262E))
+        val nx = (size.width / carreau).toInt() + 1
+        val ny = (size.height / carreau).toInt() + 1
+        for (y in 0 until ny) {
+            for (x in 0 until nx) {
+                if ((x + y) % 2 == 0) {
+                    drawRect(Color(0xFF32323C), Offset(x * carreau, y * carreau), Size(carreau, carreau))
+                }
+            }
+        }
+    }
