@@ -78,6 +78,24 @@ fun scenes(): List<Scene> =
                 ),
             )
         }
+        // Les 25 vignettes de la collection, comme exportCartes : la même tuile rendue à 3x
+        // (996 x 1356), sans réduction, en WebP q88. La cellule isolée est identique à la
+        // cellule de la page 3x (translations entières en pixels device, PLAN.md §4).
+        for (i in 0 until 25) {
+            val age = i % 6 + 1
+            add(
+                Scene(
+                    "Collection",
+                    if (i < 24) FAMILLES[i / 6].cartes[i % 6].titre else "dos",
+                    if (i < 24) "${i / 6}-$age" else "dos",
+                    { Group(listOf(tuiles[i]), tx = 16f, ty = 16f) },
+                    LW,
+                    LH,
+                    echelle = 3f,
+                    qualite = 88,
+                ),
+            )
+        }
         // Les six cases du voyage, comme exportJourney : la case posée à (120, 250) dans son
         // cadre de 240 x 270, rendue à 2x (480 x 540).
         val cases = listOf("face", "pas-0", "pas-1", "pas-2", "pas-3", "pas-4")
