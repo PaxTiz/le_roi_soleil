@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
@@ -239,6 +240,32 @@ private fun Aperçu(
     }
 }
 
+/** Une bascule texte, surlignée quand elle est active, grisée quand elle est désactivée. */
+@Composable
+private fun Bascule(
+    libellé: String,
+    active: Boolean,
+    enabled: Boolean = true,
+    fontSize: TextUnit = 14.sp,
+    onClic: () -> Unit,
+) {
+    val couleur =
+        when {
+            active -> Color.White
+            enabled -> TEXTE
+            else -> GRIS
+        }
+    BasicText(
+        libellé,
+        modifier =
+            Modifier
+                .background(if (active) BOUTON else BOUTON_GRIS, RoundedCornerShape(4.dp))
+                .clickable(enabled = enabled, onClick = onClic)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        style = TextStyle(color = couleur, fontSize = fontSize),
+    )
+}
+
 /** Le panneau « jeu » d'une marionnette : les calques que le jeu dessine, à afficher ou masquer. */
 @Composable
 private fun PanneauCalques(
@@ -252,9 +279,30 @@ private fun PanneauCalques(
     Column(modifier.background(FOND_LISTE).verticalScroll(rememberScrollState()).padding(8.dp)) {
         BasicText(
             "Calques — ce que le jeu dessine",
-            modifier = Modifier.padding(bottom = 4.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
             style = TextStyle(color = GRIS, fontSize = 13.sp, fontWeight = FontWeight.Bold),
         )
+        // Les mimiques que le jeu joue (Puppet.kt, Lady.kt) : yeux fermés et bouche qui parle.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Bascule(
+                "Yeux fermés",
+                jeu.yeuxFermes,
+                enabled = marionnette.aYeuxFermes(humeur),
+                fontSize = 13.sp,
+            ) {
+                état.étatsJeu[marionnette.dossier] = jeu.copy(yeuxFermes = !jeu.yeuxFermes)
+            }
+            Bascule("Parle", jeu.boucheParle, fontSize = 13.sp) {
+                état.étatsJeu[marionnette.dossier] = jeu.copy(boucheParle = !jeu.boucheParle)
+            }
+        }
+        // Passer d'une humeur à l'autre, sans perdre les réglages du panneau.
+        Row(Modifier.padding(top = 6.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (h in listOf("malin", "furieux", "hilare")) {
+                val index = état.scenes.indexOfFirst { it.marionnette == marionnette && it.humeur == h }
+                Bascule(h, h == humeur, fontSize = 13.sp) { état.sélection = index }
+            }
+        }
         for (nom in marionnette.nomsDessines(humeur, jeu.yeuxFermes, jeu.boucheParle)) {
             val visible = nom !in jeu.cachés
             Row(
@@ -302,15 +350,7 @@ private fun BarreExport(
                 style = TextStyle(color = TEXTE, fontSize = 14.sp),
             )
             if (scène.marionnette != null) {
-                BasicText(
-                    "Vue jeu",
-                    modifier =
-                        Modifier
-                            .background(if (état.vueJeu) BOUTON else BOUTON_GRIS, RoundedCornerShape(4.dp))
-                            .clickable { état.vueJeu = !état.vueJeu }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    style = TextStyle(color = if (état.vueJeu) Color.White else TEXTE, fontSize = 14.sp),
-                )
+                Bascule("Vue jeu", état.vueJeu) { état.vueJeu = !état.vueJeu }
             }
             val pret = état.image != null && !état.chargement
             BasicText(

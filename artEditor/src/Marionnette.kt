@@ -63,6 +63,9 @@ class Marionnette(
         humeur: String,
     ): String = if (n in commons) n else "$humeur-$n"
 
+    /** Le calque « fermes » existe-t-il pour cette humeur : le jeu ne ferme les yeux que si oui (has() de PuppetLayers). */
+    fun aYeuxFermes(humeur: String): Boolean = liste.any { it.first == "$humeur-fermes" }
+
     /**
      * Les calques que le jeu dessine pour [humeur], dans l'ordre, avec les mimiques : yeux fermés
      * (les pupilles et les cils s'effacent, comme dans Puppet.kt et Lady.kt) et bouche qui parle.
@@ -72,8 +75,7 @@ class Marionnette(
         yeuxFermes: Boolean,
         boucheParle: Boolean,
     ): List<String> {
-        // Le jeu ne ferme les yeux que si le calque « fermes » existe pour cette humeur (has() de PuppetLayers).
-        val fermés = yeuxFermes && liste.any { it.first == "$humeur-fermes" }
+        val fermés = yeuxFermes && aYeuxFermes(humeur)
         return ordreRepos(humeur).flatMap { n ->
             when (n) {
                 "yeux" -> listOf(if (fermés) "$humeur-fermes" else fichier(n, humeur))
