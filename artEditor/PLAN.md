@@ -1,6 +1,7 @@
 # Plan de migration des scripts d'art Python vers Kotlin
 
-État au 2 janvier 2027 (branche `art-kotlin`, worktree `.vibe/worktrees/art-kotlin`).
+État au 2 janvier 2027 (branche `art-kotlin` fusionnée dans `main` le 2 janvier 2027
+— le travail continue sur `main`, à la racine du projet).
 Ce document est la mémoire du projet : ce qui est fait, les décisions, les pièges
 rencontrés, et ce qui reste à faire. À mettre à jour à chaque phase.
 
@@ -19,7 +20,8 @@ Décisions prises avec l'utilisateur :
 - **On garde les scripts Python** : ils ne seront supprimés (phase 4) qu'après
   confirmation de l'utilisateur que la compatibilité est atteinte.
 - **Worktrees dans le projet** : `.vibe/worktrees/` (le sandbox refuse
-  `~/.vibe/worktrees`).
+  `~/.vibe/worktrees`). Le worktree `art-kotlin` a été fusionné puis supprimé
+  le 2 janvier 2027 ; pour un prochain chantier, recréer un worktree au même endroit.
 
 Phasage validé :
 
@@ -118,7 +120,7 @@ jamais le script lui-même** (bug corrigé en `a5b99e0`).
 - Collection : 3,21/0,54.
 - Résidus = antialiasing Skia vs CoreGraphics sur traits denses : irréductible.
 
-## 3. Commandes utiles (depuis la racine du worktree)
+## 3. Commandes utiles (depuis la racine du projet)
 
 ```sh
 ./kotlin build -m artEditor                 # compiler
