@@ -34,7 +34,7 @@ seul à la table : des adversaires tricheurs et drôles y imposent leurs propres
 2. Ça reste dans l'esprit jeu de plateau ou jeu de cartes : ni réflexes, ni adresse à la souris.
 3. Ça laisse un vrai choix au joueur. Le hasard propose, il ne punit pas sans recours.
 4. Un **combat** contre un adversaire agit sur le solitaire en cours. Les **mini-jeux** de l'aventure, eux, sont libres,
-   tant qu'ils restent des jeux de table.
+   tant qu'ils restent des jeux de plateau.
 
 **La boucle de l'aventure** (décidée, pas encore dans le jeu) : les mini-jeux rapportent des pièces, le marchand les
 échange contre des améliorations, et elles aident à battre des boss difficiles, au solitaire. Une aventure doit durer

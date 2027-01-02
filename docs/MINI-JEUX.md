@@ -1,115 +1,141 @@
 # Les mini-jeux
 
-Le catalogue des jeux de table qu'on croise entre deux combats. Rien n'est encore développé.
+Le catalogue des jeux de plateau qu'on croise entre deux combats. Rien n'est encore développé.
 Leur rôle dans l'aventure est décrit dans la [feuille de route](FEUILLE-DE-ROUTE.md#2-la-boucle-du-jeu).
 
 ## Décidé
 
-- **Les mini-jeux sont rangés en quatre catégories**, selon ce qu'on y fait.
-- **On part toujours d'un vrai jeu existant**, dont on fait une variante simplifiée, adaptée au nôtre.
-- À une étape de mini-jeu, on choisit entre **un jeu tiré au hasard dans chaque catégorie**, ou **une pioche au hasard
-  parmi tous les jeux**.
+- **Les mini-jeux sont rangés en trois familles**, selon ce qu'on y fait : **Deviner** (information cachée, on
+  déduit), **Tenter** (hasard maîtrisé, on mise), **Poser** (information parfaite, on place pions, tuiles ou
+  murs). *(Remplace les quatre catégories précédentes.)*
+- **Objectif : dix-huit mini-jeux, six par famille**, pour que les tirages restent équilibrés.
+- **Ce sont des jeux de plateau** : pas de jeux de cartes, pas de jeux de dés seuls.
+- **On part d'un vrai jeu existant.** Il n'a pas besoin d'être connu de tous : les règles sont expliquées au
+  joueur avant sa première partie, comme pour tout nouvel écran. La vraie exigence reste : **ça s'explique en une
+  phrase**, et n'importe qui peut y jouer.
+- **Changer l'échelle est accepté** tant que le jeu garde son intérêt (plateau plus petit, moins de pions, moins
+  de tours, une seule manche). **Changer la mécanique se juge au cas par cas** : c'est là qu'on réinvente, et
+  c'est à éviter. *(Assouplit la variante simplifiée systématique.)*
+- **Un mini-jeu dure deux à cinq minutes**, ne demande ni réflexes ni adresse, et laisse toujours un vrai choix.
+  Il change à chaque fois : une autre mise en place, et parfois une manie de l'hôte. **Perdre ne coûte jamais une
+  bougie.**
+- À une étape, on choisit entre **un jeu tiré au hasard dans chaque famille**, ou **une pioche au hasard parmi
+  tous les jeux**. Avec six jeux par famille, la pioche uniforme est équilibrée ; si les effectifs divergent un
+  jour, il faudra tirer d'abord une famille — à trancher à ce moment-là.
+- **Les noms sont provisoires** : ce sont des places à remplir, pas des titres définitifs. Dans les listes
+  ci-dessous, « accepté » parle du jeu lui-même : la direction artistique et l'intégration dans l'aventure seront
+  refaites dans tous les cas.
 
 ## L'étape de mini-jeu (proposé)
 
-On s'arrête au puits, le socle turquoise de la carte, et l'on trouve **quatre portes**, une par catégorie. Chacune
+On s'arrête au puits, le socle turquoise de la carte, et l'on trouve **trois portes**, une par famille. Chacune
 montre le jeu qui a été tiré et ce qu'il rapporte. À côté, **le chapeau** : on y pioche un jeu parmi tous ceux qui
 restent, sans savoir lequel. C'est la pioche au hasard.
 
 - **Le chapeau paie mieux.** On choisit entre un jeu qu'on aime et un gain plus gros, à l'aveugle.
-- **La catégorie qu'on vient de jouer est fermée à l'étape suivante.** Sinon, on prendrait toujours la même et les
-  aventures se ressembleraient de nouveau.
+- **La famille qu'on vient de jouer est fermée à l'étape suivante.**
 - **Un jeu déjà joué ne revient pas** dans la même aventure.
 - Le tirage dépend de la graine de l'aventure : recharger la partie ne change pas les portes.
+- **À retoucher** : la maquette du puits (`art/carte/carte.py`) dessine quatre portes ; il en faut trois.
 
-## Ce qu'on attend de chacun
+## Liste 1 — Acceptés, tels quels
 
-1. Il vient d'un vrai jeu, que beaucoup de gens reconnaissent.
-2. Notre variante s'explique en une phrase. On enlève des règles, on n'en ajoute pas plus d'une.
-3. Ni réflexes, ni adresse, et toujours un vrai choix.
-4. Il dure deux à quatre minutes.
-5. Il change à chaque fois : une autre mise en place, et parfois une manie de l'hôte.
-6. Perdre ne coûte jamais une bougie.
+Règles et échelle intactes ; seule la peau change (nos familles, nos âges comme pions).
 
-**Comment simplifier** : un plateau plus petit, moins de tours, un seul adversaire, et si possible **nos 24 cartes** à
-la place du matériel d'origine. Le joueur connaît déjà les quatre familles et les six âges.
-
-## Le catalogue (proposé)
-
-### Déduire
-
-| Notre jeu | Le vrai jeu | Notre variante | Le choix |
+| Famille | Jeu | Le vrai jeu | Pourquoi ça tient |
 |---|---|---|---|
-| **Le bonneteau** | Le bonneteau | Le Valet annonce ses échanges, lentement, et ment sur un seul : où est le bébé ? | Désigner une carte, ou dénoncer le mensonge pour gagner plus |
-| **Le bal des suspects** | Qui est-ce ? | Un membre des quatre familles se cache derrière un masque. Cinq questions pour le démasquer | Une question sûre, ou une question risquée qui élimine beaucoup |
-| **Le secret du cabinet** | Mastermind | Trouver l'ordre des quatre familles en cinq essais | Vérifier une idée, ou chercher large |
-| **La bataille du Grand Canal** | La bataille navale | On est seul à tirer, sur une petite grille, avec peu de boulets | Finir un bateau, ou en chercher un autre |
+| Deviner | **Le bal des suspects** | Qui est-ce ? | Le vrai jeu a 24 suspects : nos 24 cartes. Deux à cinq minutes. |
+| Deviner | **Le secret du cabinet** | Mastermind | Trois à cinq minutes ; nos six âges comme couleurs, c'est le jeu exact. |
+| Poser | **Les espaliers** | Puissance 4 | Deux à cinq minutes ; on varie par la mise en place, pas par les règles. |
+| Poser | **Le petit moulin** | Three men's morris | Un vrai jeu traditionnel à part entière, pas une réduction. |
 
-### Prendre un risque
+## Liste 2 — À adapter (l'échelle seulement, mécanique intacte)
 
-| Notre jeu | Le vrai jeu | Notre variante | Le choix |
+| Famille | Jeu | Le vrai jeu | L'adaptation |
 |---|---|---|---|
-| **Le biribi** | Le [biribi](https://en.wikipedia.org/wiki/Biribi), ancêtre de la roulette | Les 24 cartes forment le tableau. On mise sur une carte, un âge ou une famille | Un gros gain rare, ou un petit gain probable |
-| **Le quinze** | Le vingt-et-un | On vise quinze, avec des cartes de un à six | Tirer encore, ou rester |
-| **Le puits aux vœux** | Le cochon, un jeu de dé | On lance et on cumule. Un « un », et tout tombe dans le puits | S'arrêter à temps |
-| **Les dés menteurs** | Le perudo | Un seul adversaire, trois dés chacun, trois manches | Surenchérir, ou crier au mensonge |
+| Deviner | **Le crime du château** | Cluedo | Trois suspects, trois pièces, trois lieux. |
+| Deviner | **La boîte noire** | Black Box | Plateau réduit. |
+| Deviner | **Le fugitif dans les loges** | Scotland Yard | Carte réduite, peu de tours. Marque à vérifier. |
+| Deviner | **Mr. Jack réduit** | Mr. Jack | À valider en jouant. Marque récente. |
+| Tenter | **Le biribi** | Le biribi | Tableau de nos 24 cartes au lieu des 70 numéros. |
+| Tenter | **Le trictrac court** | Le trictrac | L'hyper-backgammon (trois pions chacun) est une variante réelle et publiée. |
+| Tenter | **Les petits chevaux** | Les petits chevaux | Piste courte, deux coureurs. *Maillon faible : le vrai choix est à vérifier.* |
+| Tenter | **Le jeu royal d'Ur** | Le jeu royal d'Ur | Plateau réduit ; règles reconstruites. |
+| Tenter | **Can't Stop** | Can't Stop | *Doublon « s'arrêter à temps » avec le Roi — à trancher.* |
+| Tenter | **Camel Up réduit** | Camel Up | Course raccourcie. Marque récente. |
+| Poser | **Le go sur petit goban** | Le go | 5×5 (le 7×7 dépasse cinq minutes). |
+| Poser | **Hex** | Hex | 5×5 ou 7×7. |
+| Poser | **Quoridor réduit** | Quoridor | Petit plateau. Marque à vérifier. |
+| Poser | **La tour de Hanoï** | La tour de Hanoï | 4 ou 5 disques ; solo, on joue contre le coup optimal. |
 
-### Bien placer
+**Réserve de Poser** (pour remplacer un jeu qui échoue en validation) : les dominos des familles (*limite
+« plateau » : des pièces sur une table*), Blokus réduit, Kingdomino réduit, Qwirkle, Tsuro, le fanorona,
+Score Four.
 
-| Notre jeu | Le vrai jeu | Notre variante | Le choix |
-|---|---|---|---|
-| **Les convertis** | L'othello, ou reversi | Un petit plateau de six sur six : le côté cour contre le côté scène, qu'on retourne | Prendre beaucoup, ou bien se placer |
-| **Les espaliers** | Puissance 4 | On aligne quatre fruits, avec des cases déjà prises | Attaquer ou défendre |
-| **Les dominos des familles** | Les dominos | On raccorde une famille ou un âge, avec cinq pièces chacun | Se débarrasser d'une pièce, ou bloquer l'hôte |
-| **Le jardin à la française** | Carcassonne | Une dizaine de carrés de jardin à poser, seul, pour fermer des massifs | Un petit massif sûr, ou un grand qui rapporte |
+## Liste 3 — Mécanique à revoir
 
-### Faire avec ce qu'on a
+| Jeu | Le problème est dans la mécanique |
+|---|---|
+| **Le bonneteau** | Démasquer un mensonge annoncé, c'est le cœur du Valet. À réserver à l'acte du Joker, ou écarter. |
+| **Les dés menteurs** | « Crier au mensonge » est encore le Valet ; et ce n'est pas un plateau. |
+| **Le puits aux vœux** | « S'arrêter à temps » est le plaisir du Roi. |
+| **La bataille du Grand Canal** | Balayage, peu de choix ; l'eau ne rentre de toute façon pas dans un théâtre. |
 
-| Notre jeu | Le vrai jeu | Notre variante | Le choix |
-|---|---|---|---|
-| **Les dés des ancêtres** | Le yam | Trois figures à réussir au lieu de treize | Quels dés garder, quelle figure viser |
-| **Le huit de la cour** | Le huit américain | On pose sur la même famille ou le même âge, avec cinq cartes en main. Seul l'ancêtre a un pouvoir : il change la famille | Garder son ancêtre, ou s'en servir |
-| **Les cinq plis** | L'ascenseur | Une seule manche de cinq cartes : on annonce ses plis, et il faut tomber juste | L'annonce, puis chaque carte |
-| **Les petits chevaux** | Les petits chevaux | Deux coureurs chacun, sur une piste courte | Foncer, ou renvoyer l'autre à l'écurie |
+## Mis de côté en attendant mieux
 
-**Le mistigri** (le vrai jeu du même nom, ou pouilleux) reste à part : celui qui garde le Joker a perdu. Il ne laisse
-presque aucun choix, mais ferait une belle première apparition du Joker. Plutôt une rencontre qu'un mini-jeu.
-
-## Combien il en faut
-
-Seize jeux, quatre par catégorie. Avec trois mini-jeux par acte et trois actes, une aventure en montre neuf : chaque
-partie en laisse donc sept de côté.
-
-Pour l'essai dans les jardins, il en faut **huit, deux par catégorie**. Avec un seul par catégorie, les quatre portes
-seraient toujours les mêmes, et l'on ne saurait rien de la rejouabilité.
-
-## Par lesquels commencer
-
-Les plus simples de chaque catégorie, en réutilisant nos cartes le plus possible :
-
-| Catégorie | D'abord | Ensuite |
-|---|---|---|
-| Déduire | Le bal des suspects | Le bonneteau |
-| Prendre un risque | Le quinze | Le biribi |
-| Bien placer | Les convertis | Les espaliers |
-| Faire avec ce qu'on a | Les dés des ancêtres | Le huit de la cour |
-
-## À surveiller
-
-- **Pas de doublon avec les boss.** Le bonneteau et les dés menteurs ressemblent au Valet ; le puits et le quinze
-  demandent de s'arrêter à temps, comme le Mikado du Roi. À tirer de préférence dans un autre acte que celui du boss.
-- **Les noms et les visuels.** Certains de ces jeux sont des marques ou des œuvres récentes (Mastermind, Puissance 4,
-  Qui est-ce ?, Carcassonne). On garde donc nos noms, nos dessins et nos règles, et on vérifie ce point avant toute
-  publication.
-- **L'hôte doit savoir jouer** aux convertis, aux espaliers et au huit : il faut un adversaire automatique, ni idiot, ni
-  imbattable.
+| Jeu | Raison |
+|---|---|
+| **Les convertis** (Othello) | Aucune échelle ne tient les cinq minutes *avec* l'intérêt : le 6×6 dépasse, le 4×4 est pauvre. |
+| **Le jardin à la française** (Carcassonne) | Trente à quarante-cinq minutes ; le solo supprime le partage du paysage, qui est le cœur du jeu. Piste : un duel de 12 à 16 tuiles, à valider. |
 
 ## Écartés
 
 | Jeu | Raison |
 |---|---|
-| Le plan de table, le portrait de famille | Des casse-têtes inventés, pas de vrais jeux. Le plan de table peut devenir une rencontre |
-| La vente aux enchères | Pas de vrai jeu connu de tous derrière. Une idée à garder pour le marchand |
-| Memory | De la mémoire, mais pas de vrai choix |
-| Dames et échecs | Trop de règles, et le Joker aura son propre plateau |
-| 1, 2, 3, soleil | Pas un jeu de table |
+| Le quinze, le huit de la cour, les cinq plis | Jeux de cartes, hors de la règle « plateau ». Le huit de la cour était le meilleur candidat à une dérogation. |
+| Les dés des ancêtres | Jeux de dés seuls. |
+| Memory, le jeu de l'oie, la loterie | Pas de vrai choix. |
+| Dames, échecs, alquerque | Trop de règles, et le Joker aura son propre plateau. |
+| Le plan de table, le portrait de famille | Des casse-têtes inventés, pas de vrais jeux. Le plan de table peut devenir une rencontre. |
+| La vente aux enchères | Pas de vrai jeu derrière. Une idée à garder pour le marchand. |
+| Le mistigri | Plutôt une rencontre qu'un mini-jeu : une belle première apparition du Joker. |
+| 1, 2, 3, soleil ; mikado ; jenga | Adresse ou réflexes. |
+
+## Où en est le compte
+
+Objectif : **dix-huit jeux, six par famille**. Avec trois mini-jeux par acte et trois actes, une aventure en
+montre neuf : chaque partie en laisse donc neuf de côté.
+
+| Famille | Acceptés | À adapter | Total nommé | Réserve |
+|---|---|---|---|---|
+| Deviner | 2 | 4 | 6 | — |
+| Tenter | 0 | 6 | 6 | vide — **famille fragile** |
+| Poser | 2 | 4 | 6 | sept jeux |
+
+**Tenter est la famille fragile** : les petits chevaux et Can't Stop sont des maillons faibles, et la réserve y
+est vide. Pistes : le jacquet (cousin du trictrac), ou trancher le doublon du Roi pour Can't Stop ou le puits.
+
+**Pour l'essai dans les jardins** : six jeux (deux par famille), comme l'annonce la feuille de route ; ils font
+varier les trois portes.
+
+## Par lesquels commencer
+
+Les plus simples à développer, en privilégiant les jeux **sans adversaire automatique** :
+
+1. **Deviner** : le bal des suspects, le secret du cabinet, la boîte noire (l'hôte répond vrai, tient un code,
+   ou ne joue pas).
+2. **Tenter** : le biribi (c'est la maison qui paie, pas d'IA).
+3. **Poser** : la tour de Hanoï (solo), puis les espaliers et le petit moulin (IA simple sur petit plateau).
+
+## À surveiller
+
+- **Pas de doublon avec les boss.** Le bonneteau et les dés menteurs ressemblent au Valet ; le puits, le quinze
+  et Can't Stop demandent de s'arrêter à temps, comme le Mikado du Roi. À tirer de préférence dans un autre acte
+  que celui du boss — ou à trancher.
+- **Les marques.** Mastermind, Puissance 4, Qui est-ce ?, Cluedo, Scotland Yard, Mr. Jack, Quoridor, Blokus,
+  Kingdomino, Camel Up sont des marques ou des œuvres récentes. On garde nos noms, nos dessins et nos règles, et
+  on vérifie ce point avant toute publication. Plus la marque est récente, plus la vérification compte.
+- **L'hôte doit savoir jouer** aux jeux de duel (go, Hex, espaliers, moulin, Quoridor, dominos, trictrac) : il
+  faut un adversaire automatique, ni idiot, ni imbattable. D'où l'ordre de commencement ci-dessus.
+- **Le plafond de cinq minutes se mesure en coups**, pas en minutes : une quinzaine à vingt décisions par
+  mini-jeu, comme les simulations des boss.

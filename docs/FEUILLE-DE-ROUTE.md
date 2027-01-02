@@ -27,10 +27,11 @@ faits : ce qu'il reste à essayer sur de vrais appareils est dans [MOBILE.md](MO
 - **Le mobile se prépare tôt.** Le jeu sera presque identique sur ordinateur et sur écran tactile.
 - **Une aventure doit durer beaucoup plus que les dix minutes actuelles.** La durée exacte reste à trouver en jouant.
 - **Les boss se jouent au solitaire, et ils sont difficiles.** Les mini-jeux à côté sont libres, tant qu'ils restent des
-  **jeux de table**. Ils rapportent des pièces, qui achètent des améliorations chez le marchand, qui aident à battre les
+  **jeux de plateau**. Ils rapportent des pièces, qui achètent des améliorations chez le marchand, qui aident à battre les
   boss.
-- **Il y aura beaucoup de mini-jeux**, en quatre catégories. Chacun est la variante simplifiée d'un vrai jeu. À une
-  étape, on choisit un jeu tiré dans chaque catégorie, ou une pioche au hasard. Voir [le catalogue](MINI-JEUX.md).
+- **Il y aura beaucoup de mini-jeux**, en trois familles (Deviner, Tenter, Poser), six par famille pour viser
+dix-huit jeux. Chacun part d'un vrai jeu de plateau, à l'échelle qu'il faut pour tenir cinq minutes. À une étape,
+on choisit un jeu tiré dans chaque famille, ou une pioche au hasard. Voir [le catalogue](MINI-JEUX.md).
 - **Perdre contre un boss coûte une bougie. Le battre en rallume une**, s'il en manque.
 - **L'ordre des chantiers** ci-dessous.
 
@@ -47,7 +48,7 @@ découvre trop tard n'est que de la malchance.
 |---|---|---|
 | **La carte** : ce que porte chaque estrade | Le chemin à prendre | Fait |
 | **Le caprice du boss** : une règle de plus, annoncée dès le début de l'acte | Ce qu'il faut acheter avant de l'affronter | Deux par boss, d'autres au 2 |
-| **Les mini-jeux** : quatre portes, une par catégorie, ou le chapeau | Ce qu'on joue, et combien on ose risquer | 2 |
+| **Les mini-jeux** : trois portes, une par famille, ou le chapeau | Ce qu'on joue, et combien on ose risquer | 2 |
 | **L'étal du marchand** : trois objets parmi une vingtaine | La façon de jouer au solitaire | 2 |
 | **Le départ** : un objet à choisir parmi deux | L'aventure entière | 4 |
 | **Les événements** : mariage, fugue, éternuement | La table en cours | 4 |
@@ -172,9 +173,8 @@ leur, `engine/`.
 
 ### Les mini-jeux
 
-Seize jeux en quatre catégories sont décrits dans [le catalogue](MINI-JEUX.md) : déduire, prendre un risque, bien
-placer, faire avec ce qu'on a. On choisit entre quatre portes, une par catégorie, ou l'on pioche au hasard (décidé). La
-pioche paierait mieux (proposé).
+Dix-huit jeux en trois familles sont visés dans [le catalogue](MINI-JEUX.md) : Deviner, Tenter, Poser. On choisit
+entre trois portes, une par famille, ou l'on pioche au hasard (décidé). La pioche paierait mieux (proposé).
 
 ### Le marchand
 
@@ -195,8 +195,8 @@ passera par la simulation.
 
 ### Le premier essai
 
-Dans les jardins seulement : **huit mini-jeux (deux par catégorie), six objets, trois caprices (il y en a déjà deux) et un Valet vraiment
-dur**. Le test : jouer trois aventures de suite. Si la troisième surprend encore, on continue. Sinon, on corrige avant
+Dans les jardins seulement : **six mini-jeux (deux par famille)**, six objets, trois caprices (il y en a déjà deux) et un
+Valet vraiment dur**. Le test : jouer trois aventures de suite. Si la troisième surprend encore, on continue. Sinon, on corrige avant
 de construire la suite.
 
 **À trancher**
