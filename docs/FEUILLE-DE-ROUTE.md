@@ -1,6 +1,6 @@
 # Feuille de route
 
-Ce qu'il reste à faire, dans quel ordre, et pourquoi. État au 1er janvier 2027.
+Ce qu'il reste à faire, dans quel ordre, et pourquoi. État au 2 janvier 2027.
 
 Les règles et les décisions du jeu restent dans [CONCEPTION.md](CONCEPTION.md). Ici, **tout est proposé** tant que ce
 n'est pas marqué « décidé ». Quand un chantier se termine, ses décisions passent dans la conception et il se réduit à
@@ -215,11 +215,19 @@ Troisième acte : sa chambre, son portrait, sa marionnette, son jeu. Le Mikado e
 - **L'entracte** : le changement de décor sert à nouveau. Il faut trouver comment la Dame quitte son fauteuil. Piste :
   elle part d'elle-même, en ayant tout noté.
 
+**Tranché** : le tas vient des 24 cartes mélangées ; on gagne en reprenant les six cartes de la couronne, on perd
+au troisième tas qui bouge ; le Roi rajoute une carte à chaque tas qui bouge ; sa surprise est la pénombre qui
+gagne. **Sa carte est la chambre du Soleil** (version A, retenue parmi trois propositions dans
+`art/propositions/chambre.py`, illustrée dans [la conception](CONCEPTION.md#un-acte-par-adversaire)) : lit à baldaquin, ciel
+peint au couchant, toile clouée au motif du dos des cartes. Les versions B (cabinet du Mikado) et C (antichambre
+aux sentinelles) sont écartées.
+
 **À trancher**
 
-- D'où viennent les cartes de son tas : de la pioche, de nos colonnes, des deux ?
-- Que lui prend-on pour gagner, et qu'est-ce qui fait perdre ? Le Valet a ses otages, la Dame sa main de huit cartes.
-- Quelle est la surprise de son acte, après la trappe et le bal masqué ? Et quels sont ses caprices ?
+- Ses deux caprices (pistes : la couronne fait huit cartes ; il rajoute deux cartes au lieu d'une), à calibrer en
+  simulation comme ceux du Valet et de la Dame.
+- L'équilibre du duel : les risques affichés (25/40/60 %) et la cible (~35 % sans objet, ~70 % avec).
+- Comment la Dame quitte son fauteuil, pour l'entracte.
 
 ## 4. Une carte plus grande
 

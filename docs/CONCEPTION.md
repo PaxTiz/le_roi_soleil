@@ -1,6 +1,6 @@
 # Conception du jeu
 
-État des décisions au 29 décembre 2026. Deux actes sont jouables, les jardins du Valet puis les salons de la Dame :
+État des décisions au 2 janvier 2027. Deux actes sont jouables, les jardins du Valet puis les salons de la Dame :
 carte « L'aventure » du menu. Chaque adversaire se joue aussi seul, depuis « Une table ».
 Le style est choisi ; les règles se précisent en jouant.
 
@@ -222,8 +222,23 @@ Il jette des cartes en vrac, les unes sur les autres. Celles que rien ne recouvr
 peut tirer une carte coincée, avec un **risque affiché d'avance** ; si le tas bouge, c'est à lui de jouer. C'est
 un pari, pas un test de précision.
 
-**Proposé** : les cartes prises ne sont acquises que si on s'arrête à temps. Si le tas bouge, on perd celles du
-tour en cours. À chaque prise, on choisit entre encaisser et continuer.
+**Décidé** (à confirmer en jouant) : le duel se joue au **Mikado pur**, sans colonnes.
+
+- **Le tas** : les 24 cartes, mélangées, jetées en vrac au centre de la table. Une carte est **libre** si rien ne
+  la recouvre, **coincée** sinon, avec un risque affiché (1 carte au-dessus : 25 % ; 2 : 40 % ; 3 ou plus : 60 %).
+- **Gagner** : reprendre les **six cartes de la couronne**, marquées d'or, posées sur le tas. Battre le Roi, c'est
+  lui reprendre la couronne que le Joker lui a volée — celle de l'icône du jeu.
+- **Le tour** : carte libre = gratuite ; carte coincée = pari au risque affiché ; après chaque prise réussie, on
+  choisit entre **encaisser** (les cartes du tour sont acquises) et **continuer** (on retente, en risquant tout le
+  tour). Si le tas bouge, on perd les cartes du tour en cours, et c'est à lui de jouer.
+- **Son tour** : il rajoute une carte en vrac sur le tas — chaque échec rend la suite plus difficile.
+- **Perdre** : au **troisième tas qui bouge** (le bébé pardonne le premier faux pas). Une bougie s'éteint, comme à
+  toutes les tables.
+- **Les verbes** : ceux du tableau des compétences, avec la fatigue habituelle.
+
+**À mesurer en simulation** : l'équilibre du duel (cible : ~35 % de victoires bien jouées sans objet, ~70 % avec),
+les risques affichés, et ses deux caprices (pistes : la couronne fait huit cartes ; il rajoute deux cartes au lieu
+d'une).
 
 ### Le Joker : le maître du jeu (idée, à développer plus tard)
 
@@ -324,8 +339,22 @@ règle.
     enroulé, toile remontée aux cintres. Derrière, deux machinistes courent dans les roues des treuils.
   - Les salons se montent dans l'autre sens, et l'enseigne « Acte II » descend des cintres sur les trois coups.
   - La Dame passe la tête par le petit rideau de sa loge, puis l'ouvre en grand.
-- Bougies, pièces, compétences et passe-droits passent d'un acte à l'autre. Le duel de la Dame termine l'aventure.
-- Ensuite viendra la chambre du Roi.
+- Bougies, pièces, compétences et passe-droits passent d'un acte à l'autre. Le duel de la Dame ouvre l'entracte
+  vers la chambre du Roi ; le duel du Roi termine l'aventure.
+
+![La chambre du Soleil, à l'entrée de l'acte](carte/chambre.webp)
+
+![La pénombre devant le trône](carte/chambre-nuit.webp)
+
+- **Troisième acte, la chambre du Roi** (décidé : version A « la chambre du Soleil », retenue parmi trois
+  propositions dans `art/propositions/chambre.py`) :
+  le lit à baldaquin au fond, un ciel peint au couchant, et une **toile clouée au plancher au motif du dos des
+  cartes** (cramoisi, parquet de Versailles en filigrane doré, coins rentrants de boiserie, un grand soleil de
+  marqueterie) — le même principe que le parterre des jardins et le parquet des salons. **Sa surprise** : la
+  pénombre gagne à chaque étape franchie ; devant le trône, ne restent que les lanternes du chemin et la lumière
+  du lit. **Son duel** se joue au Mikado pur (voir [Le Roi : le Mikado](#le-roi--le-mikado)).
+  Les deux autres propositions écartées : **B**, le cabinet du Mikado (grande table, lampe à huile), et **C**,
+  l'antichambre aux sentinelles (24 cartes debout, cheminée).
 - **Des surprises tirées au hasard**, à la place de la trappe. La Dame les annonce à demi-mot en nous recevant :
   - **le bal masqué**, un soir sur deux : les étapes d'un rang (le deuxième ou le troisième) portent un domino noir et
     un loup doré. On ne sait pas ce qu'elles cachent avant d'y arriver ;
